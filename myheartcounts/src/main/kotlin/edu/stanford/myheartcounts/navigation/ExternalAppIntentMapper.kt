@@ -42,7 +42,6 @@ class ExternalAppIntentMapperImpl(
         NavigationEvent.OpenMailApp -> Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_EMAIL)
         is NavigationEvent.OpenUrl -> url(url = app.url)
         NavigationEvent.OpenStudyHomepage -> url(url = studyVariants.currentVariant.homepage)
-        NavigationEvent.OpenPrivacyPolicy -> url(url = studyVariants.currentVariant.privacyPolicy)
         is NavigationEvent.ShareFile -> Intent.createChooser(
             Intent(Intent.ACTION_SEND).apply {
                 type = app.mimeType

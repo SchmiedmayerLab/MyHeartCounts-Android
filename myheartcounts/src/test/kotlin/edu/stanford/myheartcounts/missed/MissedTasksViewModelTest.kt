@@ -14,12 +14,8 @@ import edu.stanford.myheartcounts.task.FakeEventPerformer
 import edu.stanford.myheartcounts.task.FakeMissedEventsSource
 import edu.stanford.myheartcounts.task.TaskListScreenState
 import edu.stanford.myheartcounts.task.ui.TaskListLayout
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.setMain
 import org.grovealliance.core.time.FakeTimeProvider
 import org.grovealliance.scheduler.Event
 import org.grovealliance.scheduler.FakeScheduleCalculator
@@ -28,10 +24,10 @@ import org.grovealliance.scheduler.fixtures.EventFixtures
 import org.grovealliance.scheduler.fixtures.OccurrenceFixtures
 import org.grovealliance.scheduler.fixtures.TaskFixtures
 import org.grovealliance.study.StudyTaskCategories
+import org.grovealliance.testing.concurrency.MainDispatcherRule
 import org.grovealliance.ui.GroveSection
 import org.grovealliance.ui.scheduler.TaskTile
-import org.junit.After
-import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import java.time.Instant
 import java.time.ZoneId
@@ -39,6 +35,8 @@ import java.time.ZoneId
 @OptIn(ExperimentalCoroutinesApi::class)
 class MissedTasksViewModelTest {
 
+    @get:Rule
+    val mainDispatcherRule = MainDispatcherRule()
     private val zone: ZoneId = ZoneId.of("UTC")
     private val now: Instant = Instant.parse("2026-08-01T10:00:00Z")
     private val navigator = FakeNavigator()
@@ -51,16 +49,6 @@ class MissedTasksViewModelTest {
     private val calculator = FakeScheduleCalculator().apply {
         setZone(zone)
         setNow(now)
-    }
-
-    @Before
-    fun setup() {
-        Dispatchers.setMain(dispatcher = UnconfinedTestDispatcher())
-    }
-
-    @After
-    fun tearDown() {
-        Dispatchers.resetMain()
     }
 
     @Test

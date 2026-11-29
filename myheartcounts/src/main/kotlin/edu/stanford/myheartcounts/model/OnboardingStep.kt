@@ -25,6 +25,7 @@ enum class OnboardingStep {
     @SerialName("disclaimer3") DISCLAIMER_3,
     @SerialName("disclaimer4") DISCLAIMER_4,
     @SerialName("comprehension") COMPREHENSION,
+    @SerialName("participantInformation") PARTICIPANT_INFORMATION,
     @SerialName("consent") CONSENT,
     @SerialName("healthAccess") HEALTH_ACCESS,
     @SerialName("healthRecords") HEALTH_RECORDS,

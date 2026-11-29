@@ -145,13 +145,16 @@ SPDX-License-Identifier: MIT
     <string name="onboarding_welcome_title">My Heart Counts</string>
     <string name="onboarding_welcome_subtitle">Welcome to the My Heart Counts Cardiovascular Health Study</string>
     <string name="onboarding_welcome_area_involvement">Your involvement helps Stanford researchers understand how personalized digital coaching can improve physical activity and your overall health today and in the future.</string>
+    <string name="onboarding_welcome_area_involvement_imperial">Your involvement helps Imperial College London researchers understand how personalized digital coaching can improve physical activity and your overall health today and in the future.</string>
     <string name="onboarding_welcome_area_redesign">Experience the re-designed version of one of the largest research study applications ever.</string>
     <string name="onboarding_welcome_area_online">Participate entirely online, securely sharing your activity data directly from your phone and connected wearable devices.</string>
 
     <!-- Study Overview & Participation -->
     <string name="onboarding_study_overview_title">Study Overview &amp; Participation</string>
     <string name="onboarding_study_overview_subtitle">You’re invited to join a Stanford research study that tracks physical activity through your smartphone to improve heart health knowledge. You’ll complete brief health surveys and perform simple fitness assessments like the 6-minute walk test using your phone.</string>
+    <string name="onboarding_study_overview_subtitle_imperial">You’re invited to join an Imperial College London research study that tracks physical activity through your smartphone to improve heart health knowledge. You’ll complete brief health surveys and perform simple fitness assessments like the 6-minute walk test using your phone.</string>
     <string name="onboarding_study_overview_learn_more">This research study is conducted by Stanford University School of Medicine researchers to understand how physical activity relates to cardiovascular health. The app will guide you through various assessments including the 6-minute walk test. Your participation is flexible meaning you can engage with the study as much or as little as you choose. The smartphone-based approach allows us to collect data in your natural environment rather than requiring visits to a clinical facility.</string>
+    <string name="onboarding_study_overview_learn_more_imperial">This research study is conducted by researchers at Imperial College London to understand how physical activity relates to cardiovascular health. The app will guide you through various assessments including the 6-minute walk test. Your participation is flexible meaning you can engage with the study as much or as little as you choose. The smartphone-based approach allows us to collect data in your natural environment rather than requiring visits to a clinical facility.</string>
 
     <!-- Login -->
     <string name="onboarding_login_privacy_policy">Privacy Policy</string>
@@ -174,12 +177,15 @@ SPDX-License-Identifier: MIT
     <!-- Data Collection & Privacy -->
     <string name="onboarding_data_collection_title">Data Collection &amp; Privacy</string>
     <string name="onboarding_data_collection_subtitle">We will collect data from the Health app on your phone which will be protected through encryption. Your personal information is stored separately from health data, and you control what sensor and health data you share with us.\n\nBy agreeing to this consent, your data will be combined with data from other participants for analysis by Stanford researchers and its research partners.</string>
+    <string name="onboarding_data_collection_subtitle_imperial">We will collect data from the Health app on your phone which will be protected through encryption. Your personal information is stored separately from health data, and you control what sensor and health data you share with us.\n\nBy agreeing to this consent, your data will be combined with data from other participants for analysis by Imperial College London researchers and its research partners.</string>
     <string name="onboarding_data_collection_learn_more">The study collects data through your phone\'s sensors, including accelerometer data for movement and heart rate if available through connected devices. All data transmission uses encryption technology to protect your information. We separate your identifying information from your health data in our secure databases. You\'ll have options within the app to control what information is shared. We follow strict protocols approved by Stanford\'s Institutional Review Board to maintain your privacy.</string>
+    <string name="onboarding_data_collection_learn_more_imperial">The study collects data through your phone\'s sensors, including accelerometer data for movement and heart rate if available through connected devices. All data transmission uses encryption technology to protect your information. We separate your identifying information from your health data in our secure databases. You\'ll have options within the app to control what information is shared. We follow strict protocols approved by a UK Research Ethics Committee to maintain your privacy.</string>
 
     <!-- Risks, Benefits & Your Rights -->
     <string name="onboarding_risks_benefits_title">Risks, Benefits &amp; Your Rights</string>
     <string name="onboarding_risks_benefits_subtitle">Participation is completely voluntary with minimal risks. Benefits include gaining insights about your heart health and contributing to cardiovascular research. You can withdraw from the study at any time and request to have your identifying data forgotten.</string>
     <string name="onboarding_risks_benefits_learn_more">Physical risks are minimal but could include temporary muscle soreness or strain from fitness activities. There\'s also a small risk related to data privacy despite our security measures. Benefits include access to your own activity data and the knowledge that you\'re contributing to research that may help improve heart health recommendations. Your participation is entirely voluntary, and you can stop participating at any time without penalty by contacting the research team. This research has been reviewed by Stanford\'s Institutional Review Board to ensure participant protection.</string>
+    <string name="onboarding_risks_benefits_learn_more_imperial">Physical risks are minimal but could include temporary muscle soreness or strain from fitness activities. There\'s also a small risk related to data privacy despite our security measures. Benefits include access to your own activity data and the knowledge that you\'re contributing to research that may help improve heart health recommendations. Your participation is entirely voluntary, and you can stop participating at any time without penalty by contacting the research team. This research has been reviewed by a UK Research Ethics Committee to ensure participant protection.</string>
 
     <!-- Health Access & Data Sharing -->
     <string name="onboarding_health_access_title">Health Access &amp; Data Sharing</string>
@@ -334,6 +340,11 @@ SPDX-License-Identifier: MIT
     <string name="account_feedback_footer">Your feedback helps us improve My Heart Counts and all feedback is greatly appreciated.\n\nThe feedback you share with us will be associated with your email address. This allows us to reach out to you if required.</string>
     <string name="account_feedback_error">Your feedback could not be sent. Please check your connection and try again.</string>
     <string name="account_privacy_policy">Privacy Policy</string>
+    <string name="privacy_policy_title">Privacy Policy</string>
+    <string name="onboarding_participant_information_title">Participant Information Sheet</string>
+    <string name="privacy_policy_error_title">Privacy Policy Unavailable</string>
+    <string name="privacy_policy_error_message">The privacy policy couldn\'t be loaded. Please try again.</string>
+    <string name="privacy_policy_retry">Try Again</string>
 
     <string name="health_privacy_title">How My Heart Counts Uses Your Health Data</string>
     <string name="health_privacy_description">My Heart Counts reads the health data you allow it to from Health Connect — such as steps, heart rate, sleep and workouts — and shares it with the Stanford research team studying cardiovascular health. With your permission, it also saves blood pressure, blood glucose, height and weight that you enter to Health Connect.\n\nYour health data is stored separately from the information that identifies you, and anything published is de-identified first. You can change what you share, or stop sharing entirely, at any time in Health Connect.</string>
@@ -464,6 +475,7 @@ SPDX-License-Identifier: MIT
 
     <!-- Comorbidities -->
     <string name="comorbidities_title">Select Comorbidities</string>
+    <string name="comorbidities_title_imperial">Select Health Conditions</string>
     <string name="comorbidities_none">None</string>
     <string name="comorbidities_since">Since</string>
     <string name="comorbidities_since_unknown">Unknown</string>
@@ -515,6 +527,7 @@ SPDX-License-Identifier: MIT
     <string name="demographics_field_raceethnicity">Race / Ethnicity</string>
     <string name="demographics_field_latinostatus">Hispanic / Latino</string>
     <string name="demographics_field_comorbidities">Comorbidities</string>
+    <string name="demographics_field_comorbidities_imperial">Health Conditions</string>
     <string name="demographics_field_usregion">State / Territory</string>
     <string name="demographics_field_ukregion">Region</string>
     <string name="demographics_field_useducation">Education</string>
@@ -523,6 +536,7 @@ SPDX-License-Identifier: MIT
     <string name="demographics_field_ukincome">Household Income</string>
     <string name="demographics_field_nhsnumber">NHS Number</string>
     <string name="demographics_field_stageofchange">Stage of Change</string>
+    <string name="demographics_field_stageofchange_imperial">Physical Activity Habits</string>
     <string name="demographics_field_referralsource">How did you hear about us?</string>
     <string name="demographics_gender_identity_0">Prefer not to state</string>
     <string name="demographics_gender_identity_1">Male</string>
@@ -608,6 +622,15 @@ SPDX-License-Identifier: MIT
     <string name="demographics_stage_of_change_g">More than 6 months ago I started take doing planned physical activity for health, sport, or fitness regularly (at least 3 times per week, 30 minutes per day)</string>
     <string name="demographics_stage_of_change_h">I do take part in planned physical activity for health, sport, or fitness regularly (at least 3 times per week, 30 minutes per day) most of the time; but sometimes I cannot do it 3 times a week or more.</string>
     <string name="demographics_stage_of_change_i">For several years I have routinely done planned physical activity for health, sport, or fitness regularly (at least 3 times per week, 30 minutes per day); it is part of my lifestyle.</string>
+    <string name="demographics_stage_of_change_a_title">Usually active</string>
+    <string name="demographics_stage_of_change_b_title">Active as part of my routine</string>
+    <string name="demographics_stage_of_change_c_title">Not active and not considering it</string>
+    <string name="demographics_stage_of_change_d_title">Thinking about starting</string>
+    <string name="demographics_stage_of_change_e_title">Planning to start soon</string>
+    <string name="demographics_stage_of_change_f_title">Started in the last 6 months</string>
+    <string name="demographics_stage_of_change_g_title">Started over 6 months ago</string>
+    <string name="demographics_stage_of_change_h_title">Active most weeks</string>
+    <string name="demographics_stage_of_change_i_title">Active for several years</string>
     <string name="demographics_referral_source_1">Healthcare provider (doctor, cardiologist, nurse)</string>
     <string name="demographics_referral_source_2">Hospital or clinic</string>
     <string name="demographics_referral_source_3">Friend or family member</string>

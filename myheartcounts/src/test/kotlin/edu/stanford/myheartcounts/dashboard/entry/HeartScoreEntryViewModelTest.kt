@@ -16,24 +16,22 @@ import edu.stanford.myheartcounts.navigation.MHCRoute
 import edu.stanford.myheartcounts.navigation.NavigationEvent
 import edu.stanford.myheartcounts.standard.FakeMeasurementUnitsProvider
 import edu.stanford.myheartcounts.standard.health.HealthAccess
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.setMain
 import org.grovealliance.core.time.FakeTimeProvider
 import org.grovealliance.health.HealthConnectAvailability
+import org.grovealliance.testing.concurrency.MainDispatcherRule
 import org.grovealliance.ui.StringResource
-import org.junit.After
-import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import java.time.Instant
 import java.time.LocalDateTime
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class HeartScoreEntryViewModelTest {
+    @get:Rule
+    val mainDispatcherRule = MainDispatcherRule()
     private val unitsProvider = FakeMeasurementUnitsProvider()
     private val navigator = FakeNavigator()
     private val time = FakeTimeProvider().apply { setNow(Instant.parse("2025-10-26T12:00:00Z")) }
@@ -41,16 +39,6 @@ class HeartScoreEntryViewModelTest {
     private val mapper = RecordingEntryMapper()
     private val access = FakeEntryHealthAccess()
     private val saved = SavedStateHandle(mapOf(HeartScoreEntryViewModel.KEY_COMPONENT to HeartScoreComponent.BloodGlucose.name))
-
-    @Before
-    fun setup() {
-        Dispatchers.setMain(UnconfinedTestDispatcher())
-    }
-
-    @After
-    fun teardown() {
-        Dispatchers.resetMain()
-    }
 
     @Test
     fun `incomplete and out of range entries cannot save`() = runTest {

@@ -185,6 +185,7 @@ dependencies {
         exclude(group = "androidx.health.connect", module = "connect-client-proto")
         exclude(group = "androidx.health.connect", module = "connect-client-external-protobuf")
     }
+    testImplementation(libs.grove.testing.concurrency)
     testImplementation(libs.grove.testing.screenshot)
     // The bundle archive is unpacked in a unit test, which needs the desktop native libraries the
     // plain jar carries rather than the on-device ones in the AAR.

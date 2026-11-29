@@ -126,28 +126,28 @@ class DemographicsLayoutMapperImpl(
         row(
             field = DemographicsField.DateOfBirth,
             answer = { it.dateOfBirth?.let(answerMapper::mapText) },
-            label = MHCStrings.demographics_field_dateofbirth,
+            label = StringResource(MHCStrings.demographics_field_dateofbirth),
             accessory = DemographicsLayout.Accessory.None,
             input = input,
         ),
         row(
             field = DemographicsField.GenderIdentity,
             answer = { it.genderIdentity?.let(answerMapper::mapText) },
-            label = MHCStrings.demographics_field_genderidentity,
+            label = StringResource(MHCStrings.demographics_field_genderidentity),
             accessory = DemographicsLayout.Accessory.Menu,
             input = input,
         ),
         row(
             field = DemographicsField.SexAtBirth,
             answer = { it.biologicalSexAtBirth?.let(answerMapper::mapText) },
-            label = MHCStrings.demographics_label_sex_at_birth,
+            label = StringResource(MHCStrings.demographics_label_sex_at_birth),
             accessory = DemographicsLayout.Accessory.Menu,
             input = input,
         ),
         row(
             field = DemographicsField.BloodType,
             answer = { it.bloodType?.let(answerMapper::mapText) },
-            label = MHCStrings.demographics_field_bloodtype,
+            label = StringResource(MHCStrings.demographics_field_bloodtype),
             accessory = DemographicsLayout.Accessory.Menu,
             input = input,
         ),
@@ -157,14 +157,14 @@ class DemographicsLayoutMapperImpl(
         row(
             field = DemographicsField.Height,
             answer = { it.heightInCm?.let(measurementMapper::mapHeightText) },
-            label = MHCStrings.demographics_field_height,
+            label = StringResource(MHCStrings.demographics_field_height),
             accessory = DemographicsLayout.Accessory.None,
             input = input,
         ),
         row(
             field = DemographicsField.Weight,
             answer = { it.weightInKg?.let(measurementMapper::mapWeightText) },
-            label = MHCStrings.demographics_field_weight,
+            label = StringResource(MHCStrings.demographics_field_weight),
             accessory = DemographicsLayout.Accessory.None,
             input = input,
         ),
@@ -174,7 +174,7 @@ class DemographicsLayoutMapperImpl(
         row(
             field = DemographicsField.RaceEthnicity,
             answer = { it.raceEthnicity?.let(::raceEthnicityText) },
-            label = MHCStrings.demographics_field_raceethnicity,
+            label = StringResource(MHCStrings.demographics_field_raceethnicity),
             unanswered = MHCStrings.demographics_value_no_selection,
             accessory = DemographicsLayout.Accessory.Disclosure,
             input = input,
@@ -189,7 +189,7 @@ class DemographicsLayoutMapperImpl(
                     )
                 }
             },
-            label = MHCStrings.demographics_label_latino_status,
+            label = StringResource(MHCStrings.demographics_label_latino_status),
             unanswered = MHCStrings.demographics_value_not_set,
             accessory = DemographicsLayout.Accessory.Disclosure,
             input = input,
@@ -200,7 +200,7 @@ class DemographicsLayoutMapperImpl(
         row(
             field = DemographicsField.Comorbidities,
             answer = { it.comorbidities?.let(answerMapper::mapText) },
-            label = MHCStrings.demographics_field_comorbidities,
+            label = catalog.title(field = DemographicsField.Comorbidities),
             unanswered = MHCStrings.demographics_value_not_set,
             accessory = DemographicsLayout.Accessory.Disclosure,
             input = input,
@@ -218,7 +218,7 @@ class DemographicsLayoutMapperImpl(
                     )
                 }
             },
-            label = MHCStrings.demographics_field_stageofchange,
+            label = catalog.title(field = DemographicsField.StageOfChange),
             unanswered = MHCStrings.demographics_value_no_selection,
             accessory = DemographicsLayout.Accessory.Disclosure,
             input = input,
@@ -231,7 +231,7 @@ class DemographicsLayoutMapperImpl(
             answer = { response ->
                 response.referralSource?.let { optionText(field = DemographicsField.ReferralSource, id = it) }
             },
-            label = MHCStrings.demographics_label_referral_source,
+            label = StringResource(MHCStrings.demographics_label_referral_source),
             unanswered = MHCStrings.demographics_value_not_set,
             accessory = DemographicsLayout.Accessory.Disclosure,
             input = input,
@@ -242,7 +242,7 @@ class DemographicsLayoutMapperImpl(
         row(
             field = DemographicsField.USRegion,
             answer = { it.usRegion?.let(answerMapper::mapText) },
-            label = MHCStrings.demographics_label_us_region,
+            label = StringResource(MHCStrings.demographics_label_us_region),
             unanswered = MHCStrings.demographics_value_no_selection,
             accessory = DemographicsLayout.Accessory.Disclosure,
             input = input,
@@ -257,7 +257,7 @@ class DemographicsLayoutMapperImpl(
                     )
                 }
             },
-            label = MHCStrings.demographics_label_education,
+            label = StringResource(MHCStrings.demographics_label_education),
             unanswered = MHCStrings.demographics_value_not_set,
             accessory = DemographicsLayout.Accessory.Disclosure,
             input = input,
@@ -272,7 +272,7 @@ class DemographicsLayoutMapperImpl(
                     )
                 }
             },
-            label = MHCStrings.demographics_label_income,
+            label = StringResource(MHCStrings.demographics_label_income),
             unanswered = MHCStrings.demographics_value_not_set,
             accessory = DemographicsLayout.Accessory.Disclosure,
             input = input,
@@ -283,7 +283,7 @@ class DemographicsLayoutMapperImpl(
         row(
             field = DemographicsField.UKRegion,
             answer = { it.ukRegion?.let(answerMapper::mapText) },
-            label = MHCStrings.demographics_label_uk_region,
+            label = StringResource(MHCStrings.demographics_label_uk_region),
             unanswered = MHCStrings.demographics_value_not_set,
             accessory = DemographicsLayout.Accessory.Disclosure,
             input = input,
@@ -298,7 +298,7 @@ class DemographicsLayoutMapperImpl(
                     )
                 }
             },
-            label = MHCStrings.demographics_label_education,
+            label = StringResource(MHCStrings.demographics_label_education),
             unanswered = MHCStrings.demographics_value_not_set,
             accessory = DemographicsLayout.Accessory.Disclosure,
             input = input,
@@ -313,7 +313,7 @@ class DemographicsLayoutMapperImpl(
                     )
                 }
             },
-            label = MHCStrings.demographics_label_income,
+            label = StringResource(MHCStrings.demographics_label_income),
             unanswered = MHCStrings.demographics_value_not_set,
             accessory = DemographicsLayout.Accessory.Disclosure,
             input = input,
@@ -326,7 +326,7 @@ class DemographicsLayoutMapperImpl(
             answer = { response ->
                 response.nhsNumber?.stringValue?.takeIf { it.isNotEmpty() }?.let { StringResource(it) }
             },
-            label = MHCStrings.demographics_field_nhsnumber,
+            label = StringResource(MHCStrings.demographics_field_nhsnumber),
             unanswered = MHCStrings.demographics_value_not_set,
             accessory = DemographicsLayout.Accessory.None,
             input = input,
@@ -336,7 +336,7 @@ class DemographicsLayoutMapperImpl(
     private fun row(
         field: DemographicsField,
         answer: (DemographicsResponse) -> StringResource?,
-        @StringRes label: Int,
+        label: StringResource,
         accessory: DemographicsLayout.Accessory,
         input: DemographicsLayoutInput,
         @StringRes unanswered: Int = MHCStrings.demographics_value_empty,
@@ -351,7 +351,7 @@ class DemographicsLayoutMapperImpl(
 
         return DemographicsLayout.Row(
             field = field,
-            label = StringResource(label),
+            label = label,
             value = combine(input.response, input.completion) { response, completion ->
                 value(
                     response = response,

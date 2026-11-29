@@ -79,6 +79,7 @@ class OnboardingProgressTrackerImpl(
         OnboardingStep.DataCollection -> RecordedOnboardingStep.DISCLAIMER_3
         OnboardingStep.RisksAndBenefits -> RecordedOnboardingStep.DISCLAIMER_4
         OnboardingStep.Comprehension -> RecordedOnboardingStep.COMPREHENSION
+        OnboardingStep.ParticipantInformation -> RecordedOnboardingStep.PARTICIPANT_INFORMATION
         OnboardingStep.Consent -> RecordedOnboardingStep.CONSENT
         OnboardingStep.HealthAccess -> RecordedOnboardingStep.HEALTH_ACCESS
         OnboardingStep.WorkoutPreference -> RecordedOnboardingStep.WORKOUT_PREFERENCE

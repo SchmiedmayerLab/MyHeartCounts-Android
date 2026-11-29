@@ -116,6 +116,7 @@ grove-scheduler = { module = "org.grovealliance:scheduler", version.ref = "grove
 grove-storage-local = { module = "org.grovealliance:storage-local", version.ref = "grove" }
 grove-study = { module = "org.grovealliance:study", version.ref = "grove" }
 grove-study-definition = { module = "org.grovealliance:study-definition", version.ref = "grove" }
+grove-testing-concurrency = { module = "org.grovealliance:testing-concurrency", version.ref = "grove" }
 grove-testing-screenshot = { module = "org.grovealliance:testing-screenshot", version.ref = "grove" }
 grove-ui = { module = "org.grovealliance:ui", version.ref = "grove" }
 grove-ui-scheduler = { module = "org.grovealliance:ui-scheduler", version.ref = "grove" }

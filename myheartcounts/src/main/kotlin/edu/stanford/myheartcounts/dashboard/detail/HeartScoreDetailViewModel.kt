@@ -19,6 +19,7 @@ import edu.stanford.myheartcounts.dashboard.HeartScoreResult
 import edu.stanford.myheartcounts.navigation.MHCRoute
 import edu.stanford.myheartcounts.navigation.NavigationEvent
 import edu.stanford.myheartcounts.navigation.Navigator
+import edu.stanford.myheartcounts.study.StudyBundleFiles
 import edu.stanford.myheartcounts.study.StudyQuestionnaireSource
 import edu.stanford.myheartcounts.task.PerformableTask
 import edu.stanford.myheartcounts.task.TaskPerformer
@@ -202,17 +203,17 @@ class HeartScoreDetailViewModel(
     }
 
     private fun addData() {
-        val questionnaireName = when (component) {
-            HeartScoreComponent.Diet -> "Diet"
-            HeartScoreComponent.MentalWellbeing -> "WHO5"
-            HeartScoreComponent.NicotineExposure -> "NicotineExposure"
+        val questionnaire = when (component) {
+            HeartScoreComponent.Diet -> StudyBundleFiles.Questionnaire.DIET
+            HeartScoreComponent.MentalWellbeing -> StudyBundleFiles.Questionnaire.WHO5
+            HeartScoreComponent.NicotineExposure -> StudyBundleFiles.Questionnaire.NICOTINE_EXPOSURE
             else -> null
         }
-        if (questionnaireName == null) {
+        if (questionnaire == null) {
             navigator.push(event = NavigationEvent.NavigateTo(route = MHCRoute.HeartScoreEntry(component = component)))
         } else {
             viewModelScope.launch {
-                questionnaires.questionnaire(name = questionnaireName).fold(
+                questionnaires.questionnaire(fileRef = questionnaire).fold(
                     onSuccess = { taskPerformer.perform(task = PerformableTask.AnswerQuestionnaire(questionnaire = it)) },
                     onFailure = { layoutState.value = HeartScoreDetailLayoutState.Error(layout = errorLayout()) },
                 )

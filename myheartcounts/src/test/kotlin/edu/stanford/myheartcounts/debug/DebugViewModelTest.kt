@@ -13,37 +13,25 @@ import edu.stanford.myheartcounts.featureflag.FeatureFlag
 import edu.stanford.myheartcounts.featureflag.StoredFeatureFlags
 import edu.stanford.myheartcounts.navigation.FakeNavigator
 import edu.stanford.myheartcounts.navigation.NavigationEvent
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.setMain
 import org.grovealliance.storage.local.InMemoryKeyValueStorage
+import org.grovealliance.testing.concurrency.MainDispatcherRule
 import org.grovealliance.ui.StringResource
-import org.junit.After
-import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class DebugViewModelTest {
 
+    @get:Rule
+    val mainDispatcherRule = MainDispatcherRule()
     private val featureFlags = StoredFeatureFlags(storage = InMemoryKeyValueStorage())
     private val appInfoSource = FakeDebugAppInfoSource()
     private val healthInfoSource = FakeDebugHealthInfoSource()
     private val navigator = FakeNavigator()
     private val shakeDetector = FakeShakeDetector()
     private val mapper = DebugMapperImpl()
-
-    @Before
-    fun setup() {
-        Dispatchers.setMain(dispatcher = UnconfinedTestDispatcher())
-    }
-
-    @After
-    fun tearDown() {
-        Dispatchers.resetMain()
-    }
 
     @Test
     fun `hides the sheet until the device is shaken`() {

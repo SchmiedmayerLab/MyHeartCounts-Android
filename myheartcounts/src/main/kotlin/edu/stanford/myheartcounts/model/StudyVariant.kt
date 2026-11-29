@@ -20,22 +20,18 @@ import kotlinx.serialization.Serializable
  *
  * @property regionCode the ISO 3166-1 alpha-2 code of the country the variant runs in
  * @property homepage the variant's public homepage
- * @property privacyPolicy the variant's privacy policy
  */
 @Serializable
 enum class StudyVariant(
     val regionCode: String,
     val homepage: String,
-    val privacyPolicy: String,
 ) {
     @SerialName("stanford") Stanford(
         regionCode = "US",
         homepage = "https://myheartcounts.stanford.edu",
-        privacyPolicy = "https://myheartcounts.stanford.edu/privacy",
     ),
     @SerialName("imperial") Imperial(
         regionCode = "GB",
         homepage = "https://www.imperial.ac.uk/nhli/research/my-heart-counts/",
-        privacyPolicy = "https://myheartcounts.stanford.edu/privacy",
     ),
 }

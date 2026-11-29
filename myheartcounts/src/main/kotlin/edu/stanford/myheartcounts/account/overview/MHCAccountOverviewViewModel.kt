@@ -101,7 +101,7 @@ class MHCAccountOverviewViewModel(
             MHCAccountOverviewAction.WithdrawDialogDismissed -> withdrawalState.value = WithdrawalState.Idle
             is MHCAccountOverviewAction.PostTrialNudgesChanged -> changePostTrialNudges(isOptedIn = action.isOptedIn)
             MHCAccountOverviewAction.PrivacyPolicySelected ->
-                navigator.push(event = NavigationEvent.OpenPrivacyPolicy)
+                navigator.push(event = NavigationEvent.NavigateTo(route = MHCRoute.PrivacyPolicy))
             MHCAccountOverviewAction.SendFeedbackSelected -> showFeedback()
             MHCAccountOverviewAction.ChangeLanguageSelected -> navigator.push(event = NavigationEvent.OpenAppLanguageSettings)
             MHCAccountOverviewAction.StudyHomepageSelected -> navigator.push(event = NavigationEvent.OpenStudyHomepage)

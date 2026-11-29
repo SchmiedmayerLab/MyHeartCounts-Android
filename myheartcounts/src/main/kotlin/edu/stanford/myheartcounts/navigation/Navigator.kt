@@ -90,11 +90,6 @@ sealed interface NavigationEvent {
     data object OpenStudyHomepage : ExternalApp
 
     /**
-     * Opens the privacy policy of the participant's study variant in an external browser.
-     */
-    data object OpenPrivacyPolicy : ExternalApp
-
-    /**
      * Offers the file at the content [uri], of [mimeType], to other apps through the system share
      * sheet.
      */
@@ -170,6 +165,12 @@ sealed interface MHCRoute : NavKey {
      */
     @Serializable
     data object VerifyEmail : MHCRoute
+
+    /**
+     * The privacy policy of the participant's study variant.
+     */
+    @Serializable
+    data object PrivacyPolicy : MHCRoute
 
     /**
      * The actions the participant is prompted to take, those of [mode].

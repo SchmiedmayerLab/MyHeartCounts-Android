@@ -23,10 +23,7 @@ import org.grovealliance.core.coroutines.Concurrency
  */
 fun ConfigurationBuilder.consentConfigurations() {
     module {
-        MHCConsentDocumentProvider(
-            studyBundleProvider = dependency(),
-            variantProvider = dependency(),
-        )
+        MHCConsentDocumentProvider(studyBundleProvider = dependency())
     }
     factory<MHCConsentSigning> {
         MHCConsentSigningImpl(

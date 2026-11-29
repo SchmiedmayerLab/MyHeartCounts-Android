@@ -14,38 +14,28 @@ import edu.stanford.myheartcounts.navigation.MHCRoute
 import edu.stanford.myheartcounts.navigation.NavigationEvent
 import edu.stanford.myheartcounts.standard.FakeQuestionnaireResponseUploader
 import edu.stanford.myheartcounts.study.StudyQuestionnaire
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.setMain
 import org.grovealliance.questionnaire.QuestionnaireResult
+import org.grovealliance.testing.concurrency.MainDispatcherRule
 import org.hl7.fhir.r4.model.Questionnaire
 import org.hl7.fhir.r4.model.QuestionnaireResponse
-import org.junit.After
-import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class PerformTaskViewModelTest {
 
     private val dispatcher = UnconfinedTestDispatcher()
+
+    @get:Rule
+    val mainDispatcherRule = MainDispatcherRule(testDispatcher = dispatcher)
     private val taskPerformer = FakeTaskPerformer()
     private val navigator = FakeNavigator()
     private val uploader = FakeQuestionnaireResponseUploader()
     private val measurementWriter = FakeQuestionnaireMeasurementWriter()
-
-    @Before
-    fun setup() {
-        Dispatchers.setMain(dispatcher = dispatcher)
-    }
-
-    @After
-    fun tearDown() {
-        Dispatchers.resetMain()
-    }
 
     @Test
     fun `shows an error when no task is active`() {

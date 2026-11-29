@@ -16,26 +16,24 @@ import edu.stanford.myheartcounts.navigation.FakeNavigator
 import edu.stanford.myheartcounts.navigation.MHCRoute
 import edu.stanford.myheartcounts.navigation.NavigationEvent
 import edu.stanford.myheartcounts.ui.ExternalLink
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
-import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.setMain
 import org.grovealliance.account.AccountDetails
 import org.grovealliance.account.AccountKeys
 import org.grovealliance.account.FakeAccount
 import org.grovealliance.account.FakeAccountService
 import org.grovealliance.account.isVerified
+import org.grovealliance.testing.concurrency.MainDispatcherRule
 import org.grovealliance.ui.ActionSink
 import org.grovealliance.ui.AsyncTextButton
 import org.grovealliance.ui.GroveAppBar
 import org.grovealliance.ui.StringResource
-import org.junit.After
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import kotlin.time.Duration.Companion.seconds
 
@@ -43,6 +41,9 @@ import kotlin.time.Duration.Companion.seconds
 class VerifyEmailViewModelTest {
 
     private val dispatcher = StandardTestDispatcher()
+
+    @get:Rule
+    val mainDispatcherRule = MainDispatcherRule(testDispatcher = dispatcher)
     private val account = FakeAccount()
     private val accountService = FakeAccountService()
     private val navigator = FakeNavigator()
@@ -51,13 +52,7 @@ class VerifyEmailViewModelTest {
 
     @Before
     fun setup() {
-        Dispatchers.setMain(dispatcher)
         account.supplyUserDetails(details = details(isVerified = false))
-    }
-
-    @After
-    fun teardown() {
-        Dispatchers.resetMain()
     }
 
     @Test

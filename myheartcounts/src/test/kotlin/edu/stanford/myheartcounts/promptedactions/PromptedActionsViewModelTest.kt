@@ -12,16 +12,14 @@ import com.google.common.truth.Truth.assertThat
 import edu.stanford.myheartcounts.navigation.FakeNavigator
 import edu.stanford.myheartcounts.navigation.MHCRoute
 import edu.stanford.myheartcounts.navigation.NavigationEvent
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
-import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.setMain
-import org.junit.After
+import org.grovealliance.testing.concurrency.MainDispatcherRule
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -29,6 +27,9 @@ import kotlin.time.Duration.Companion.milliseconds
 class PromptedActionsViewModelTest {
 
     private val dispatcher = StandardTestDispatcher()
+
+    @get:Rule
+    val mainDispatcherRule = MainDispatcherRule(testDispatcher = dispatcher)
     private val source = FakePromptedActionsSource()
     private val rejections = FakePromptedActionRejections()
     private val navigator = FakeNavigator()
@@ -38,13 +39,7 @@ class PromptedActionsViewModelTest {
 
     @Before
     fun setup() {
-        Dispatchers.setMain(dispatcher)
         source.setActions(actions = listOf(demographics, verifyEmail))
-    }
-
-    @After
-    fun teardown() {
-        Dispatchers.resetMain()
     }
 
     @Test

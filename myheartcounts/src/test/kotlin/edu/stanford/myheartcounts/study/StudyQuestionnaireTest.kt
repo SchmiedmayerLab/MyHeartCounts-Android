@@ -12,6 +12,7 @@ import org.hl7.fhir.r4.model.BooleanType
 import org.hl7.fhir.r4.model.CodeableConcept
 import org.hl7.fhir.r4.model.Coding
 import org.hl7.fhir.r4.model.DecimalType
+import org.hl7.fhir.r4.model.Expression
 import org.hl7.fhir.r4.model.Extension
 import org.hl7.fhir.r4.model.IntegerType
 import org.hl7.fhir.r4.model.Quantity
@@ -193,6 +194,50 @@ class StudyQuestionnaireTest {
         assertThat(answer.valueBooleanType.booleanValue()).isTrue()
     }
 
+    @Test
+    fun `holds a calculated expression back from the renderer`() {
+        // given
+        val questionnaire = questionnaire()
+
+        // when
+        val prepared = StudyQuestionnaire.prepare(questionnaire = questionnaire)
+
+        // then
+        val item = prepared.questionnaire.item.single().item.single { it.linkId == CALCULATED_LINK_ID }
+        assertThat(item.hasExtension(CALCULATED_EXPRESSION_URL)).isFalse()
+    }
+
+    @Test
+    fun `calculates the answer to a calculated question from the restored answers`() {
+        // given
+        val prepared = StudyQuestionnaire.prepare(questionnaire = questionnaire())
+
+        // when
+        val response = prepared.responseFor(rendered = renderedResponse())
+
+        // then
+        val answer = response.item.single().item.single { it.linkId == CALCULATED_LINK_ID }.answer.single()
+        assertThat(answer.valueQuantity.value.toInt()).isEqualTo(OPTION_ANSWER * CALCULATED_FACTOR)
+        assertThat(answer.valueQuantity.unit).isEqualTo(OPTION_UNIT_CODE)
+    }
+
+    @Test
+    fun `leaves a calculated question unanswered when its expression fails`() {
+        // given
+        val questionnaire = questionnaire().apply {
+            item.single().item.single { it.linkId == CALCULATED_LINK_ID }
+                .getExtensionByUrl(CALCULATED_EXPRESSION_URL)
+                .setValue(Expression().setLanguage(FHIRPATH_LANGUAGE).setExpression(FAILING_EXPRESSION))
+        }
+        val prepared = StudyQuestionnaire.prepare(questionnaire = questionnaire)
+
+        // when
+        val response = prepared.responseFor(rendered = renderedResponse())
+
+        // then
+        assertThat(response.item.single().item.single { it.linkId == CALCULATED_LINK_ID }.answer).isEmpty()
+    }
+
     private fun questionnaire() = Questionnaire().apply {
         url = "https://example.org/fhir/survey/sample"
         addItem().apply {
@@ -229,6 +274,18 @@ class StudyQuestionnaireTest {
                 type = QuestionnaireItemType.BOOLEAN
             }
             addItem().apply {
+                linkId = CALCULATED_LINK_ID
+                type = QuestionnaireItemType.QUANTITY
+                readOnly = true
+                addExtension(Extension(StudyQuestionnaire.UNIT_OPTION_EXTENSION_URL, Coding().setCode(OPTION_UNIT_CODE)))
+                addExtension(
+                    Extension(
+                        CALCULATED_EXPRESSION_URL,
+                        Expression().setLanguage(FHIRPATH_LANGUAGE).setExpression(CALCULATED_EXPRESSION),
+                    )
+                )
+            }
+            addItem().apply {
                 linkId = CHOICE_LINK_ID
                 type = QuestionnaireItemType.CHOICE
                 addExtension(
@@ -255,6 +312,9 @@ class StudyQuestionnaireTest {
             addItem().apply {
                 linkId = BOOLEAN_LINK_ID
                 addAnswer().value = BooleanType(true)
+            }
+            addItem().apply {
+                linkId = CALCULATED_LINK_ID
             }
         }
     }
@@ -284,5 +344,13 @@ class StudyQuestionnaireTest {
         const val OPTION_ANSWER = 95
         const val MIN_QUANTITY_URL = "http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-minQuantity"
         const val MAX_QUANTITY_URL = "http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-maxQuantity"
+        const val CALCULATED_EXPRESSION_URL =
+            "http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-calculatedExpression"
+        const val FHIRPATH_LANGUAGE = "text/fhirpath"
+        const val CALCULATED_LINK_ID = "glucose-doubled"
+        const val CALCULATED_FACTOR = 2
+        const val CALCULATED_EXPRESSION =
+            "%resource.item.where(linkId = 'group').item.where(linkId = 'glucose').answer.value.value * 2"
+        const val FAILING_EXPRESSION = "%resource.item.where(linkId = 'group').answer.value.value * 'text'"
     }
 }

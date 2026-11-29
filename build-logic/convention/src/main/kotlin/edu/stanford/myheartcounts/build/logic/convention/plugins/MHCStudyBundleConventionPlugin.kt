@@ -14,6 +14,7 @@ import org.gradle.api.Plugin
 import org.gradle.api.Project
 import org.gradle.api.file.ConfigurableFileCollection
 import org.gradle.api.file.DirectoryProperty
+import org.gradle.api.provider.MapProperty
 import org.gradle.api.provider.Property
 import org.gradle.api.tasks.CacheableTask
 import org.gradle.api.tasks.Input
@@ -33,22 +34,23 @@ import java.nio.file.Files
 import javax.inject.Inject
 
 /**
- * Packages the study bundle exported from the `MyHeartCounts-StudyDefinitions` submodule as application assets.
+ * Packages the study bundles exported from the `MyHeartCounts-StudyDefinitions` submodule as application assets.
  *
- * Registers an [MHCExportStudyBundle] per variant, wired into that variant's asset sources, plus an
+ * One bundle is exported per study variant named in [BUNDLE_NAMES_PROPERTY], and each archive's path
+ * is exposed as a `STUDY_BUNDLE_ASSET_PATH_<VARIANT>` build config field. Registers an
+ * [MHCExportStudyBundle] per application variant, wired into that variant's asset sources, plus an
  * aggregate `exportStudyBundle` task for refreshing the assets before development.
  */
 class MHCStudyBundleConventionPlugin : Plugin<Project> {
 
     override fun apply(target: Project) = with(target) {
-        val bundleName = gradleProperty(BUNDLE_NAME_PROPERTY)
-        val packageDirectory = rootProject.layout.projectDirectory.dir(gradleProperty(PACKAGE_PATH_PROPERTY))
+        val bundleNames = bundleNames()
 
         // Applied independently of where this sits among the module's plugins.
         pluginManager.withPlugin(ANDROID_APPLICATION_PLUGIN) {
             tasks.register("exportStudyBundle") {
                 group = BUILD_SETUP_GROUP
-                description = "Exports the study bundle into the assets of every application variant."
+                description = "Exports the study bundles into the assets of every application variant."
                 dependsOn(tasks.withType<MHCExportStudyBundle>())
             }
 
@@ -58,7 +60,7 @@ class MHCStudyBundleConventionPlugin : Plugin<Project> {
                         "export${variant.name.replaceFirstChar(Char::titlecase)}StudyBundle"
                     ) {
                         group = BUILD_SETUP_GROUP
-                        description = "Exports the study bundle into the ${variant.name} assets."
+                        description = "Exports the study bundles into the ${variant.name} assets."
                         applyStudyBundleConventions(this@with)
                         scratchDirectory.set(layout.buildDirectory.dir("studyBundle/${variant.name}"))
                     }
@@ -66,10 +68,12 @@ class MHCStudyBundleConventionPlugin : Plugin<Project> {
                         export,
                         MHCExportStudyBundle::outputDirectory
                     )
-                    variant.buildConfigFields?.put(
-                        ASSET_PATH_FIELD,
-                        provider { BuildConfigField("String", "\"$bundleName\"", ASSET_PATH_DOC) }
-                    )
+                    bundleNames.forEach { (studyVariant, archiveName) ->
+                        variant.buildConfigFields?.put(
+                            "${ASSET_PATH_FIELD_PREFIX}${studyVariant.uppercase()}",
+                            provider { BuildConfigField("String", "\"$archiveName\"", "$ASSET_PATH_DOC ($studyVariant)") }
+                        )
+                    }
                 }
             }
 
@@ -83,13 +87,13 @@ class MHCStudyBundleConventionPlugin : Plugin<Project> {
 
     private companion object {
         const val ANDROID_APPLICATION_PLUGIN = "com.android.application"
-        const val ASSET_PATH_FIELD = "STUDY_BUNDLE_ASSET_PATH"
-        const val ASSET_PATH_DOC = "Path of the study bundle archive within the app's assets."
+        const val ASSET_PATH_FIELD_PREFIX = "STUDY_BUNDLE_ASSET_PATH_"
+        const val ASSET_PATH_DOC = "Path of the study variant's bundle archive within the app's assets."
     }
 }
 
 internal const val BUILD_SETUP_GROUP = "build setup"
-internal const val BUNDLE_NAME_PROPERTY = "myHeartCounts.studyBundle.name"
+internal const val BUNDLE_NAMES_PROPERTY = "myHeartCounts.studyBundle.names"
 internal const val PACKAGE_PATH_PROPERTY = "myHeartCounts.studyBundle.packagePath"
 internal const val SWIFT_IMAGE_PROPERTY = "myHeartCounts.studyBundle.swiftImage"
 internal const val TOOLCHAIN_DEFAULT_PROPERTY = "myHeartCounts.studyBundle.toolchain"
@@ -99,12 +103,31 @@ internal fun Project.gradleProperty(name: String): String =
     requireNotNull(providers.gradleProperty(name).orNull) { "Missing gradle property: $name" }
 
 /**
+ * The archive each study variant's bundle is exported to, keyed by the exporter's variant name, from
+ * a `variant:archive` list separated by commas.
+ */
+internal fun Project.bundleNames(): Map<String, String> =
+    gradleProperty(BUNDLE_NAMES_PROPERTY)
+        .split(',')
+        .map { it.trim() }
+        .filter { it.isNotEmpty() }
+        .associate { entry ->
+            val (studyVariant, archiveName) = entry.split(':', limit = 2).also {
+                require(it.size == 2 && it.all(String::isNotBlank)) {
+                    "Malformed entry '$entry' in $BUNDLE_NAMES_PROPERTY, expected 'variant:archive'"
+                }
+            }
+            studyVariant.trim() to archiveName.trim()
+        }
+        .also { require(it.isNotEmpty()) { "$BUNDLE_NAMES_PROPERTY names no study variant" } }
+
+/**
  * Configures an export task from the study bundle gradle properties, leaving the scratch and
  * output locations to the registration site.
  */
 internal fun MHCExportStudyBundle.applyStudyBundleConventions(project: Project) {
     val packageDirectory = project.rootProject.layout.projectDirectory.dir(project.gradleProperty(PACKAGE_PATH_PROPERTY))
-    bundleName.set(project.gradleProperty(BUNDLE_NAME_PROPERTY))
+    bundleNames.set(project.bundleNames())
     this.packageDirectory.set(packageDirectory)
     rootDirectory.set(project.rootProject.layout.projectDirectory)
     exporterSources.from(
@@ -122,8 +145,8 @@ internal fun MHCExportStudyBundle.applyStudyBundleConventions(project: Project) 
 }
 
 /**
- * Exports the study bundle archive from the `MyHeartCounts-StudyDefinitions` submodule into a
- * directory the app packages as assets.
+ * Exports one study bundle archive per study variant from the `MyHeartCounts-StudyDefinitions`
+ * submodule into a directory the app packages as assets.
  *
  * The archive is produced by the same Swift exporter the iOS app ships and has the same format the
  * app downloads at runtime, so both platforms package and unpack the bundle the study definitions
@@ -144,10 +167,11 @@ abstract class MHCExportStudyBundle : DefaultTask() {
     abstract val exporterSources: ConfigurableFileCollection
 
     /**
-     * Name of the bundle the exporter writes, used to verify the export landed where the app expects it.
+     * The study variants to export, each with the archive name the exporter writes for it, used to
+     * verify every export landed where the app expects it.
      */
     @get:Input
-    abstract val bundleName: Property<String>
+    abstract val bundleNames: MapProperty<String, String>
 
     /**
      * Container image supplying the Swift toolchain when the export does not run on the host.
@@ -186,15 +210,18 @@ abstract class MHCExportStudyBundle : DefaultTask() {
         outputDirectory.mkdirs()
         val scratchDirectory = scratchDirectory.get().asFile.also { it.mkdirs() }
 
-        when (val toolchain = resolveToolchain()) {
-            Toolchain.SWIFT -> exportWithSwift(packageDirectory, scratchDirectory, outputDirectory)
-            Toolchain.DOCKER -> exportWithDocker(packageDirectory, scratchDirectory, outputDirectory)
-            else -> error("Unhandled toolchain: $toolchain")
-        }
+        val toolchain = resolveToolchain()
+        bundleNames.get().forEach { (studyVariant, archiveName) ->
+            when (toolchain) {
+                Toolchain.SWIFT -> exportWithSwift(studyVariant, packageDirectory, scratchDirectory, outputDirectory)
+                Toolchain.DOCKER -> exportWithDocker(studyVariant, packageDirectory, scratchDirectory, outputDirectory)
+                else -> error("Unhandled toolchain: $toolchain")
+            }
 
-        check(outputDirectory.resolve(bundleName.get()).isFile) {
-            "The exporter did not write '${bundleName.get()}' into $outputDirectory. " +
-                "Either the submodule renamed the bundle archive or $BUNDLE_NAME_PROPERTY is stale."
+            check(outputDirectory.resolve(archiveName).isFile) {
+                "The exporter did not write '$archiveName' for the '$studyVariant' variant into $outputDirectory. " +
+                    "Either the submodule renamed the bundle archive or $BUNDLE_NAMES_PROPERTY is stale."
+            }
         }
     }
 
@@ -216,20 +243,32 @@ abstract class MHCExportStudyBundle : DefaultTask() {
         }
     }
 
-    private fun exportWithSwift(packageDirectory: File, scratchDirectory: File, outputDirectory: File) {
+    private fun exportWithSwift(
+        studyVariant: String,
+        packageDirectory: File,
+        scratchDirectory: File,
+        outputDirectory: File,
+    ) {
         execOperations.exec {
             commandLine(
                 "swift", "run",
                 *BUILD_SYSTEM_ARGUMENTS,
                 "--package-path", packageDirectory.absolutePath,
                 "--scratch-path", scratchDirectory.absolutePath,
-                EXPORTER_PRODUCT, "export", outputDirectory.absolutePath
+                EXPORTER_PRODUCT, "export",
+                VARIANT_OPTION, studyVariant,
+                outputDirectory.absolutePath
             )
         }
     }
 
-    private fun exportWithDocker(packageDirectory: File, scratchDirectory: File, outputDirectory: File) {
-        logger.lifecycle("Exporting the study bundle in ${swiftImage.get()}")
+    private fun exportWithDocker(
+        studyVariant: String,
+        packageDirectory: File,
+        scratchDirectory: File,
+        outputDirectory: File,
+    ) {
+        logger.lifecycle("Exporting the '$studyVariant' study bundle in ${swiftImage.get()}")
         execOperations.exec {
             commandLine(
                 buildList {
@@ -253,7 +292,9 @@ abstract class MHCExportStudyBundle : DefaultTask() {
                             *BUILD_SYSTEM_ARGUMENTS,
                             "--package-path", CONTAINER_PACKAGE_PATH,
                             "--scratch-path", CONTAINER_SCRATCH_PATH,
-                            EXPORTER_PRODUCT, "export", CONTAINER_OUTPUT_PATH
+                            EXPORTER_PRODUCT, "export",
+                            VARIANT_OPTION, studyVariant,
+                            CONTAINER_OUTPUT_PATH
                         )
                     )
                 }
@@ -291,10 +332,10 @@ abstract class MHCExportStudyBundle : DefaultTask() {
 
     private companion object {
         const val EXPORTER_PRODUCT = "MHCStudyDefinitionExporterCLI"
+        const val VARIANT_OPTION = "--variant"
         const val CONTAINER_PACKAGE_PATH = "/package"
         const val CONTAINER_SCRATCH_PATH = "/scratch"
         const val CONTAINER_OUTPUT_PATH = "/output"
-        const val BUNDLE_NAME_PROPERTY = "myHeartCounts.studyBundle.name"
 
         /**
          * Selects the native build engine, which honours platform conditions on transitive

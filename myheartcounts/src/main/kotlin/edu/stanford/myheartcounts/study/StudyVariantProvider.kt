@@ -33,8 +33,9 @@ interface StudyVariantProvider {
     val currentVariant: StudyVariant
 
     /**
-     * The locale study content is resolved in: the device's language, where the study offers
-     * content in it and English otherwise, combined with the current variant's region.
+     * The locale study content is resolved in: the device's language, where the current variant
+     * offers content in it and English otherwise, combined with the variant's region. Imperial
+     * content is English only.
      */
     fun contentLocale(): Locale
 
@@ -70,7 +71,8 @@ class StudyVariantProviderImpl(
     override val currentVariant: StudyVariant get() = current.value
 
     override fun contentLocale(): Locale {
-        val language = Locale.getDefault().language.takeIf { it in CONTENT_LANGUAGES } ?: FALLBACK_LANGUAGE
+        val language = Locale.getDefault().language.takeIf { it in contentLanguages(variant = currentVariant) }
+            ?: FALLBACK_LANGUAGE
         return Locale.Builder()
             .setLanguage(language)
             .setRegion(currentVariant.regionCode)
@@ -87,11 +89,15 @@ class StudyVariantProviderImpl(
         current.value = DEFAULT_VARIANT
     }
 
+    private fun contentLanguages(variant: StudyVariant): Set<String> = when (variant) {
+        StudyVariant.Stanford -> setOf("en", "es")
+        StudyVariant.Imperial -> setOf(FALLBACK_LANGUAGE)
+    }
+
     private companion object {
         const val STORAGE_FILE = "edu.stanford.myheartcounts.STUDY_VARIANT"
         const val KEY_VARIANT = "variant"
         const val FALLBACK_LANGUAGE = "en"
-        val CONTENT_LANGUAGES = setOf("en", "es")
         val DEFAULT_VARIANT = StudyVariant.Stanford
     }
 }

@@ -30,9 +30,10 @@ interface StudyQuestionnaireSource {
     suspend fun questionnaire(event: Event): Result<StudyQuestionnaire>
 
     /**
-     * A named questionnaire from the current study bundle.
+     * The questionnaire [fileRef] refers to in the current study bundle, such as one of
+     * [StudyBundleFiles.Questionnaire].
      */
-    suspend fun questionnaire(name: String): Result<StudyQuestionnaire>
+    suspend fun questionnaire(fileRef: FileReference): Result<StudyQuestionnaire>
 }
 
 /**
@@ -40,7 +41,6 @@ interface StudyQuestionnaireSource {
  */
 class StudyQuestionnaireSourceImpl(
     private val studyBundleProvider: MHCStudyBundleProvider,
-    private val variantProvider: StudyVariantProvider,
     private val ioDispatcher: CoroutineDispatcher,
 ) : StudyQuestionnaireSource {
 
@@ -54,20 +54,15 @@ class StudyQuestionnaireSourceImpl(
         read(fileRef = action.component.fileRef)
     }
 
-    override suspend fun questionnaire(name: String): Result<StudyQuestionnaire> = runCatchingAsync {
-        read(fileRef = FileReference(category = FileReference.Category.questionnaire, filename = name, fileExtension = "json"))
+    override suspend fun questionnaire(fileRef: FileReference): Result<StudyQuestionnaire> = runCatchingAsync {
+        read(fileRef = fileRef)
     }
 
     private suspend fun read(fileRef: FileReference): StudyQuestionnaire {
-        val bundle = studyBundleProvider.get().getOrThrow()
+        val text = requireNotNull(studyBundleProvider.resolve(fileRef = fileRef).getOrThrow()) {
+            "The study bundle holds no questionnaire at $fileRef."
+        }
         return withContext(ioDispatcher) {
-            val file = bundle.resolve(
-                fileRef = fileRef,
-                locale = variantProvider.contentLocale(),
-            )
-            val text = requireNotNull(file?.takeIf { it.exists() }) {
-                "The study bundle holds no questionnaire at $fileRef."
-            }.readText()
             StudyQuestionnaire.prepare(
                 questionnaire = fhirParser.parseResource(Questionnaire::class.java, text),
             )

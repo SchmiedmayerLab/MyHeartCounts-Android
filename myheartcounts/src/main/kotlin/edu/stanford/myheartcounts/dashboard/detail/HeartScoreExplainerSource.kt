@@ -9,13 +9,10 @@ package edu.stanford.myheartcounts.dashboard.detail
 
 import edu.stanford.myheartcounts.dashboard.HeartScoreComponent
 import edu.stanford.myheartcounts.study.MHCStudyBundleProvider
-import edu.stanford.myheartcounts.study.StudyVariantProvider
-import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.withContext
+import edu.stanford.myheartcounts.study.StudyBundleFiles
 import org.grovealliance.core.coroutines.runCatchingAsync
 import org.grovealliance.core.logging.groveLogger
 import org.grovealliance.markdown.MarkdownDocument
-import org.grovealliance.studydefinition.FileReference
 
 /**
  * Reads the study's explanation of each factor of the heart health score.
@@ -34,34 +31,23 @@ interface HeartScoreExplainerSource {
  */
 class HeartScoreExplainerSourceImpl(
     private val studyBundleProvider: MHCStudyBundleProvider,
-    private val variantProvider: StudyVariantProvider,
-    private val ioDispatcher: CoroutineDispatcher,
 ) : HeartScoreExplainerSource {
     private val logger by groveLogger()
 
     override suspend fun document(component: HeartScoreComponent): MarkdownDocument? = runCatchingAsync {
-        val filename = when (component) {
-            HeartScoreComponent.ExerciseMinutes -> "ExerciseMinutes"
-            HeartScoreComponent.StepCount -> "StepCount"
-            HeartScoreComponent.Sleep -> "Sleep"
-            HeartScoreComponent.Diet -> "DietScore"
-            HeartScoreComponent.MentalWellbeing -> "MentalWellbeing"
-            HeartScoreComponent.BloodPressure -> "BloodPressure"
-            HeartScoreComponent.BloodLipids -> "BloodLipids"
-            HeartScoreComponent.BloodGlucose -> "BloodGlucose"
-            HeartScoreComponent.BodyMassIndex -> "BMI"
-            HeartScoreComponent.NicotineExposure -> "NicotineExposure"
+        val healthExplainer = StudyBundleFiles.HeartHealthExplainer
+        val fileRef = when (component) {
+            HeartScoreComponent.ExerciseMinutes -> healthExplainer.EXERCISE_MINUTES
+            HeartScoreComponent.StepCount -> healthExplainer.STEP_COUNT
+            HeartScoreComponent.Sleep -> healthExplainer.SLEEP
+            HeartScoreComponent.Diet -> healthExplainer.DIET_SCORE
+            HeartScoreComponent.MentalWellbeing -> healthExplainer.MENTAL_WELLBEING
+            HeartScoreComponent.BloodPressure -> healthExplainer.BLOOD_PRESSURE
+            HeartScoreComponent.BloodLipids -> healthExplainer.BLOOD_LIPIDS
+            HeartScoreComponent.BloodGlucose -> healthExplainer.BLOOD_GLUCOSE
+            HeartScoreComponent.BodyMassIndex -> healthExplainer.BMI
+            HeartScoreComponent.NicotineExposure -> healthExplainer.NICOTINE_EXPOSURE
         }
-        val bundle = studyBundleProvider.get().getOrThrow()
-        withContext(ioDispatcher) {
-            bundle.resolve(
-                fileRef = FileReference(
-                    category = FileReference.Category(rawValue = "hhdExplainer"),
-                    filename = filename,
-                    fileExtension = "md",
-                ),
-                locale = variantProvider.contentLocale(),
-            )?.takeIf { it.exists() }?.readText()
-        }?.let { MarkdownDocument.process(text = it) }
+        studyBundleProvider.resolve(fileRef = fileRef).getOrThrow()?.let { MarkdownDocument.process(text = it) }
     }.onFailure { logger.w(it) { "The component explanation is unavailable" } }.getOrNull()
 }

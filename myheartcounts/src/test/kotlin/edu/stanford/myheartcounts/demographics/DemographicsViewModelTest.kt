@@ -22,17 +22,15 @@ import edu.stanford.myheartcounts.model.demographics.MHCGenderIdentity
 import edu.stanford.myheartcounts.navigation.FakeNavigator
 import edu.stanford.myheartcounts.standard.FakeMeasurementUnitsProvider
 import edu.stanford.myheartcounts.standard.MeasurementUnits
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.test.resetMain
-import kotlinx.coroutines.test.setMain
 import org.grovealliance.core.time.FakeTimeProvider
+import org.grovealliance.testing.concurrency.MainDispatcherRule
 import org.grovealliance.ui.GroveAppBar
 import org.grovealliance.ui.StringResource
-import org.junit.After
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import java.time.LocalDate
 import java.time.ZoneOffset
@@ -40,6 +38,9 @@ import java.time.ZoneOffset
 @OptIn(ExperimentalCoroutinesApi::class)
 class DemographicsViewModelTest {
     private val dispatcher = UnconfinedTestDispatcher()
+
+    @get:Rule
+    val mainDispatcherRule = MainDispatcherRule(testDispatcher = dispatcher)
     private val editor = FakeDemographicsEditor()
     private val autofill = FakeDemographicsAutofill()
     private val navigator = FakeNavigator()
@@ -59,15 +60,9 @@ class DemographicsViewModelTest {
 
     @Before
     fun setup() {
-        Dispatchers.setMain(dispatcher = dispatcher)
         timeProvider.setZone(zone = ZoneOffset.UTC)
         timeProvider.setNow(instant = LocalDate.of(2026, 1, 1).atStartOfDay(ZoneOffset.UTC).toInstant())
         editor.setState(state = DemographicsStateFixtures.create(response = DemographicsResponse.empty))
-    }
-
-    @After
-    fun tearDown() {
-        Dispatchers.resetMain()
     }
 
     @Test

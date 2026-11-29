@@ -123,8 +123,13 @@ class DashboardEntryTest {
     fun namedDashboardQuestionnairesResolveFromTheShippedBundle(): Unit = runBlocking {
         // when / then
         val source = requireDependency<edu.stanford.myheartcounts.study.StudyQuestionnaireSource>()
-        for (name in listOf("Diet", "WHO5", "NicotineExposure")) {
-            val questionnaire = source.questionnaire(name = name).getOrThrow().questionnaire
+        val questionnaires = listOf(
+            edu.stanford.myheartcounts.study.StudyBundleFiles.Questionnaire.DIET,
+            edu.stanford.myheartcounts.study.StudyBundleFiles.Questionnaire.WHO5,
+            edu.stanford.myheartcounts.study.StudyBundleFiles.Questionnaire.NICOTINE_EXPOSURE,
+        )
+        for (fileRef in questionnaires) {
+            val questionnaire = source.questionnaire(fileRef = fileRef).getOrThrow().questionnaire
             assertThat(questionnaire.item).isNotEmpty()
             assertThat(questionnaire.url).isNotEmpty()
         }

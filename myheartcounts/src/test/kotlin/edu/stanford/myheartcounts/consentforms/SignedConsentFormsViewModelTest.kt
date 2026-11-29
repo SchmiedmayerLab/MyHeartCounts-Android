@@ -11,22 +11,21 @@ import com.google.common.truth.Truth.assertThat
 import edu.stanford.myheartcounts.navigation.FakeNavigator
 import edu.stanford.myheartcounts.navigation.MHCRoute
 import edu.stanford.myheartcounts.navigation.NavigationEvent
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.setMain
 import org.grovealliance.core.time.FakeTimeProvider
+import org.grovealliance.testing.concurrency.MainDispatcherRule
 import org.grovealliance.ui.ActionSink
 import org.grovealliance.ui.GroveAppBar
-import org.junit.After
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class SignedConsentFormsViewModelTest {
 
+    @get:Rule
+    val mainDispatcherRule = MainDispatcherRule()
     private val source = FakeSignedConsentFormSource()
     private val renderer = FakePdfPageRenderer()
     private val navigator = FakeNavigator()
@@ -39,13 +38,7 @@ class SignedConsentFormsViewModelTest {
 
     @Before
     fun setup() {
-        Dispatchers.setMain(UnconfinedTestDispatcher())
         source.setForms(forms = Result.success(listOf(newer, older)))
-    }
-
-    @After
-    fun teardown() {
-        Dispatchers.resetMain()
     }
 
     @Test

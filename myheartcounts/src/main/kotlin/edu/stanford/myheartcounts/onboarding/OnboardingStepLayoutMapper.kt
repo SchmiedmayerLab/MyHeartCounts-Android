@@ -12,11 +12,8 @@ package edu.stanford.myheartcounts.onboarding
 import androidx.annotation.StringRes
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.CompareArrows
-import androidx.compose.material.icons.automirrored.outlined.DirectionsRun
 import androidx.compose.material.icons.outlined.AccountCircle
-import androidx.compose.material.icons.outlined.AssignmentTurnedIn
 import androidx.compose.material.icons.outlined.AutoAwesome
-import androidx.compose.material.icons.outlined.Balance
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Favorite
 import androidx.compose.material.icons.outlined.HealthAndSafety
@@ -24,16 +21,18 @@ import androidx.compose.material.icons.outlined.Language
 import androidx.compose.material.icons.outlined.Lightbulb
 import androidx.compose.material.icons.outlined.MonitorHeart
 import androidx.compose.material.icons.outlined.Notifications
-import androidx.compose.material.icons.outlined.Security
 import androidx.compose.material.icons.outlined.Timer
 import androidx.compose.material.icons.outlined.Watch
 import androidx.compose.ui.graphics.vector.ImageVector
 import edu.stanford.myheartcounts.MHCStrings
+import edu.stanford.myheartcounts.MHCVariantStrings
 import edu.stanford.myheartcounts.onboarding.comprehension.ConsentSurveyLayoutMapper
+import edu.stanford.myheartcounts.onboarding.disclaimer.ConsentDisclaimerLayoutMapper
 import edu.stanford.myheartcounts.onboarding.eligibility.CountrySelectionSheet
 import edu.stanford.myheartcounts.onboarding.eligibility.EligibilityLayoutMapper
 import edu.stanford.myheartcounts.onboarding.eligibility.EmailField
 import edu.stanford.myheartcounts.onboarding.eligibility.IneligibleContent
+import edu.stanford.myheartcounts.onboarding.participantinformation.ParticipantInformationLayoutMapper
 import edu.stanford.myheartcounts.ui.ExternalLink
 import edu.stanford.myheartcounts.ui.FootnoteLink
 import kotlinx.coroutines.flow.SharingStarted
@@ -73,6 +72,8 @@ interface OnboardingStepLayoutMapper {
 class OnboardingStepLayoutMapperImpl(
     private val eligibilityLayoutMapper: EligibilityLayoutMapper,
     private val consentSurveyLayoutMapper: ConsentSurveyLayoutMapper,
+    private val participantInformationLayoutMapper: ParticipantInformationLayoutMapper,
+    private val consentDisclaimerLayoutMapper: ConsentDisclaimerLayoutMapper,
 ) : OnboardingStepLayoutMapper {
 
     override fun map(input: OnboardingStepInput): ComposableContent = when (input.step) {
@@ -80,13 +81,11 @@ class OnboardingStepLayoutMapperImpl(
         OnboardingStep.Eligibility -> eligibilityLayoutMapper.map(input)
         OnboardingStep.Ineligible -> ineligible(input)
         OnboardingStep.CountryUnavailable -> countryUnavailable(input)
-        OnboardingStep.StudyOverview -> infoStep(
-            input = input,
-            icon = Icons.Outlined.AssignmentTurnedIn,
-            title = MHCStrings.onboarding_study_overview_title,
-            subtitle = MHCStrings.onboarding_study_overview_subtitle,
-            learnMore = MHCStrings.onboarding_study_overview_learn_more,
-        )
+        OnboardingStep.StudyOverview,
+        OnboardingStep.TrialComponent,
+        OnboardingStep.DataCollection,
+        OnboardingStep.RisksAndBenefits,
+        -> consentDisclaimerLayoutMapper.map(input)
 
         OnboardingStep.Login -> LoginStep(
             onSuccess = { input.push(OnboardingAction.Next) },
@@ -99,31 +98,8 @@ class OnboardingStepLayoutMapperImpl(
 
         OnboardingStep.ReactivateAccount -> reactivateAccount(input)
 
-        OnboardingStep.TrialComponent -> infoStep(
-            input = input,
-            icon = Icons.AutoMirrored.Outlined.DirectionsRun,
-            title = MHCStrings.onboarding_trial_component_title,
-            subtitle = MHCStrings.onboarding_trial_component_subtitle,
-            learnMore = MHCStrings.onboarding_trial_component_learn_more,
-        )
-
-        OnboardingStep.DataCollection -> infoStep(
-            input = input,
-            icon = Icons.Outlined.Security,
-            title = MHCStrings.onboarding_data_collection_title,
-            subtitle = MHCStrings.onboarding_data_collection_subtitle,
-            learnMore = MHCStrings.onboarding_data_collection_learn_more,
-        )
-
-        OnboardingStep.RisksAndBenefits -> infoStep(
-            input = input,
-            icon = Icons.Outlined.Balance,
-            title = MHCStrings.onboarding_risks_benefits_title,
-            subtitle = MHCStrings.onboarding_risks_benefits_subtitle,
-            learnMore = MHCStrings.onboarding_risks_benefits_learn_more,
-        )
-
         OnboardingStep.Comprehension -> consentSurveyLayoutMapper.map(input)
+        OnboardingStep.ParticipantInformation -> participantInformationLayoutMapper.map(input)
         OnboardingStep.Consent -> ConsentStep(
             onConsent = { responses ->
                 val answers = input.answers.value.copy(consentResponses = responses)
@@ -150,7 +126,7 @@ class OnboardingStepLayoutMapperImpl(
                 OnboardingArea(
                     icon = ImageResource(image = Icons.Outlined.Lightbulb),
                     title = null,
-                    description = StringResource(MHCStrings.onboarding_welcome_area_involvement),
+                    description = MHCVariantStrings.onboarding_welcome_area_involvement,
                 ),
                 OnboardingArea(
                     icon = ImageResource(image = Icons.Outlined.AutoAwesome),

@@ -41,8 +41,10 @@ class ArticleMapperImpl(
         onDisplayed: OnActionVoid,
     ): MarkdownSheet = MarkdownSheet(
         appBar = appBar,
-        document = body(document = document),
-        header = header(document = document),
+        layout = MarkdownDocumentLayout(
+            document = body(document = document),
+            header = header(document = document),
+        ),
         onDisplayed = onDisplayed,
     )
 

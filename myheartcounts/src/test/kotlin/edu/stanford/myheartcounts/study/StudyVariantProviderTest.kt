@@ -71,6 +71,20 @@ class StudyVariantProviderTest {
     @Test
     fun `resolves content in the device language and the variant's region`() {
         // given
+        Locale.setDefault(Locale.forLanguageTag("es-MX"))
+        val provider = provider()
+        provider.select(variant = StudyVariant.Stanford)
+
+        // when
+        val locale = provider.contentLocale()
+
+        // then
+        assertThat(locale).isEqualTo(Locale.forLanguageTag("es-US"))
+    }
+
+    @Test
+    fun `resolves Imperial content in British English whatever the device language`() {
+        // given
         Locale.setDefault(Locale.forLanguageTag("es-US"))
         val provider = provider()
         provider.select(variant = StudyVariant.Imperial)
@@ -79,7 +93,7 @@ class StudyVariantProviderTest {
         val locale = provider.contentLocale()
 
         // then
-        assertThat(locale).isEqualTo(Locale.forLanguageTag("es-GB"))
+        assertThat(locale).isEqualTo(Locale.UK)
     }
 
     @Test

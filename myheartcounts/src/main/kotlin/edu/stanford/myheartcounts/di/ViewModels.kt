@@ -20,6 +20,7 @@ import edu.stanford.myheartcounts.demographics.DemographicsViewModel
 import edu.stanford.myheartcounts.home.HomeViewModel
 import edu.stanford.myheartcounts.missed.MissedTasksViewModel
 import edu.stanford.myheartcounts.onboarding.OnboardingViewModel
+import edu.stanford.myheartcounts.privacy.PrivacyPolicyViewModel
 import edu.stanford.myheartcounts.promptedactions.PromptedActionsViewModel
 import edu.stanford.myheartcounts.stats.ParticipationStatsViewModel
 import edu.stanford.myheartcounts.study.StudyViewModel
@@ -60,6 +61,7 @@ fun ConfigurationBuilder.appViewModels() {
             featureFlags = dependency(),
             demographicsEditor = dependency(),
             variantProvider = dependency(),
+            participantInformationSource = dependency(),
         )
     }
     viewModel {
@@ -72,6 +74,12 @@ fun ConfigurationBuilder.appViewModels() {
             promptedActionsSource = dependency(),
             fileUpload = dependency(),
             mapper = dependency(),
+        )
+    }
+    viewModel {
+        PrivacyPolicyViewModel(
+            source = dependency(),
+            navigator = dependency(),
         )
     }
     participantDataViewModels()
