@@ -32,6 +32,7 @@ import org.grovealliance.core.time.FakeTimeProvider
 import org.grovealliance.ui.ActionSource
 import org.grovealliance.ui.GroveAlertDialog
 import org.grovealliance.ui.GroveScaffoldState
+import org.grovealliance.ui.GroveSection
 import org.grovealliance.ui.ItemDisplayRow
 import org.grovealliance.ui.StringResource
 import org.grovealliance.ui.scheduler.PromptedActionsCard
@@ -415,6 +416,19 @@ class MHCAccountOverviewMapperTest {
 
         // then
         assertThat(pushedActions).containsExactly(MHCAccountOverviewAction.Dismissed)
+    }
+
+    @Test
+    fun `ends the overview with a footer that releases a critter when tapped`() {
+        // given
+        val footer = mapper.map(input = input()).customContent.footer as GroveSection
+
+        // when
+        footer.content<AccountFooter>(key = "footer").onClick()
+
+        // then
+        assertThat(footer.content<AccountFooter>(key = "footer").text).isEqualTo(StringResource(MHCStrings.account_footer))
+        assertThat(pushedActions).containsExactly(MHCAccountOverviewAction.FooterSelected)
     }
 
     private fun input(scope: CoroutineScope = TestScope()) = MHCAccountOverviewInput(

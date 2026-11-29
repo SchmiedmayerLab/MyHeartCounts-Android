@@ -73,6 +73,7 @@ fun ConfigurationBuilder.appViewModels() {
             studyWithdrawal = dependency(),
             postTrialNudges = dependency(),
             feedback = dependency(),
+            kittenMode = dependency(),
             enrolledStudySource = dependency(),
             promptedActionsSource = dependency(),
             fileUpload = dependency(),

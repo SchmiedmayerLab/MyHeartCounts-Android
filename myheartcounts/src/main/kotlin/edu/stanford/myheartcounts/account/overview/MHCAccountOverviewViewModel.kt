@@ -14,6 +14,8 @@ import edu.stanford.myheartcounts.account.PostTrialNudges
 import edu.stanford.myheartcounts.account.StudyWithdrawal
 import edu.stanford.myheartcounts.account.feedback.MHCFeedback
 import edu.stanford.myheartcounts.account.overview.WithdrawFromStudyButton.WithdrawalState
+import edu.stanford.myheartcounts.account.overview.kittenmode.KittenMode
+import edu.stanford.myheartcounts.account.overview.kittenmode.ui.CritterOverlay
 import edu.stanford.myheartcounts.navigation.MHCRoute
 import edu.stanford.myheartcounts.navigation.NavigationEvent
 import edu.stanford.myheartcounts.navigation.Navigator
@@ -52,6 +54,7 @@ class MHCAccountOverviewViewModel(
     private val studyWithdrawal: StudyWithdrawal,
     private val postTrialNudges: PostTrialNudges,
     private val feedback: MHCFeedback,
+    private val kittenMode: KittenMode,
     enrolledStudySource: EnrolledStudySource,
     promptedActionsSource: PromptedActionsSource,
     fileUpload: ManagedFileUpload,
@@ -88,6 +91,7 @@ class MHCAccountOverviewViewModel(
     )
 
     init {
+        scaffoldState.showOverlay(overlay = CritterOverlay(critters = kittenMode.critters))
         viewModelScope.launch {
             postTrialNudges.isOptedIn.collect { postTrialNudgesOptIn.value = it }
         }
@@ -105,6 +109,7 @@ class MHCAccountOverviewViewModel(
             MHCAccountOverviewAction.SendFeedbackSelected -> showFeedback()
             MHCAccountOverviewAction.ChangeLanguageSelected -> navigator.push(event = NavigationEvent.OpenAppLanguageSettings)
             MHCAccountOverviewAction.StudyHomepageSelected -> navigator.push(event = NavigationEvent.OpenStudyHomepage)
+            MHCAccountOverviewAction.FooterSelected -> kittenMode.releaseCritter()
             MHCAccountOverviewAction.Dismissed -> navigator.push(event = NavigationEvent.Close(route = MHCRoute.AccountOverview))
         }
     }
@@ -317,4 +322,9 @@ sealed interface MHCAccountOverviewAction {
      * The account overview was dismissed.
      */
     data object Dismissed : MHCAccountOverviewAction
+
+    /**
+     * The participant tapped the footer.
+     */
+    data object FooterSelected : MHCAccountOverviewAction
 }

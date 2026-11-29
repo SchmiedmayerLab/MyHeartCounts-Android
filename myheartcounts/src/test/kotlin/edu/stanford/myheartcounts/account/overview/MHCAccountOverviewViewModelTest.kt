@@ -15,6 +15,8 @@ import edu.stanford.myheartcounts.account.FakePostTrialNudges
 import edu.stanford.myheartcounts.account.FakeStudyWithdrawal
 import edu.stanford.myheartcounts.account.feedback.FakeFeedback
 import edu.stanford.myheartcounts.account.overview.WithdrawFromStudyButton.WithdrawalState
+import edu.stanford.myheartcounts.account.overview.kittenmode.FakeKittenMode
+import edu.stanford.myheartcounts.account.overview.kittenmode.ui.CritterOverlay
 import edu.stanford.myheartcounts.navigation.FakeNavigator
 import edu.stanford.myheartcounts.navigation.MHCRoute
 import edu.stanford.myheartcounts.navigation.NavigationEvent
@@ -37,6 +39,7 @@ import kotlinx.coroutines.test.runTest
 import org.grovealliance.core.time.FakeTimeProvider
 import org.grovealliance.testing.concurrency.MainDispatcherRule
 import org.grovealliance.ui.GroveAppBar
+import org.grovealliance.ui.GroveSection
 import org.grovealliance.ui.ItemDisplayRow
 import org.grovealliance.ui.StringResource
 import org.junit.Rule
@@ -53,6 +56,7 @@ class MHCAccountOverviewViewModelTest {
     private val studyWithdrawal = FakeStudyWithdrawal()
     private val postTrialNudges = FakePostTrialNudges()
     private val feedback = FakeFeedback()
+    private val kittenMode = FakeKittenMode()
     private val enrolledStudySource = FakeEnrolledStudySource()
     private val promptedActionsSource = FakePromptedActionsSource()
     private val fileUpload = FakeManagedFileUpload()
@@ -495,11 +499,36 @@ class MHCAccountOverviewViewModelTest {
         assertThat(navigator.pushedEvents).containsExactly(NavigationEvent.NavigateTo(route = MHCRoute.LicenseInformation))
     }
 
+    @Test
+    fun `releases a critter when the footer is tapped`() {
+        // given
+        val viewModel = viewModel()
+        val footer = viewModel.screen.customContent.footer as GroveSection
+
+        // when
+        footer.content<AccountFooter>(key = "footer").onClick()
+        footer.content<AccountFooter>(key = "footer").onClick()
+
+        // then
+        assertThat(kittenMode.releases).isEqualTo(2)
+    }
+
+    @Test
+    fun `runs the released critters over the overview`() {
+        // when
+        val viewModel = viewModel()
+
+        // then
+        assertThat(viewModel.screen.scaffoldState.widgets.value.overlay)
+            .isEqualTo(CritterOverlay(critters = kittenMode.critters))
+    }
+
     private fun viewModel() = MHCAccountOverviewViewModel(
         navigator = navigator,
         studyWithdrawal = studyWithdrawal,
         postTrialNudges = postTrialNudges,
         feedback = feedback,
+        kittenMode = kittenMode,
         enrolledStudySource = enrolledStudySource,
         promptedActionsSource = promptedActionsSource,
         fileUpload = fileUpload,

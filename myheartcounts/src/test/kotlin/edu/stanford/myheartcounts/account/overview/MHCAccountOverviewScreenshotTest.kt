@@ -82,7 +82,15 @@ class MHCAccountOverviewScreenshotTest : ScreenshotTest() {
                 AppInfoSectionFixtures.create(),
                 withdrawFromStudy(state = state),
             ),
-            footer = null,
+            footer = groveSection(key = "footer") {
+                content(
+                    key = "footer",
+                    content = AccountFooter(
+                        text = StringResource(MHCStrings.account_footer),
+                        onClick = {},
+                    ),
+                )
+            },
         ),
         logout = AsyncTextButton(
             title = StringResource("Logout"),

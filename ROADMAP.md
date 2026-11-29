@@ -40,10 +40,10 @@ As of 2026-11-28. A ticket counts as done once it is ✅ here.
 
 | | Done | Total | |
 |---|---|---|---|
-| App tickets (`T`) | 58 | 85 | 68% |
+| App tickets (`T`) | 59 | 85 | 69% |
 | Grove tickets (`G`) | 16 | 19 | 84% |
-| **All tickets** | **74** | **104** | **71%** |
-| Feature parity (rows of 2.1–2.13, without ➖, 💤 and the Android-only rows) | 92 ✅ · 15 🟡 · 24 ❌ | 131 | 70% (76% counting 🟡 as half) |
+| **All tickets** | **75** | **104** | **72%** |
+| Feature parity (rows of 2.1–2.13, without ➖, 💤 and the Android-only rows) | 93 ✅ · 15 🟡 · 23 ❌ | 131 | 71% (77% counting 🟡 as half) |
 
 | Phase | Done | Open |
 |---|---|---|
@@ -56,7 +56,7 @@ As of 2026-11-28. A ticket counts as done once it is ✅ here.
 | 7. Heart Health dashboard | 6 / 9 | T44, T84, T85 |
 | 8. Consent renewal | 0 / 1 | T47 |
 | 9. Localization | 0 / 1 | T48 |
-| 10. Tooling and optional platform work | 2 / 9 | T49–T53, T65, T81 |
+| 10. Tooling and optional platform work | 3 / 9 | T49–T53, T65 |
 | Grove | 16 / 19 | G05 (only if D4 is yes), G18, G19 |
 
 Per feature group, see section 6. G17 provides the new upload format, so T78 can start; G07's components live in the app's `dashboard/ui` package, so the dashboard UI (T43–T45, T58) needs no Grove change.
@@ -112,7 +112,7 @@ capabilities MHC needs that are missing (❌, each with a `G` ticket). Modules M
 |---|---|---|---|
 | `core`, `core-*`, `foundation` | Module/DI configuration, standard, coroutines, app lifecycle, logging, time provider, ViewModel helpers, JSON/Instant serializers | ✅ throughout | — |
 | `firebase` | Firebase app configuration with late initialization; options and the initialization hook are resolved in the dependency graph | ✅ `firebase/MHCFirebaseConfiguration.kt` (`mhcFirebase()`) | — |
-| `account` | `Account`, keys (manual/required/supported), `AccountDetails`/`AccountModifications`, sign-in/sign-out event flows, `AccountLoginScreen`, `AccountOverviewScreen` taking app sections as **`customSections`**, rendered with its own in one lazy list (edit keys, name, password; logout; **no delete**), `AccountService.resetPassword` | ✅ login, overview, keys | ✅ `AccountService.sendEmailVerification()` and `refresh()` (**G08**). ✅ App-defined sections in a lazy overview (**G15**) |
+| `account` | `Account`, keys (manual/required/supported), `AccountDetails`/`AccountModifications`, sign-in/sign-out event flows, `AccountLoginScreen`, `AccountOverviewScreen` taking app sections and an app footer below the logout button as **`customContent`**, rendered with its own in one lazy list (edit keys, name, password; logout; **no delete**), `AccountService.resetPassword` | ✅ login, overview, keys | ✅ `AccountService.sendEmailVerification()` and `refresh()` (**G08**). ✅ App-defined sections in a lazy overview (**G15**) |
 | `account-firebase` | `FirebaseAccountService` (email/password, anonymous, emulator), `FirestoreAccountStorage`, sets `isVerified` from Firebase | ✅ | ✅ Implements G08's resend and reload |
 | `ui-account` | Data-entry and display composables (string, boolean, choices, instant), overview/edit layouts | 🟡 key display only | — (demographics pickers are MHC-specific) |
 | `consent` | `ConsentScreen` rendering markdown consent with toggles, selects and a signature; `ConsentResponses`; the signature's canvas size (`SignatureMetadata.canvasSize`) | ✅ onboarding consent | — (MHC has its own PDF renderer, `ConsentPdfRenderer.kt`, which draws signatures at their canvas size, T35) |
@@ -215,7 +215,7 @@ logic, and the consent PDF.
 | Privacy notice from the study bundle: when the bundle has one (Imperial does), the privacy policy link opens it as an in-app sheet instead of a website; Imperial has no privacy website | `Account/PrivacyPolicyLink.swift` (`PrivacyNotice`), `ConsentManager.loadPrivacyNotice` | ✅ Done | The account sheet and the login step open the `MHCRoute.PrivacyPolicy` sheet: the bundle's notice, or the variant's website in a web view. T72 |
 | License information (open-source acknowledgements) | `AccountSheet` (`ContributionsList`) | ✅ Done | T33, G16: Grove's `license` module — the app and its dependencies with license labels and versions; a row opens its bundled license text, or its website when none is bundled |
 | Debug menu (only if debug mode) | `Utils/Debug Stuff/DebugForm.swift` | ❌ Missing | See 2.13 |
-| Footer "Made with ❤️ in Stanford, Hamburg, and Munich"; tapping it sends a kitten, red panda or penguin across the screen | `AccountSheet.Footer`, `Account/Kitten Mode/*` (#235) | ❌ Missing | Optional, T81 |
+| Footer "Made with ❤️ in Stanford, Hamburg, and Munich"; tapping it sends a kitten, red panda or penguin across the screen | `AccountSheet.Footer`, `Account/Kitten Mode/*` (#235) | ✅ Done | `account/overview/AccountFooter` in Grove's footer slot below Log Out; `account/overview/kittenmode/` (T81) |
 | Prompted-actions "view all" digest in the account sheet | `AccountSheet` → `PromptedActionsDigest(.viewAll)` | ✅ Done | T39: `account/overview/PromptedActionsSection`, first in the overview; opens the checklist with completed actions |
 | Verify email sheet (status, send link, open mail app, polling refresh) | `Account/VerifyEmailSheet.swift` | ✅ Done | T38: `account/verifyemail/` on `MHCRoute.VerifyEmail`; opened by the Verify Account Email prompted action (T39) |
 | Debug-mode feature flag (`enableAppDebugMode` account key, launch option, last-seen preference) | `Modules/AccountFeatureFlags.swift` | 🟡 Partial | Key defined, not used |
@@ -395,7 +395,7 @@ ticket is: merge in Grove, bump the pin, then use it in MHC.
 | 7 | T41–T43 ✅, T44 🟡, T45–T46 ✅, T77 ✅, T84, T85 | G07 ✅ (for T43/T44/T45), G13 ✅ (for T45), G19 (for T85's exchange records) |
 | 8 | T47 | — |
 | 9 | T48 🟡 | G10 ✅ (Grove side) |
-| 10 | T49–T53, **T60** ✅, T65, T67 ✅, T81 | G05 (for T53, only if D4 is yes) |
+| 10 | T49–T53, **T60** ✅, T65, T67 ✅, T81 ✅ | G05 (for T53, only if D4 is yes) |
 
 G14 ✅ (shared form and section components) blocked no ticket; it removes duplicated UI in Grove and the app. Neither does G15 (app-defined sections in a lazy account overview), nor G16 (a Grove `license` module taking over T33's License Information screen).
 G12 (an encrypted-storage bug) blocked no ticket; it is done ✅.
@@ -1061,10 +1061,11 @@ Custom types (LDL, HbA1c) upload directly, as before. On Android today a missing
 
 ---
 
-#### T81: Account sheet footer (optional)
+#### T81: Account sheet footer (optional) ✅ Done
 **Tags:** `account`, `feature`
 **Description:** iOS ends the account sheet with "Made with ❤️ in Stanford🎸, Hamburg⚓️, and Munich🥨". Tapping it sends a random kitten, red panda or penguin across the screen in a window that ignores touches. iOS: `AccountSheet.Footer`, `Account/Kitten Mode/*`, `Assets.xcassets/Kittens`.
 **Acceptance:** The footer shows at the end of the account overview, and tapping it plays the animation without blocking the sheet.
+**As built:** Grove's account overview takes `CustomAccountContent(sections, footer)` (renamed from `CustomAccountSections`): the sections stay between the account's own sections and Log Out, and the optional footer, a `LazyListContent`, comes after Log Out with the usual gap; covered by a new `AccountOverviewLayout` footer screenshot. In the app, the mapper puts `AccountFooter` (the iOS line, in the lighter value colour, tappable without visible feedback) into that footer as a section, and a tap goes through `MHCAccountOverviewAction.FooterSelected` to `KittenMode.releaseCritter()`. `KittenModeImpl` (one per overview) rolls a critter from `CritterCatalog` and drops it once its run is over; `CritterOverlay`, shown as the overview scaffold's overlay, takes no touches and runs each critter from the first frame it appears in. The three drawn critters (`DrawnKitten` with eight coats, `DrawnRedPanda`, `DrawnPenguin` with chicks) follow iOS's shapes, strides and odds. Unlike iOS, the shadow behind each critter has a hard edge, and the critters run over the account overview only, not over a sheet opened on top of it. Covered by `KittenModeTest`, `CritterCatalogTest`, mapper and view model cases, and `CritterScreenshotTest` (each look mid-run); the full overview screenshot is unchanged, as the footer sits below its fold. Not checked on a device.
 
 ### 5.1 Grove Kotlin tickets
 
@@ -1215,7 +1216,7 @@ These are capabilities MHC-Android depends on that `grove-kotlin` doesn't provid
 | App shell and lifecycle | 12 | 2 | 3 | – |
 | Onboarding | 24 | 1 | 0 | 1 💤 |
 | Consent lifecycle | 1 | – | 1 | – |
-| Account and settings | 13 | 2 | 4 | 1 ➖ |
+| Account and settings | 14 | 2 | 3 | 1 ➖ |
 | Demographics | 6 | 1 | 1 | – |
 | Home | 7 | 2 | 0 | – |
 | Tasks tab | 4 | 2 | 1 | – |
