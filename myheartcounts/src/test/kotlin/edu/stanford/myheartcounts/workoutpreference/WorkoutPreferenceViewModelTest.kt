@@ -14,24 +14,24 @@ import edu.stanford.myheartcounts.model.workout.WorkoutType
 import edu.stanford.myheartcounts.model.workout.WorkoutTypes
 import edu.stanford.myheartcounts.workoutpreference.ui.WorkoutPreferenceLayout
 import edu.stanford.myheartcounts.workoutpreference.ui.WorkoutPreferenceScreenMode
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.setMain
 import org.grovealliance.account.AccountDetails
 import org.grovealliance.account.FakeAccount
 import org.grovealliance.account.FakeAccountService
+import org.grovealliance.testing.concurrency.MainDispatcherRule
 import org.grovealliance.ui.consumeAll
-import org.junit.After
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class WorkoutPreferenceViewModelTest {
 
+    @get:Rule
+    val mainDispatcherRule = MainDispatcherRule()
     private val account = FakeAccount()
     private val accountService = FakeAccountService()
     private val editor = WorkoutPreferenceEditorImpl(
@@ -42,13 +42,7 @@ class WorkoutPreferenceViewModelTest {
 
     @Before
     fun setup() {
-        Dispatchers.setMain(UnconfinedTestDispatcher())
         account.supplyUserDetails(details = AccountDetails())
-    }
-
-    @After
-    fun teardown() {
-        Dispatchers.resetMain()
     }
 
     @Test

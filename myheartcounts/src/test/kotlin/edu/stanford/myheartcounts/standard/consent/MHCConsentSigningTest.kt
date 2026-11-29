@@ -10,8 +10,7 @@ package edu.stanford.myheartcounts.standard.consent
 import com.google.common.truth.Truth.assertThat
 import edu.stanford.myheartcounts.BuildConfig
 import edu.stanford.myheartcounts.account.LastSignedConsentVersionKey
-import edu.stanford.myheartcounts.study.FakeStudyVariantProvider
-import edu.stanford.myheartcounts.study.MHCStudyBundleProvider
+import edu.stanford.myheartcounts.study.FakeMHCStudyBundleProvider
 import kotlinx.coroutines.test.runTest
 import org.grovealliance.account.AccountDetails
 import org.grovealliance.account.FakeAccount
@@ -31,7 +30,7 @@ class MHCConsentSigningTest {
     private val bundle: StudyBundle by lazy {
         val archive = File(GENERATED_ROOT)
             .walkTopDown()
-            .firstOrNull { it.isFile && it.name == BuildConfig.STUDY_BUNDLE_ASSET_PATH }
+            .firstOrNull { it.isFile && it.name == BuildConfig.STUDY_BUNDLE_ASSET_PATH_STANFORD }
             ?: error("No study bundle under $GENERATED_ROOT — run ./gradlew :myheartcounts:exportStudyBundle")
         val target = File(temporaryFolder.root, archive.name.removeSuffix(ARCHIVE_SUFFIX))
         archive.inputStream().use { StudyBundle.unpack(archive = it, bundleDir = target) }
@@ -130,10 +129,7 @@ class MHCConsentSigningTest {
     private fun signing(bundle: Result<StudyBundle> = Result.success(this.bundle)) = MHCConsentSigningImpl(
         account = account,
         documentProvider = MHCConsentDocumentProvider(
-            studyBundleProvider = object : MHCStudyBundleProvider {
-                override suspend fun get(): Result<StudyBundle> = bundle
-            },
-            variantProvider = FakeStudyVariantProvider(),
+            studyBundleProvider = FakeMHCStudyBundleProvider().apply { setBundle(bundle = bundle) },
         ),
     )
 

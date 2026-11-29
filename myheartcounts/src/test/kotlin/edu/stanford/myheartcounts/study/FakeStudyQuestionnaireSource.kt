@@ -8,6 +8,7 @@
 package edu.stanford.myheartcounts.study
 
 import org.grovealliance.scheduler.Event
+import org.grovealliance.studydefinition.FileReference
 import org.hl7.fhir.r4.model.Questionnaire
 
 /**
@@ -25,5 +26,5 @@ class FakeStudyQuestionnaireSource : StudyQuestionnaireSource {
 
     override suspend fun questionnaire(event: Event): Result<StudyQuestionnaire> = result
 
-    override suspend fun questionnaire(name: String): Result<StudyQuestionnaire> = result
+    override suspend fun questionnaire(fileRef: FileReference): Result<StudyQuestionnaire> = result
 }

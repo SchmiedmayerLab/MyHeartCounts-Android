@@ -57,9 +57,7 @@ class StudyEnrollerTest {
     }
 
     private fun enroller(bundle: Result<StudyBundle>) = StudyEnrollerImpl(
-        studyBundleProvider = object : MHCStudyBundleProvider {
-            override suspend fun get(): Result<StudyBundle> = bundle
-        },
+        studyBundleProvider = FakeMHCStudyBundleProvider().apply { setBundle(bundle = bundle) },
         studyManager = studyManager,
         account = FakeAccount(),
         timeProvider = timeProvider,

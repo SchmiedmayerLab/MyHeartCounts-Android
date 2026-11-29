@@ -7,8 +7,6 @@
 
 package edu.stanford.myheartcounts.study
 
-import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.withContext
 import org.grovealliance.core.coroutines.runCatchingAsync
 import org.grovealliance.markdown.MarkdownDocument
 import org.grovealliance.scheduler.Event
@@ -32,8 +30,6 @@ interface StudyArticleSource {
  */
 class StudyArticleSourceImpl(
     private val studyBundleProvider: MHCStudyBundleProvider,
-    private val variantProvider: StudyVariantProvider,
-    private val ioDispatcher: CoroutineDispatcher,
 ) : StudyArticleSource {
 
     override suspend fun article(event: Event): Result<MarkdownDocument> = runCatchingAsync {
@@ -41,15 +37,9 @@ class StudyArticleSourceImpl(
         require(action is ScheduledTaskAction.PresentInformational) {
             "The task ${event.task.id} does not present an article."
         }
-        val bundle = studyBundleProvider.get().getOrThrow()
-        withContext(ioDispatcher) {
-            val file = bundle.resolve(
-                fileRef = action.component.fileRef,
-                locale = variantProvider.contentLocale(),
-            )
-            requireNotNull(file?.takeIf { it.exists() }) {
-                "The study bundle holds no article for the task ${event.task.id}."
-            }.readText()
-        }.let { text -> MarkdownDocument.process(text = text) }
+        val text = requireNotNull(studyBundleProvider.resolve(fileRef = action.component.fileRef).getOrThrow()) {
+            "The study bundle holds no article for the task ${event.task.id}."
+        }
+        MarkdownDocument.process(text = text)
     }
 }

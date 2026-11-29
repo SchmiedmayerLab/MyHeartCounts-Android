@@ -12,33 +12,21 @@ import edu.stanford.myheartcounts.FakeStudyAppBarProvider
 import edu.stanford.myheartcounts.navigation.FakeNavigator
 import edu.stanford.myheartcounts.navigation.MHCRoute
 import edu.stanford.myheartcounts.navigation.NavigationEvent
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.test.resetMain
-import kotlinx.coroutines.test.setMain
 import org.grovealliance.markdown.MarkdownDocument
-import org.junit.After
-import org.junit.Before
+import org.grovealliance.testing.concurrency.MainDispatcherRule
+import org.junit.Rule
 import org.junit.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class HeartHealthViewModelTest {
+    @get:Rule
+    val mainDispatcherRule = MainDispatcherRule()
     private val scoreSource = FakeHeartHealthScoreSource()
     private val explainerSource = FakeHeartHealthExplainerSource()
     private val navigator = FakeNavigator()
     private val appBarProvider = FakeStudyAppBarProvider()
     private val mapper = FakeHeartHealthContentMapper()
-
-    @Before
-    fun setup() {
-        Dispatchers.setMain(dispatcher = UnconfinedTestDispatcher())
-    }
-
-    @After
-    fun tearDown() {
-        Dispatchers.resetMain()
-    }
 
     @Test
     fun `renders mapped participant scores`() {

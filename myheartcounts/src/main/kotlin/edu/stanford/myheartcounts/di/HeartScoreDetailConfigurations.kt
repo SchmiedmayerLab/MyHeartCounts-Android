@@ -40,7 +40,6 @@ import edu.stanford.myheartcounts.dashboard.entry.QuestionnaireMeasurementMapper
 import edu.stanford.myheartcounts.dashboard.entry.QuestionnaireMeasurementWriter
 import edu.stanford.myheartcounts.dashboard.entry.QuestionnaireMeasurementWriterImpl
 import org.grovealliance.core.ConfigurationBuilder
-import org.grovealliance.core.coroutines.Concurrency
 
 /**
  * Registers the sources and layout mappers of a heart score's details.
@@ -64,11 +63,7 @@ fun ConfigurationBuilder.heartScoreDetailConfigurations() {
         )
     }
     factory<HeartScoreExplainerSource> {
-        HeartScoreExplainerSourceImpl(
-            studyBundleProvider = dependency(),
-            variantProvider = dependency(),
-            ioDispatcher = dependency<Concurrency>().ioDispatcher(),
-        )
+        HeartScoreExplainerSourceImpl(studyBundleProvider = dependency())
     }
     factory<HeartScoreDebugSource> {
         HeartScoreDebugSourceImpl(

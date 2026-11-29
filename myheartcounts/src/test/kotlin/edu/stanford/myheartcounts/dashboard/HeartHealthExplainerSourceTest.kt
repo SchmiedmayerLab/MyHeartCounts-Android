@@ -9,9 +9,7 @@ package edu.stanford.myheartcounts.dashboard
 
 import com.google.common.truth.Truth.assertThat
 import edu.stanford.myheartcounts.BuildConfig
-import edu.stanford.myheartcounts.study.FakeStudyVariantProvider
-import edu.stanford.myheartcounts.study.MHCStudyBundleProvider
-import kotlinx.coroutines.Dispatchers
+import edu.stanford.myheartcounts.study.FakeMHCStudyBundleProvider
 import kotlinx.coroutines.test.runTest
 import org.grovealliance.markdown.MarkdownBlock
 import org.grovealliance.markdown.MarkdownDocument
@@ -30,12 +28,12 @@ class HeartHealthExplainerSourceTest {
     @get:Rule
     val temporaryFolder = TemporaryFolder()
 
-    private val variantProvider = FakeStudyVariantProvider()
+    private val studyBundleProvider = FakeMHCStudyBundleProvider()
 
     private val bundle: StudyBundle by lazy {
         val archive = File(GENERATED_ROOT)
             .walkTopDown()
-            .firstOrNull { it.isFile && it.name == BuildConfig.STUDY_BUNDLE_ASSET_PATH }
+            .firstOrNull { it.isFile && it.name == BuildConfig.STUDY_BUNDLE_ASSET_PATH_STANFORD }
             ?: error("No study bundle under $GENERATED_ROOT — run ./gradlew :myheartcounts:exportStudyBundle")
         val target = File(temporaryFolder.root, archive.name.removeSuffix(ARCHIVE_SUFFIX))
         archive.inputStream().use { StudyBundle.unpack(archive = it, bundleDir = target) }
@@ -45,10 +43,11 @@ class HeartHealthExplainerSourceTest {
     @Test
     fun `reads the explainer in English`() = runTest {
         // given
-        variantProvider.setContentLocale(locale = Locale.US)
+        studyBundleProvider.setBundle(bundle = Result.success(bundle))
+        studyBundleProvider.setContentLocale(locale = Locale.US)
 
         // when
-        val explainer = source(bundle = Result.success(bundle)).scoreExplainer()
+        val explainer = source().scoreExplainer()
 
         // then
         assertThat(explainer?.text()).startsWith("#### What is this score?")
@@ -57,10 +56,11 @@ class HeartHealthExplainerSourceTest {
     @Test
     fun `reads the explainer in the study's content locale`() = runTest {
         // given
-        variantProvider.setContentLocale(locale = Locale.forLanguageTag("es-US"))
+        studyBundleProvider.setBundle(bundle = Result.success(bundle))
+        studyBundleProvider.setContentLocale(locale = Locale.forLanguageTag("es-US"))
 
         // when
-        val explainer = source(bundle = Result.success(bundle)).scoreExplainer()
+        val explainer = source().scoreExplainer()
 
         // then
         assertThat(explainer?.text()).startsWith("#### ¿Qué es esta puntuación?")
@@ -68,20 +68,17 @@ class HeartHealthExplainerSourceTest {
 
     @Test
     fun `has no explainer when the study bundle cannot be loaded`() = runTest {
+        // given
+        studyBundleProvider.setBundle(bundle = Result.failure(IllegalStateException("unavailable")))
+
         // when
-        val explainer = source(bundle = Result.failure(IllegalStateException("unavailable"))).scoreExplainer()
+        val explainer = source().scoreExplainer()
 
         // then
         assertThat(explainer).isNull()
     }
 
-    private fun source(bundle: Result<StudyBundle>) = HeartHealthExplainerSourceImpl(
-        studyBundleProvider = object : MHCStudyBundleProvider {
-            override suspend fun get(): Result<StudyBundle> = bundle
-        },
-        variantProvider = variantProvider,
-        ioDispatcher = Dispatchers.Unconfined,
-    )
+    private fun source() = HeartHealthExplainerSourceImpl(studyBundleProvider = studyBundleProvider)
 
     private fun MarkdownDocument.text(): String =
         blocks.filterIsInstance<MarkdownBlock.Markdown>().joinToString(separator = "\n") { it.rawContents }

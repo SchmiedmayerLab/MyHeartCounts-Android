@@ -40,7 +40,7 @@ class MHCStudyBundleTest {
 
     private val archive: File = File(GENERATED_ROOT)
         .walkTopDown()
-        .firstOrNull { it.isFile && it.name == BuildConfig.STUDY_BUNDLE_ASSET_PATH }
+        .firstOrNull { it.isFile && it.name == BuildConfig.STUDY_BUNDLE_ASSET_PATH_STANFORD }
         ?: error("No study bundle under $GENERATED_ROOT — run ./gradlew :myheartcounts:exportStudyBundle")
 
     private val bundleDir: File by lazy {
@@ -49,7 +49,42 @@ class MHCStudyBundleTest {
     }
 
     private val bundle: StudyBundle by lazy { StudyBundle.open(bundleDir) }
+
+    private val imperialBundle: StudyBundle by lazy {
+        val imperialArchive = File(GENERATED_ROOT)
+            .walkTopDown()
+            .firstOrNull { it.isFile && it.name == BuildConfig.STUDY_BUNDLE_ASSET_PATH_IMPERIAL }
+            ?: error("No Imperial study bundle under $GENERATED_ROOT — run ./gradlew :myheartcounts:exportStudyBundle")
+        val target = File(temporaryFolder.root, imperialArchive.name.removeSuffix(ARCHIVE_SUFFIX))
+        imperialArchive.inputStream().use { StudyBundle.unpack(archive = it, bundleDir = target) }
+        StudyBundle.open(target)
+    }
     private val fhirParser by lazy { FhirContext.forR4().newJsonParser() }
+
+    private val consentFiles = listOf(
+        StudyBundleFiles.Consent.PARTICIPANT_INFORMATION,
+        StudyBundleFiles.Consent.PRIVACY_NOTICE,
+    )
+
+    private val questionnaireFiles = listOf(
+        StudyBundleFiles.Questionnaire.DIET,
+        StudyBundleFiles.Questionnaire.WHO5,
+        StudyBundleFiles.Questionnaire.NICOTINE_EXPOSURE,
+    )
+
+    private val explainerFiles = listOf(
+        StudyBundleFiles.HeartHealthExplainer.SCORE,
+        StudyBundleFiles.HeartHealthExplainer.EXERCISE_MINUTES,
+        StudyBundleFiles.HeartHealthExplainer.STEP_COUNT,
+        StudyBundleFiles.HeartHealthExplainer.SLEEP,
+        StudyBundleFiles.HeartHealthExplainer.DIET_SCORE,
+        StudyBundleFiles.HeartHealthExplainer.MENTAL_WELLBEING,
+        StudyBundleFiles.HeartHealthExplainer.BLOOD_PRESSURE,
+        StudyBundleFiles.HeartHealthExplainer.BLOOD_LIPIDS,
+        StudyBundleFiles.HeartHealthExplainer.BLOOD_GLUCOSE,
+        StudyBundleFiles.HeartHealthExplainer.BMI,
+        StudyBundleFiles.HeartHealthExplainer.NICOTINE_EXPOSURE,
+    )
 
     @Test
     fun `decodes the shipped bundle`() {
@@ -204,6 +239,78 @@ class MHCStudyBundleTest {
         }
     }
 
+    @Test
+    fun `resolves every named file of the Stanford bundle except the step count explainer, which no bundle ships`() {
+        // when
+        val unresolved = (questionnaireFiles + explainerFiles).filter { ref ->
+            bundle.resolve(ref, Locale.US)?.exists() != true
+        }
+
+        // then
+        assertThat(unresolved).containsExactly(StudyBundleFiles.HeartHealthExplainer.STEP_COUNT)
+    }
+
+    @Test
+    fun `resolves every named file of the Imperial bundle except the step count explainer, which no bundle ships`() {
+        // when
+        val unresolved = (consentFiles + questionnaireFiles + explainerFiles).filter { ref ->
+            imperialBundle.resolve(ref, Locale.UK)?.exists() != true
+        }
+
+        // then
+        assertThat(unresolved).containsExactly(StudyBundleFiles.HeartHealthExplainer.STEP_COUNT)
+    }
+
+    @Test
+    fun `resolves every file the Imperial definition references in British English`() {
+        // when
+        val unresolved = referencedFiles(bundle = imperialBundle).filter { ref ->
+            imperialBundle.resolve(ref, Locale.UK)?.exists() != true
+        }
+
+        // then
+        assertThat(unresolved).isEmpty()
+    }
+
+    @Test
+    fun `serves the Imperial consent in British English`() {
+        // when
+        val consent = imperialBundle.consentText(Locale.UK)
+
+        // then
+        assertThat(consent).contains("Informed eConsent Form")
+        assertThat(consent).isNotEqualTo(bundle.consentText(Locale.US))
+    }
+
+    @Test
+    fun `extracts the fasting glucose the Imperial HeartRisk survey converts to mg per dL`() {
+        // given
+        val fileRef = imperialBundle.studyDefinition.components
+            .filterIsInstance<Component.Questionnaire>()
+            .map { it.fileRef }
+            .single { it.filename == HEART_RISK_FILENAME }
+        val text = requireNotNull(imperialBundle.resolve(fileRef, Locale.UK)).readText()
+        val questionnaire = StudyQuestionnaire.prepare(questionnaire = fhirParser.parseResource(Questionnaire::class.java, text))
+        val rendered = QuestionnaireResponse().apply {
+            addItem().setLinkId(HEART_RISK_GROUP_LINK_ID).apply {
+                addItem().setLinkId(IMPERIAL_GLUCOSE_MMOL_LINK_ID).addAnswer().setValue(DecimalType(5.5))
+                addItem().setLinkId(HEART_RISK_GLUCOSE_LINK_ID)
+            }
+        }
+        val mapper = QuestionnaireMeasurementMapperImpl(timeProvider = FakeTimeProvider())
+
+        // when
+        val entries = mapper.mapEntries(
+            response = questionnaire.responseFor(rendered = rendered),
+            questionnaire = questionnaire.questionnaire,
+        ).getOrThrow()
+
+        // then
+        assertThat(entries.filterIsInstance<HeartScoreEntry.Quantity>().single().value)
+            .isWithin(GLUCOSE_TOLERANCE)
+            .of(99.0858)
+    }
+
     private fun List<Questionnaire.QuestionnaireItemComponent>.flattened(): List<Questionnaire.QuestionnaireItemComponent> =
         flatMap { listOf(it) + it.item.flattened() }
 
@@ -229,7 +336,7 @@ class MHCStudyBundleTest {
     /**
      * Every file the definition points at, across its metadata and components.
      */
-    private fun referencedFiles(): List<FileReference> {
+    private fun referencedFiles(bundle: StudyBundle = this.bundle): List<FileReference> {
         val definition = bundle.studyDefinition
         return listOfNotNull(definition.metadata.consentFileRef) +
             definition.components.mapNotNull { component ->
@@ -255,6 +362,9 @@ class MHCStudyBundleTest {
         const val HEART_RISK_SYSTOLIC_LINK_ID = "7cec349c-495c-4ef6-834e-cc9708625736"
         const val HEART_RISK_DIASTOLIC_LINK_ID = "b25ac0aa-4528-47dc-951f-97f411ec5cc2"
         const val HEART_RISK_GLUCOSE_LINK_ID = "7309938e-ea24-4e31-8427-82f3a1a44f83"
+        const val HEART_RISK_GROUP_LINK_ID = "heart-risk"
+        const val IMPERIAL_GLUCOSE_MMOL_LINK_ID = "30f4d33d-b4a1-4a56-9e89-717034b64efa"
+        const val GLUCOSE_TOLERANCE = 0.0001
         const val SCHEMA_VERSION_KEY = "schemaVersion"
         const val ITEM_CONTROL_URL = "http://hl7.org/fhir/StructureDefinition/questionnaire-itemControl"
         const val ITEM_CONTROL_SYSTEM = "http://hl7.org/fhir/questionnaire-item-control"

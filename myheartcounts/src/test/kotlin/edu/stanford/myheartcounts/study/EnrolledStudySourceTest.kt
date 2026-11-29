@@ -13,7 +13,6 @@ import kotlinx.coroutines.test.runTest
 import org.grovealliance.foundation.fixtures.UUIDFixtures
 import org.grovealliance.study.FakeStudyManager
 import org.grovealliance.study.fixtures.StudyEnrollmentFixtures
-import org.grovealliance.studydefinition.StudyBundle
 import org.grovealliance.studydefinition.fixtures.StudyBundleFixtures
 import org.junit.Test
 import java.time.Instant
@@ -25,9 +24,7 @@ class EnrolledStudySourceTest {
     private val variantProvider = FakeStudyVariantProvider()
     private val source = EnrolledStudySourceImpl(
         studyManager = studyManager,
-        studyBundleProvider = object : MHCStudyBundleProvider {
-            override suspend fun get(): Result<StudyBundle> = Result.success(bundle)
-        },
+        studyBundleProvider = FakeMHCStudyBundleProvider().apply { setBundle(bundle = Result.success(bundle)) },
         variantProvider = variantProvider,
     )
 

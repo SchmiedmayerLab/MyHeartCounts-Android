@@ -8,6 +8,7 @@
 package edu.stanford.myheartcounts.demographics
 
 import edu.stanford.myheartcounts.MHCStrings
+import edu.stanford.myheartcounts.MHCVariantStrings
 import edu.stanford.myheartcounts.comorbidities.ComorbiditiesConditionsProvider
 import edu.stanford.myheartcounts.comorbidities.ComorbiditiesRules
 import edu.stanford.myheartcounts.comorbidities.DiagnosisDateMapper
@@ -105,7 +106,7 @@ class DemographicsChoiceSheetMapperImpl(
         val choices = groupMapper.mapChoices(field = DemographicsField.RaceEthnicity) { RaceEthnicity(rawValue = it.toLong()) }
         val (declined, races) = choices.partition { it.value == RaceEthnicity.PREFER_NOT_TO_STATE }
         return groupMapper.mapSheet(
-            title = MHCStrings.demographics_field_raceethnicity,
+            title = StringResource(MHCStrings.demographics_field_raceethnicity),
             groups = listOf(
                 Group(
                     choices = races,
@@ -128,7 +129,7 @@ class DemographicsChoiceSheetMapperImpl(
     }
 
     override fun mapLatinoStatusSheet(input: DemographicsLayoutInput) = groupMapper.mapDeclinableSheet(
-        title = MHCStrings.demographics_label_latino_status,
+        title = StringResource(MHCStrings.demographics_label_latino_status),
         choices = groupMapper.mapChoices(field = DemographicsField.LatinoStatus) { id ->
             LatinoStatusOption.entries.firstOrNull { optionIdMapper.mapId(value = it) == id }
         },
@@ -150,7 +151,7 @@ class DemographicsChoiceSheetMapperImpl(
             ),
         )
         return groupMapper.mapSheet(
-            title = MHCStrings.comorbidities_title,
+            title = MHCVariantStrings.comorbidities_title,
             groups = listOf(
                 Group(choices = primary),
                 Group(choices = secondary),
@@ -211,7 +212,7 @@ class DemographicsChoiceSheetMapperImpl(
             ),
         )
         return groupMapper.mapSingleSheet(
-            title = MHCStrings.demographics_us_region_sheet_title,
+            title = StringResource(MHCStrings.demographics_us_region_sheet_title),
             groups = listOf(
                 Group(choices = states),
                 Group(
@@ -227,7 +228,7 @@ class DemographicsChoiceSheetMapperImpl(
     }
 
     private fun ukNationSheet(input: DemographicsLayoutInput) = groupMapper.mapSheet(
-        title = MHCStrings.demographics_uk_region_sheet_title,
+        title = StringResource(MHCStrings.demographics_uk_region_sheet_title),
         groups = listOf(
             Group(
                 choices = groupMapper.mapChoices(field = DemographicsField.UKRegion) { it },
@@ -248,7 +249,7 @@ class DemographicsChoiceSheetMapperImpl(
     )
 
     override fun mapUKCountySheet(nation: String, input: DemographicsLayoutInput) = groupMapper.mapSingleSheet(
-        title = MHCStrings.demographics_uk_region_sheet_title,
+        title = StringResource(MHCStrings.demographics_uk_region_sheet_title),
         groups = listOf(
             Group(
                 choices = catalog.counties(nation = nation).mapNotNull { name ->
@@ -280,7 +281,7 @@ class DemographicsChoiceSheetMapperImpl(
 
     override fun mapEducationSheet(input: DemographicsLayoutInput) = when (input.region) {
         DemographicsRegion.US -> groupMapper.mapDeclinableSheet(
-            title = MHCStrings.demographics_label_education,
+            title = StringResource(MHCStrings.demographics_label_education),
             choices = groupMapper.mapChoices(field = DemographicsField.USEducation) { id ->
                 EducationStatusUS.entries.firstOrNull { optionIdMapper.mapId(value = it) == id }
             },
@@ -290,7 +291,7 @@ class DemographicsChoiceSheetMapperImpl(
             input = input,
         )
         DemographicsRegion.UK -> groupMapper.mapDeclinableSheet(
-            title = MHCStrings.demographics_label_education,
+            title = StringResource(MHCStrings.demographics_label_education),
             choices = groupMapper.mapChoices(field = DemographicsField.UKEducation) { id ->
                 EducationStatusUK.entries.firstOrNull { optionIdMapper.mapId(value = it) == id }
             },
@@ -303,7 +304,7 @@ class DemographicsChoiceSheetMapperImpl(
 
     override fun mapIncomeSheet(input: DemographicsLayoutInput) = when (input.region) {
         DemographicsRegion.US -> groupMapper.mapDeclinableSheet(
-            title = MHCStrings.demographics_label_income,
+            title = StringResource(MHCStrings.demographics_label_income),
             choices = groupMapper.mapChoices(field = DemographicsField.USIncome) { id ->
                 HouseholdIncomeUS.entries.firstOrNull { optionIdMapper.mapId(value = it) == id }
             },
@@ -313,7 +314,7 @@ class DemographicsChoiceSheetMapperImpl(
             input = input,
         )
         DemographicsRegion.UK -> groupMapper.mapDeclinableSheet(
-            title = MHCStrings.demographics_label_income,
+            title = StringResource(MHCStrings.demographics_label_income),
             choices = groupMapper.mapChoices(field = DemographicsField.UKIncome) { id ->
                 HouseholdIncomeUK.entries.firstOrNull { optionIdMapper.mapId(value = it) == id }
             },
@@ -325,7 +326,7 @@ class DemographicsChoiceSheetMapperImpl(
     }
 
     override fun mapStageOfChangeSheet(input: DemographicsLayoutInput) = groupMapper.mapSingleSheet(
-        title = MHCStrings.demographics_field_stageofchange,
+        title = catalog.title(field = DemographicsField.StageOfChange),
         prompt = StringResource(MHCStrings.demographics_stage_of_change_prompt),
         groups = groupMapper.mapChoices(field = DemographicsField.StageOfChange) { id ->
             StageOfChangeOption.entries.firstOrNull { optionIdMapper.mapId(value = it) == id }
@@ -336,7 +337,7 @@ class DemographicsChoiceSheetMapperImpl(
     )
 
     override fun mapReferralSourceSheet(input: DemographicsLayoutInput) = groupMapper.mapSingleSheet(
-        title = MHCStrings.demographics_label_referral_source,
+        title = StringResource(MHCStrings.demographics_label_referral_source),
         prompt = StringResource(MHCStrings.demographics_referral_source_prompt),
         groups = listOf(Group(choices = groupMapper.mapChoices(field = DemographicsField.ReferralSource) { it })),
         current = { it.referralSource },

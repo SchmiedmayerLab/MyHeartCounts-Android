@@ -8,6 +8,7 @@
 package edu.stanford.myheartcounts.comorbidities
 
 import edu.stanford.myheartcounts.MHCStrings
+import edu.stanford.myheartcounts.MHCVariantStrings
 import edu.stanford.myheartcounts.comorbidities.ui.ComorbiditiesScreenContent
 import edu.stanford.myheartcounts.model.demographics.Comorbidities
 import edu.stanford.myheartcounts.ui.choice.ChoiceFollowUpRow
@@ -71,7 +72,7 @@ class ComorbiditiesMapperImpl(
     override fun map(input: ComorbiditiesInput) = ComorbiditiesScreenContent(
         appBar = groveAppBar {
             back { input.actionSink.push(ComorbiditiesAction.BackSelected) }
-            title(MHCStrings.comorbidities_title)
+            title(MHCVariantStrings.comorbidities_title)
         },
         sections = input.comorbidities
             .map { sections(comorbidities = it, input = input) }

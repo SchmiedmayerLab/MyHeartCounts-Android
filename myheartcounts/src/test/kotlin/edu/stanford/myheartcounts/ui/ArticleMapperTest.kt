@@ -187,7 +187,7 @@ class ArticleMapperTest {
 
         // then
         assertThat(sheet.bodyContents()).isEqualTo("Introduction.\n\n## Surveys\nAnswer daily.\n\n# Further reading")
-        assertThat(sheet.document.metadata).isEqualTo(document.metadata)
+        assertThat(sheet.layout.document.metadata).isEqualTo(document.metadata)
         assertThat((document.blocks.first() as MarkdownBlock.Markdown).rawContents).startsWith("# Welcome!")
     }
 
@@ -200,7 +200,7 @@ class ArticleMapperTest {
         val sheet = mapper.map(document = document, appBar = appBar, onDisplayed = {})
 
         // then
-        assertThat(sheet.document).isEqualTo(document)
+        assertThat(sheet.layout.document).isEqualTo(document)
     }
 
     @Test
@@ -212,7 +212,7 @@ class ArticleMapperTest {
         val sheet = mapper.map(document = document, appBar = appBar, onDisplayed = {})
 
         // then
-        assertThat(sheet.document.blocks).hasSize(1)
+        assertThat(sheet.layout.document.blocks).hasSize(1)
         assertThat(sheet.bodyContents()).isEqualTo("Introduction.")
     }
 
@@ -225,7 +225,7 @@ class ArticleMapperTest {
         val sheet = mapper.map(document = document, appBar = appBar, onDisplayed = {})
 
         // then
-        assertThat(sheet.document.blocks).isEmpty()
+        assertThat(sheet.layout.document.blocks).isEmpty()
     }
 
     @Test
@@ -237,7 +237,7 @@ class ArticleMapperTest {
         val sheet = mapper.map(document = document, appBar = appBar, onDisplayed = {})
 
         // then
-        assertThat(sheet.document).isEqualTo(document)
+        assertThat(sheet.layout.document).isEqualTo(document)
     }
 
     @Test
@@ -249,7 +249,7 @@ class ArticleMapperTest {
         val sheet = mapper.map(document = document, appBar = appBar, onDisplayed = {})
 
         // then
-        assertThat(sheet.document).isEqualTo(document)
+        assertThat(sheet.layout.document).isEqualTo(document)
     }
 
     @Test
@@ -261,7 +261,7 @@ class ArticleMapperTest {
         val sheet = mapper.map(document = document, appBar = appBar, onDisplayed = {})
 
         // then
-        assertThat(sheet.document).isEqualTo(document)
+        assertThat(sheet.layout.document).isEqualTo(document)
     }
 
     @Test
@@ -273,7 +273,7 @@ class ArticleMapperTest {
         val sheet = mapper.map(document = document, appBar = appBar, onDisplayed = {})
 
         // then
-        assertThat(sheet.document).isEqualTo(document)
+        assertThat(sheet.layout.document).isEqualTo(document)
     }
 
     @Test
@@ -285,7 +285,7 @@ class ArticleMapperTest {
         val sheet = mapper.map(document = document, appBar = appBar, onDisplayed = {})
 
         // then
-        assertThat(sheet.document).isEqualTo(document)
+        assertThat(sheet.layout.document).isEqualTo(document)
     }
 
     @Test
@@ -301,15 +301,17 @@ class ArticleMapperTest {
         assertThat(sheet.onDisplayed).isSameInstanceAs(onDisplayed)
     }
 
-    private fun MarkdownSheet.bodyContents(): String = document.blocks
+    private fun MarkdownSheet.bodyContents(): String = layout.document.blocks
         .filterIsInstance<MarkdownBlock.Markdown>()
         .joinToString(separator = "\n\n") { it.rawContents }
 
-    private fun header(metadata: String = ""): ArticleHeader = mapper.map(
-        document = article(metadata = metadata),
-        appBar = appBar,
-        onDisplayed = {},
-    ).header
+    private fun header(metadata: String = ""): ArticleHeader = requireNotNull(
+        mapper.map(
+            document = article(metadata = metadata),
+            appBar = appBar,
+            onDisplayed = {},
+        ).layout.header,
+    )
 
     private fun article(
         metadata: String = "",

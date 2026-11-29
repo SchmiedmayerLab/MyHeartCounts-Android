@@ -9,7 +9,9 @@ package edu.stanford.myheartcounts.navigation
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavEntry
+import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.scene.OverlayScene
 import androidx.navigation3.scene.Scene
 import androidx.navigation3.scene.SceneStrategy
@@ -32,8 +34,21 @@ internal class BottomSheetSceneStrategy<T : Any> : SceneStrategy<T> {
     companion object {
         private const val METADATA_KEY = "mhc.bottomSheet"
 
-        fun sheet(): Map<String, Any> = mapOf(METADATA_KEY to true)
+        internal fun sheet(): Map<String, Any> = mapOf(METADATA_KEY to true)
     }
+}
+
+/**
+ * Adds an entry for [K] that [BottomSheetSceneStrategy] presents as a bottom sheet above the
+ * existing navigation content.
+ */
+internal inline fun <reified K : NavKey> EntryProviderScope<NavKey>.sheet(
+    noinline content: @Composable (K) -> Unit,
+) {
+    entry<K>(
+        metadata = BottomSheetSceneStrategy.sheet(),
+        content = content,
+    )
 }
 
 private data class BottomSheetScene<T : Any>(

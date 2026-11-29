@@ -37,9 +37,11 @@ import edu.stanford.myheartcounts.navigation.ExternalAppIntentMapper
 import edu.stanford.myheartcounts.navigation.MHCRoute
 import edu.stanford.myheartcounts.navigation.NavigationEvent
 import edu.stanford.myheartcounts.navigation.Navigator
+import edu.stanford.myheartcounts.navigation.sheet
 import edu.stanford.myheartcounts.notification.MHCNotificationTracking
 import edu.stanford.myheartcounts.notification.MHCNudgeNotifications.Companion.FCM_MESSAGE_ID_EXTRA
 import edu.stanford.myheartcounts.onboarding.OnboardingScreen
+import edu.stanford.myheartcounts.privacy.ui.PrivacyPolicyScreen
 import edu.stanford.myheartcounts.promptedactions.ui.PromptedActionsScreen
 import edu.stanford.myheartcounts.stats.ParticipationStatsScreen
 import edu.stanford.myheartcounts.study.StudyScreen
@@ -180,11 +182,14 @@ class MainActivity : AppCompatActivity() {
                 entry<MHCRoute.AccountOverview> {
                     MHCAccountOverviewScreen()
                 }
-                entry<MHCRoute.PromptedActions>(metadata = BottomSheetSceneStrategy.sheet()) { route ->
+                sheet<MHCRoute.PromptedActions> { route ->
                     PromptedActionsScreen(mode = route.mode)
                 }
-                entry<MHCRoute.VerifyEmail>(metadata = BottomSheetSceneStrategy.sheet()) {
+                sheet<MHCRoute.VerifyEmail> {
                     VerifyEmailScreen()
+                }
+                sheet<MHCRoute.PrivacyPolicy> {
+                    PrivacyPolicyScreen()
                 }
                 entry<MHCRoute.SignedConsentForms> {
                     SignedConsentFormsScreen()
@@ -213,16 +218,16 @@ class MainActivity : AppCompatActivity() {
                 entry<MHCRoute.MissedTasks> {
                     MissedTasksScreen()
                 }
-                entry<MHCRoute.HeartScoreDetail>(metadata = BottomSheetSceneStrategy.sheet()) { route ->
+                sheet<MHCRoute.HeartScoreDetail> { route ->
                     HeartScoreDetailScreen(component = route.component)
                 }
-                entry<MHCRoute.HeartScoreEntry>(metadata = BottomSheetSceneStrategy.sheet()) { route ->
+                sheet<MHCRoute.HeartScoreEntry> { route ->
                     HeartScoreEntryScreen(component = route.component)
                 }
                 entry<MHCRoute.PastTimedWalkTestResults> {
                     PastTimedWalkTestResultsScreen()
                 }
-                entry<MHCRoute.ParticipationStats>(metadata = BottomSheetSceneStrategy.sheet()) {
+                sheet<MHCRoute.ParticipationStats> {
                     ParticipationStatsScreen()
                 }
             }

@@ -33,12 +33,14 @@ class MarkdownSheetScreenshotTest : ScreenshotTest() {
 
     private val sheet = MarkdownSheet(
         appBar = groveAppBar { close { } },
-        document = article,
-        header = ArticleHeader(
-            title = StringResource(text = "Welcome to My Heart Counts"),
-            date = StringResource(text = "Jan 1, 2026"),
-            tags = listOf(StringResource(text = "Study"), StringResource(text = "Heart Health")),
-            image = ArticleHeader.HeaderImage.Stanford,
+        layout = MarkdownDocumentLayout(
+            document = article,
+            header = ArticleHeader(
+                title = StringResource(text = "Welcome to My Heart Counts"),
+                date = StringResource(text = "Jan 1, 2026"),
+                tags = listOf(StringResource(text = "Study"), StringResource(text = "Heart Health")),
+                image = ArticleHeader.HeaderImage.Stanford,
+            ),
         ),
     )
 

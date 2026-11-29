@@ -27,28 +27,28 @@ import edu.stanford.myheartcounts.study.EnrolledStudyFixtures
 import edu.stanford.myheartcounts.study.FakeEnrolledStudySource
 import edu.stanford.myheartcounts.ui.ExternalLink
 import edu.stanford.myheartcounts.ui.ToggleRow
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
-import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.setMain
 import org.grovealliance.core.time.FakeTimeProvider
+import org.grovealliance.testing.concurrency.MainDispatcherRule
 import org.grovealliance.ui.GroveAppBar
 import org.grovealliance.ui.ItemDisplayRow
 import org.grovealliance.ui.StringResource
-import org.junit.After
-import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class MHCAccountOverviewViewModelTest {
 
     private val dispatcher = UnconfinedTestDispatcher()
+
+    @get:Rule
+    val mainDispatcherRule = MainDispatcherRule(testDispatcher = dispatcher)
     private val navigator = FakeNavigator()
     private val studyWithdrawal = FakeStudyWithdrawal()
     private val postTrialNudges = FakePostTrialNudges()
@@ -57,16 +57,6 @@ class MHCAccountOverviewViewModelTest {
     private val promptedActionsSource = FakePromptedActionsSource()
     private val fileUpload = FakeManagedFileUpload()
     private val mapper = RecordingMapper()
-
-    @Before
-    fun setup() {
-        Dispatchers.setMain(dispatcher = dispatcher)
-    }
-
-    @After
-    fun tearDown() {
-        Dispatchers.resetMain()
-    }
 
     @Test
     fun `opens the demographics editor from the account overview`() {
@@ -364,7 +354,7 @@ class MHCAccountOverviewViewModelTest {
 
         // then
         assertThat(navigator.pushedEvents)
-            .containsExactly(NavigationEvent.OpenPrivacyPolicy)
+            .containsExactly(NavigationEvent.NavigateTo(route = MHCRoute.PrivacyPolicy))
     }
 
     @Test

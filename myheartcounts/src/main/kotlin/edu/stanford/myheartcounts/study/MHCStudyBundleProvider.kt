@@ -8,22 +8,32 @@
 package edu.stanford.myheartcounts.study
 
 import org.grovealliance.core.Module
+import org.grovealliance.studydefinition.FileReference
 import org.grovealliance.studydefinition.StudyBundle
 
 /**
- * Provides the study bundle describing the study a participant takes part in.
+ * Provides the study bundle describing the study a participant takes part in, in the edition of
+ * their [StudyVariantProvider.currentVariant].
  *
- * The bundle is loaded when the app is configured and handed to the study manager, which carries an
- * existing enrollment forward when the bundle describes a newer revision of the study. This never
- * creates an enrollment; that happens once, when the participant completes onboarding.
+ * The bundle is loaded when the app is configured, and again whenever the variant changes, and handed
+ * to the study manager, which carries an existing enrollment forward when the bundle describes a
+ * newer revision of the study. This never creates an enrollment; that happens once, when the
+ * participant completes onboarding.
  */
 interface MHCStudyBundleProvider : Module {
 
     /**
-     * The study bundle, loaded on first use and kept for later calls.
+     * The current variant's study bundle, loaded on first use and kept for later calls, separately
+     * for each variant.
      *
      * Concurrent calls share a single load; a failed load is not remembered, so a later call
      * attempts it again.
      */
     suspend fun get(): Result<StudyBundle>
+
+    /**
+     * The text of the file [fileRef] refers to in the current variant's study bundle, localized for
+     * the [StudyVariantProvider.contentLocale], or null when the bundle has no such file.
+     */
+    suspend fun resolve(fileRef: FileReference): Result<String?>
 }

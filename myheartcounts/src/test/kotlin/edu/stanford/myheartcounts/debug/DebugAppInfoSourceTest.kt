@@ -10,7 +10,7 @@ package edu.stanford.myheartcounts.debug
 import com.google.common.truth.Truth.assertThat
 import edu.stanford.myheartcounts.account.LastSignedConsentVersionKey
 import edu.stanford.myheartcounts.standard.MHCAppRevisionFixtures
-import edu.stanford.myheartcounts.study.MHCStudyBundleProvider
+import edu.stanford.myheartcounts.study.FakeMHCStudyBundleProvider
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.grovealliance.account.AccountDetails
@@ -18,7 +18,6 @@ import org.grovealliance.account.AccountKeys
 import org.grovealliance.account.FakeAccount
 import org.grovealliance.firebase.FakeFirebaseAppConfiguration
 import org.grovealliance.study.FakeStudyManager
-import org.grovealliance.studydefinition.StudyBundle
 import org.junit.Test
 
 class DebugAppInfoSourceTest {
@@ -31,9 +30,7 @@ class DebugAppInfoSourceTest {
         ),
         account = account,
         studyManager = FakeStudyManager(),
-        studyBundleProvider = object : MHCStudyBundleProvider {
-            override suspend fun get(): Result<StudyBundle> = Result.failure(IllegalStateException("not bundled"))
-        },
+        studyBundleProvider = FakeMHCStudyBundleProvider(),
         firebaseAppConfiguration = FakeFirebaseAppConfiguration(),
     )
 

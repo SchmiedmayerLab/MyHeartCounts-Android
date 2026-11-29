@@ -96,18 +96,8 @@ import edu.stanford.myheartcounts.missed.MissedTasksMapperImpl
 import edu.stanford.myheartcounts.notification.MHCNotificationTracking
 import edu.stanford.myheartcounts.notification.MHCNudgeNotifications
 import edu.stanford.myheartcounts.notification.MHCPushTokenSynchronizer
-import edu.stanford.myheartcounts.onboarding.OnboardingCompletion
-import edu.stanford.myheartcounts.onboarding.OnboardingCompletionImpl
-import edu.stanford.myheartcounts.onboarding.OnboardingProgressTracker
-import edu.stanford.myheartcounts.onboarding.OnboardingProgressTrackerImpl
-import edu.stanford.myheartcounts.onboarding.OnboardingStepLayoutMapper
-import edu.stanford.myheartcounts.onboarding.OnboardingStepLayoutMapperImpl
-import edu.stanford.myheartcounts.onboarding.OnboardingStepProvider
-import edu.stanford.myheartcounts.onboarding.OnboardingStepProviderImpl
-import edu.stanford.myheartcounts.onboarding.comprehension.ConsentSurveyLayoutMapper
-import edu.stanford.myheartcounts.onboarding.comprehension.ConsentSurveyLayoutMapperImpl
-import edu.stanford.myheartcounts.onboarding.eligibility.EligibilityLayoutMapper
-import edu.stanford.myheartcounts.onboarding.eligibility.EligibilityLayoutMapperImpl
+import edu.stanford.myheartcounts.privacy.PrivacyPolicySource
+import edu.stanford.myheartcounts.privacy.PrivacyPolicySourceImpl
 import edu.stanford.myheartcounts.standard.MHCAppRevision
 import edu.stanford.myheartcounts.standard.MHCEnvironmentTracker
 import edu.stanford.myheartcounts.standard.MHCQuestionnaireUploader
@@ -179,32 +169,7 @@ fun ConfigurationBuilder.appConfigurations() {
     }
 
     permissionConfigurations()
-    singleton<OnboardingCompletion> {
-        OnboardingCompletionImpl(storage = dependency())
-    }
-    factory<OnboardingProgressTracker> {
-        OnboardingProgressTrackerImpl(
-            account = dependency(),
-            accountService = dependency(),
-        )
-    }
-
-    factory<OnboardingStepProvider> {
-        OnboardingStepProviderImpl(
-            account = dependency(),
-            notificationPermissionHandler = dependency(),
-            consentSigning = dependency(),
-            featureFlags = dependency(),
-        )
-    }
-    factory<EligibilityLayoutMapper> { EligibilityLayoutMapperImpl() }
-    factory<ConsentSurveyLayoutMapper> { ConsentSurveyLayoutMapperImpl() }
-    factory<OnboardingStepLayoutMapper> {
-        OnboardingStepLayoutMapperImpl(
-            eligibilityLayoutMapper = dependency(),
-            consentSurveyLayoutMapper = dependency(),
-        )
-    }
+    onboardingConfigurations()
 
     singleton {
         val storageFactory = dependency<KeyValueStorageFactory>()
@@ -447,22 +412,19 @@ private fun ConfigurationBuilder.studyConfigurations() {
         MHCStudyBundleProviderImpl(
             context = appContext(),
             studyManager = dependency(),
+            variantProvider = dependency(),
             scope = dependency<Concurrency>().ioCoroutineScope(),
+            ioDispatcher = dependency<Concurrency>().ioDispatcher(),
         )
     }
 
     factory<StudyArticleSource> {
-        StudyArticleSourceImpl(
-            studyBundleProvider = dependency(),
-            variantProvider = dependency(),
-            ioDispatcher = dependency<Concurrency>().ioDispatcher(),
-        )
+        StudyArticleSourceImpl(studyBundleProvider = dependency())
     }
 
     factory<StudyQuestionnaireSource> {
         StudyQuestionnaireSourceImpl(
             studyBundleProvider = dependency(),
-            variantProvider = dependency(),
             ioDispatcher = dependency<Concurrency>().ioDispatcher(),
         )
     }
@@ -497,6 +459,13 @@ private fun ConfigurationBuilder.studyConfigurations() {
  * Registers how tasks are listed and performed, shared by every screen that offers them.
  */
 private fun ConfigurationBuilder.taskConfigurations() {
+    factory<PrivacyPolicySource> {
+        PrivacyPolicySourceImpl(
+            studyBundleProvider = dependency(),
+            variantProvider = dependency(),
+        )
+    }
+
     factory<ArticleMapper> {
         ArticleMapperImpl(
             timeProvider = dependency(),
@@ -581,11 +550,7 @@ private fun ConfigurationBuilder.heartHealthConfigurations() {
         )
     }
     factory<HeartHealthExplainerSource> {
-        HeartHealthExplainerSourceImpl(
-            studyBundleProvider = dependency(),
-            variantProvider = dependency(),
-            ioDispatcher = dependency<Concurrency>().ioDispatcher(),
-        )
+        HeartHealthExplainerSourceImpl(studyBundleProvider = dependency())
     }
     factory<HeartScoreDateFormatter> { HeartScoreDateFormatterImpl(timeProvider = dependency()) }
     factory<HeartHealthContentMapper> { HeartHealthContentMapperImpl(dateFormatter = dependency()) }

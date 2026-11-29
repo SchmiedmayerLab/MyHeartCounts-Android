@@ -11,10 +11,15 @@ import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.common.truth.Truth.assertThat
+import edu.stanford.myheartcounts.model.StudyVariant
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
-import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import org.grovealliance.storage.local.InMemoryKeyValueStorage
+import org.grovealliance.storage.local.KeyValueStorage
+import org.grovealliance.storage.local.KeyValueStorageFactory
+import org.grovealliance.storage.local.KeyValueStorageType
 import org.grovealliance.study.FakeStudyManager
 import org.grovealliance.study.fixtures.StudyEnrollmentFixtures
 import org.junit.Test
@@ -31,10 +36,22 @@ class MHCStudyBundleProviderTest {
     private val context: Context = ApplicationProvider.getApplicationContext()
     private val studyManager = FakeStudyManager()
     private val scope = TestScope(StandardTestDispatcher())
+    private val variantProvider = StudyVariantProviderImpl(
+        storageFactory = object : KeyValueStorageFactory {
+            private val storage = InMemoryKeyValueStorage()
+
+            override fun create(
+                fileName: String,
+                type: KeyValueStorageType,
+            ): KeyValueStorage = storage
+        },
+    )
     private val provider = MHCStudyBundleProviderImpl(
         context = context,
         studyManager = studyManager,
-        scope = scope,
+        variantProvider = variantProvider,
+        scope = scope.backgroundScope,
+        ioDispatcher = StandardTestDispatcher(scheduler = scope.testScheduler),
     )
 
     @Test
@@ -69,6 +86,21 @@ class MHCStudyBundleProviderTest {
     }
 
     @Test
+    fun `loads the bundle of the selected study variant`() = scope.runTest {
+        // given
+        val stanford = provider.get().getOrThrow()
+        variantProvider.select(variant = StudyVariant.Imperial)
+
+        // when
+        val imperial = provider.get().getOrThrow()
+
+        // then
+        assertThat(imperial).isNotSameInstanceAs(stanford)
+        assertThat(imperial.consentText(Locale.UK)).contains(IMPERIAL_CONSENT_HEADING)
+        assertThat(stanford.consentText(Locale.UK)).doesNotContain(IMPERIAL_CONSENT_HEADING)
+    }
+
+    @Test
     fun `carries an existing enrollment forward on configure`() = scope.runTest {
         // given
         val bundle = provider.get().getOrThrow()
@@ -83,7 +115,7 @@ class MHCStudyBundleProviderTest {
 
         // when
         provider.configure()
-        advanceUntilIdle()
+        runCurrent()
 
         // then
         assertThat(studyManager.studyEnrollments().single().studyRevision)
@@ -100,5 +132,7 @@ class MHCStudyBundleProviderTest {
          * A revision older than any the bundle carries, so an update is observable.
          */
         const val OUTDATED_REVISION = 1u
+
+        const val IMPERIAL_CONSENT_HEADING = "Informed eConsent Form"
     }
 }

@@ -10,8 +10,11 @@ package edu.stanford.myheartcounts.onboarding
 
 import com.google.common.truth.Truth.assertThat
 import edu.stanford.myheartcounts.MHCStrings
+import edu.stanford.myheartcounts.MHCVariantStrings
 import edu.stanford.myheartcounts.onboarding.comprehension.ConsentSurveyLayoutMapperImpl
+import edu.stanford.myheartcounts.onboarding.disclaimer.ConsentDisclaimerLayoutMapperImpl
 import edu.stanford.myheartcounts.onboarding.eligibility.EligibilityLayoutMapperImpl
+import edu.stanford.myheartcounts.onboarding.participantinformation.ParticipantInformationLayoutMapperImpl
 import edu.stanford.myheartcounts.standard.consent.MHCConsentDocumentProvider
 import edu.stanford.myheartcounts.ui.FootnoteLink
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -31,6 +34,8 @@ class OnboardingStepLayoutMapperTest {
     private val mapper = OnboardingStepLayoutMapperImpl(
         eligibilityLayoutMapper = EligibilityLayoutMapperImpl(),
         consentSurveyLayoutMapper = ConsentSurveyLayoutMapperImpl(),
+        participantInformationLayoutMapper = ParticipantInformationLayoutMapperImpl(),
+        consentDisclaimerLayoutMapper = ConsentDisclaimerLayoutMapperImpl(),
     )
     private val pushedActions = mutableListOf<OnboardingAction>()
     private val advancedSteps = mutableListOf<OnboardingStep>()
@@ -265,6 +270,17 @@ class OnboardingStepLayoutMapperTest {
         assertThat(advancedSteps).containsExactly(OnboardingStep.Demographics)
     }
 
+    @Test
+    fun `words the first welcome area for the participant's study variant`() {
+        // when
+        val layout = mapper.map(input = input(step = OnboardingStep.Welcome)) as OnboardingLayout
+
+        // then
+        assertThat(layout.areaDescriptions().first()).isEqualTo(
+            MHCVariantStrings.onboarding_welcome_area_involvement,
+        )
+    }
+
     private fun OnboardingLayout.areaDescriptions() =
         (content as OnboardingInformation).areas.map { it.description }
 
@@ -290,6 +306,7 @@ class OnboardingStepLayoutMapperTest {
         countries = emptyList(),
         healthConnectAvailability = availability,
         isDemographicsComplete = MutableStateFlow(isDemographicsComplete),
+        participantInformation = MutableStateFlow(null),
         actionSink = actionSink,
     )
 }

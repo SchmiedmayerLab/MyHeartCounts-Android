@@ -20,7 +20,6 @@ import org.grovealliance.markdown.MarkdownDocument
  */
 class MHCConsentDocumentProvider(
     private val studyBundleProvider: MHCStudyBundleProvider,
-    private val variantProvider: StudyVariantProvider,
 ) : Module {
 
     /**
@@ -30,8 +29,9 @@ class MHCConsentDocumentProvider(
      * @throws IllegalArgumentException if the study bundle carries no consent document.
      */
     suspend fun text(): String {
-        val bundle = studyBundleProvider.get().getOrThrow()
-        return requireNotNull(bundle.consentText(locale = variantProvider.contentLocale())) {
+        val consent = studyBundleProvider.get().getOrThrow().studyDefinition.metadata.consentFileRef
+        val text = consent?.let { studyBundleProvider.resolve(fileRef = it).getOrThrow() }
+        return requireNotNull(text) {
             "The study bundle carries no consent document."
         }
     }

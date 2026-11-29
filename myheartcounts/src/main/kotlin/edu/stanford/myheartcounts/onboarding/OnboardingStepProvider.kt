@@ -94,7 +94,8 @@ class OnboardingStepProviderImpl(
         OnboardingStep.TrialComponent -> OnboardingStepResult.Step(OnboardingStep.DataCollection)
         OnboardingStep.DataCollection -> OnboardingStepResult.Step(OnboardingStep.RisksAndBenefits)
         OnboardingStep.RisksAndBenefits -> OnboardingStepResult.Step(OnboardingStep.Comprehension)
-        OnboardingStep.Comprehension -> OnboardingStepResult.Step(OnboardingStep.Consent)
+        OnboardingStep.Comprehension -> OnboardingStepResult.Step(OnboardingStep.ParticipantInformation)
+        OnboardingStep.ParticipantInformation -> OnboardingStepResult.Step(OnboardingStep.Consent)
         OnboardingStep.Consent -> OnboardingStepResult.Step(OnboardingStep.HealthAccess)
         OnboardingStep.HealthAccess -> OnboardingStepResult.Step(OnboardingStep.WorkoutPreference)
         OnboardingStep.WorkoutPreference -> OnboardingStepResult.Step(afterWorkoutPreference())
@@ -184,7 +185,8 @@ class OnboardingStepProviderImpl(
         OnboardingStep.DataCollection -> OnboardingStepResult.Step(OnboardingStep.TrialComponent)
         OnboardingStep.RisksAndBenefits -> OnboardingStepResult.Step(OnboardingStep.DataCollection)
         OnboardingStep.Comprehension -> OnboardingStepResult.Step(OnboardingStep.RisksAndBenefits)
-        OnboardingStep.Consent -> OnboardingStepResult.Step(OnboardingStep.Comprehension)
+        OnboardingStep.ParticipantInformation -> OnboardingStepResult.Step(OnboardingStep.Comprehension)
+        OnboardingStep.Consent -> OnboardingStepResult.Step(OnboardingStep.ParticipantInformation)
         OnboardingStep.HealthAccess -> OnboardingStepResult.Step(
             if (skippedConsent) OnboardingStep.StudyOverview else OnboardingStep.Consent,
         )
@@ -242,6 +244,7 @@ enum class OnboardingStep {
     DataCollection,
     RisksAndBenefits,
     Comprehension,
+    ParticipantInformation,
     Consent,
     HealthAccess,
     WorkoutPreference,

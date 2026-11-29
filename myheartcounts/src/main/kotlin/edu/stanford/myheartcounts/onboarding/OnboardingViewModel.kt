@@ -39,10 +39,13 @@ import edu.stanford.myheartcounts.navigation.MHCRoute
 import edu.stanford.myheartcounts.navigation.NavigationEvent
 import edu.stanford.myheartcounts.navigation.Navigator
 import edu.stanford.myheartcounts.notification.NotificationPermissionHandler
+import edu.stanford.myheartcounts.onboarding.participantinformation.ParticipantInformation
+import edu.stanford.myheartcounts.onboarding.participantinformation.ParticipantInformationSource
 import edu.stanford.myheartcounts.standard.consent.MHCConsentHandler
 import edu.stanford.myheartcounts.standard.health.HealthAccess
 import edu.stanford.myheartcounts.study.StudyEnroller
 import edu.stanford.myheartcounts.study.StudyVariantProvider
+import edu.stanford.myheartcounts.ui.WebPageLayout
 import edu.stanford.myheartcounts.workoutpreference.ui.WorkoutPreferenceScreen
 import edu.stanford.myheartcounts.workoutpreference.ui.WorkoutPreferenceScreenMode
 import kotlinx.coroutines.CoroutineScope
@@ -114,6 +117,7 @@ class OnboardingViewModel(
     private val featureFlags: FeatureFlags,
     private val demographicsEditor: DemographicsEditor,
     private val variantProvider: StudyVariantProvider,
+    private val participantInformationSource: ParticipantInformationSource,
 ) : ViewModel() {
     private val logger by groveLogger()
     private val actionSource = ActionSource(::onAction)
@@ -126,6 +130,7 @@ class OnboardingViewModel(
     }
 
     private val answers = MutableStateFlow(OnboardingAnswers.default)
+    private val participantInformation = MutableStateFlow<ParticipantInformation?>(null)
     private val waitlistEmail = MutableStateFlow("")
     private var consentForm: ConsentFormState? = null
     private var isSharingConsent = false
@@ -170,7 +175,7 @@ class OnboardingViewModel(
             OnboardingAction.Next -> nextStep()
             OnboardingAction.Previous, OnboardingAction.BackPressed -> previousStep()
             OnboardingAction.OpenStudyWebsite -> showWebViewSheet(url = presentedVariant().homepage)
-            OnboardingAction.OpenPrivacyPolicy -> showWebViewSheet(url = presentedVariant().privacyPolicy)
+            OnboardingAction.OpenPrivacyPolicy -> navigator.push(event = NavigationEvent.NavigateTo(route = MHCRoute.PrivacyPolicy))
             OnboardingAction.Skipped -> {
                 logger.i { "User chose to skip ${currentStep.value.step}" }
                 nextStep()
@@ -303,7 +308,16 @@ class OnboardingViewModel(
     }
 
     private fun previousStep() {
-        handle(result = onboardingStepProvider.getPrevious(currentStep.value.step))
+        val previous = onboardingStepProvider.getPrevious(currentStep.value.step)
+        val isParticipantInformationMissing = (previous as? OnboardingStepResult.Step)?.step == OnboardingStep.ParticipantInformation &&
+            participantInformation.value == null
+        handle(
+            result = if (isParticipantInformationMissing) {
+                onboardingStepProvider.getPrevious(OnboardingStep.ParticipantInformation)
+            } else {
+                previous
+            },
+        )
     }
 
     private fun onScreenDisplayed() {
@@ -364,7 +378,7 @@ class OnboardingViewModel(
             appBar = groveAppBar {
                 close { scaffoldState.dismissBottomSheet() }
             },
-            url = url,
+            page = WebPageLayout(url = url),
         )
         scaffoldState.showBottomSheet(sheet = sheet)
     }
@@ -451,6 +465,7 @@ class OnboardingViewModel(
         countries = countries,
         healthConnectAvailability = healthAccess.availability.value,
         isDemographicsComplete = demographicsEditor.isComplete,
+        participantInformation = participantInformation.asStateFlow(),
     )
 
     private suspend fun advance(step: OnboardingStep) {
@@ -460,7 +475,7 @@ class OnboardingViewModel(
             else -> {
                 val result = onboardingStepProvider.getNext(step, answers.value)
                 initializeFirebaseIfNeeded(result)
-                handle(result = result)
+                handle(result = withParticipantInformation(result = result))
             }
         }
     }
@@ -511,6 +526,21 @@ class OnboardingViewModel(
      *
      * Eligible participants take part in the variant of their country.
      */
+    /**
+     * [result], or the step after the participant information step when the study has no sheet.
+     */
+    private suspend fun withParticipantInformation(result: OnboardingStepResult): OnboardingStepResult {
+        if ((result as? OnboardingStepResult.Step)?.step != OnboardingStep.ParticipantInformation) return result
+        participantInformation.value = participantInformationSource.participantInformation()
+            .onFailure { logger.i { "The study has no participant information sheet." } }
+            .getOrNull()
+        return if (participantInformation.value != null) {
+            result
+        } else {
+            onboardingStepProvider.getNext(OnboardingStep.ParticipantInformation, answers.value)
+        }
+    }
+
     private fun initializeFirebaseIfNeeded(result: OnboardingStepResult) {
         val next = (result as? OnboardingStepResult.Step)?.step ?: return
         if (next != OnboardingStep.StudyOverview && next != OnboardingStep.CountryUnavailable) return
@@ -703,8 +733,9 @@ data class DemographicsStep(
  * The data and callbacks a step layout needs in order to render: the current [step] and collected
  * [answers], the coroutine [scope] for suspending actions, the available [countries] and pending
  * [waitlistEmail], whether Health Connect can be used ([healthConnectAvailability]), whether every
- * demographics question needing an answer has one ([isDemographicsComplete]), plus [advance] to move
- * forward and [push] to dispatch an [OnboardingAction].
+ * demographics question needing an answer has one ([isDemographicsComplete]), the study's participant
+ * information sheet once loaded ([participantInformation]), plus [advance] to move forward and [push]
+ * to dispatch an [OnboardingAction].
  */
 data class OnboardingStepInput(
     val step: OnboardingStep,
@@ -715,6 +746,7 @@ data class OnboardingStepInput(
     val countries: List<Country>,
     val healthConnectAvailability: HealthConnectAvailability,
     val isDemographicsComplete: StateFlow<Boolean>,
+    val participantInformation: StateFlow<ParticipantInformation?>,
     private val actionSink: ActionSink<OnboardingAction>,
 ) {
 

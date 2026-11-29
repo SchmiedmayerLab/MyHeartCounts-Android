@@ -12,15 +12,13 @@ import edu.stanford.myheartcounts.MHCStrings
 import edu.stanford.myheartcounts.model.demographics.Comorbidities
 import edu.stanford.myheartcounts.navigation.FakeNavigator
 import edu.stanford.myheartcounts.ui.choice.ChoiceRow
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.test.resetMain
-import kotlinx.coroutines.test.setMain
 import org.grovealliance.core.time.FakeTimeProvider
+import org.grovealliance.testing.concurrency.MainDispatcherRule
 import org.grovealliance.ui.StringResource
-import org.junit.After
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import java.time.LocalDate
 import java.time.ZoneOffset
@@ -28,6 +26,9 @@ import java.time.ZoneOffset
 @OptIn(ExperimentalCoroutinesApi::class)
 class ComorbiditiesViewModelTest {
     private val dispatcher = UnconfinedTestDispatcher()
+
+    @get:Rule
+    val mainDispatcherRule = MainDispatcherRule(testDispatcher = dispatcher)
     private val storage = FakeComorbiditiesStorage()
     private val navigator = FakeNavigator()
     private val timeProvider = FakeTimeProvider()
@@ -36,14 +37,8 @@ class ComorbiditiesViewModelTest {
 
     @Before
     fun setup() {
-        Dispatchers.setMain(dispatcher = dispatcher)
         timeProvider.setZone(zone = ZoneOffset.UTC)
         timeProvider.setNow(instant = LocalDate.of(2026, 1, 1).atStartOfDay(ZoneOffset.UTC).toInstant())
-    }
-
-    @After
-    fun tearDown() {
-        Dispatchers.resetMain()
     }
 
     @Test

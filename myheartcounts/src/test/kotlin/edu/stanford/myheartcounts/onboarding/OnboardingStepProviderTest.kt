@@ -228,6 +228,42 @@ class OnboardingStepProviderTest {
     }
 
     @Test
+    fun `moves from the comprehension check to the participant information step`() = runTest {
+        // when
+        val result = provider.getNext(step = OnboardingStep.Comprehension, answers = OnboardingAnswers.default)
+
+        // then
+        assertThat(result).isEqualTo(OnboardingStepResult.Step(step = OnboardingStep.ParticipantInformation))
+    }
+
+    @Test
+    fun `continues from the participant information step to the consent`() = runTest {
+        // when
+        val result = provider.getNext(step = OnboardingStep.ParticipantInformation, answers = OnboardingAnswers.default)
+
+        // then
+        assertThat(result).isEqualTo(OnboardingStepResult.Step(step = OnboardingStep.Consent))
+    }
+
+    @Test
+    fun `returns from the consent to the participant information step`() {
+        // when
+        val result = provider.getPrevious(step = OnboardingStep.Consent)
+
+        // then
+        assertThat(result).isEqualTo(OnboardingStepResult.Step(step = OnboardingStep.ParticipantInformation))
+    }
+
+    @Test
+    fun `returns from the participant information step to the comprehension check`() {
+        // when
+        val result = provider.getPrevious(step = OnboardingStep.ParticipantInformation)
+
+        // then
+        assertThat(result).isEqualTo(OnboardingStepResult.Step(step = OnboardingStep.Comprehension))
+    }
+
+    @Test
     fun `starts at the welcome step`() {
         // when
         val step = provider.getInitialStep()

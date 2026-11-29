@@ -8,6 +8,7 @@
 package edu.stanford.myheartcounts.demographics
 
 import edu.stanford.myheartcounts.MHCStrings
+import edu.stanford.myheartcounts.MHCVariantStrings
 import edu.stanford.myheartcounts.comorbidities.ComorbiditiesConditionsProvider
 import org.grovealliance.ui.StringResource
 
@@ -60,7 +61,7 @@ class DemographicsOptionsProviderImpl : DemographicsOptionsProvider {
         DemographicsField.Weight to StringResource(MHCStrings.demographics_field_weight),
         DemographicsField.RaceEthnicity to StringResource(MHCStrings.demographics_field_raceethnicity),
         DemographicsField.LatinoStatus to StringResource(MHCStrings.demographics_field_latinostatus),
-        DemographicsField.Comorbidities to StringResource(MHCStrings.demographics_field_comorbidities),
+        DemographicsField.Comorbidities to MHCVariantStrings.demographics_field_comorbidities,
         DemographicsField.USRegion to StringResource(MHCStrings.demographics_field_usregion),
         DemographicsField.UKRegion to StringResource(MHCStrings.demographics_field_ukregion),
         DemographicsField.USEducation to StringResource(MHCStrings.demographics_field_useducation),
@@ -68,7 +69,7 @@ class DemographicsOptionsProviderImpl : DemographicsOptionsProvider {
         DemographicsField.USIncome to StringResource(MHCStrings.demographics_field_usincome),
         DemographicsField.UKIncome to StringResource(MHCStrings.demographics_field_ukincome),
         DemographicsField.NHSNumber to StringResource(MHCStrings.demographics_field_nhsnumber),
-        DemographicsField.StageOfChange to StringResource(MHCStrings.demographics_field_stageofchange),
+        DemographicsField.StageOfChange to MHCVariantStrings.demographics_field_stageofchange,
         DemographicsField.ReferralSource to StringResource(MHCStrings.demographics_field_referralsource),
     )
 
@@ -390,47 +391,47 @@ class DemographicsOptionsProviderImpl : DemographicsOptionsProvider {
     private val stageOfChangeOptions = listOf(
         DemographicsOption(
             id = "a",
-            title = StringResource("A"),
+            title = StringResource(MHCStrings.demographics_stage_of_change_a_title),
             subtitle = StringResource(MHCStrings.demographics_stage_of_change_a),
         ),
         DemographicsOption(
             id = "b",
-            title = StringResource("B"),
+            title = StringResource(MHCStrings.demographics_stage_of_change_b_title),
             subtitle = StringResource(MHCStrings.demographics_stage_of_change_b),
         ),
         DemographicsOption(
             id = "c",
-            title = StringResource("C"),
+            title = StringResource(MHCStrings.demographics_stage_of_change_c_title),
             subtitle = StringResource(MHCStrings.demographics_stage_of_change_c),
         ),
         DemographicsOption(
             id = "d",
-            title = StringResource("D"),
+            title = StringResource(MHCStrings.demographics_stage_of_change_d_title),
             subtitle = StringResource(MHCStrings.demographics_stage_of_change_d),
         ),
         DemographicsOption(
             id = "e",
-            title = StringResource("E"),
+            title = StringResource(MHCStrings.demographics_stage_of_change_e_title),
             subtitle = StringResource(MHCStrings.demographics_stage_of_change_e),
         ),
         DemographicsOption(
             id = "f",
-            title = StringResource("F"),
+            title = StringResource(MHCStrings.demographics_stage_of_change_f_title),
             subtitle = StringResource(MHCStrings.demographics_stage_of_change_f),
         ),
         DemographicsOption(
             id = "g",
-            title = StringResource("G"),
+            title = StringResource(MHCStrings.demographics_stage_of_change_g_title),
             subtitle = StringResource(MHCStrings.demographics_stage_of_change_g),
         ),
         DemographicsOption(
             id = "h",
-            title = StringResource("H"),
+            title = StringResource(MHCStrings.demographics_stage_of_change_h_title),
             subtitle = StringResource(MHCStrings.demographics_stage_of_change_h),
         ),
         DemographicsOption(
             id = "i",
-            title = StringResource("I"),
+            title = StringResource(MHCStrings.demographics_stage_of_change_i_title),
             subtitle = StringResource(MHCStrings.demographics_stage_of_change_i),
         ),
     )

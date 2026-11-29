@@ -7,7 +7,6 @@
 
 package edu.stanford.myheartcounts.demographics
 
-import androidx.annotation.StringRes
 import edu.stanford.myheartcounts.demographics.ui.DemographicsChoiceSheet
 import edu.stanford.myheartcounts.ui.TextRow
 import edu.stanford.myheartcounts.ui.choice.ChoiceFollowUpRow
@@ -36,7 +35,7 @@ interface DemographicsChoiceGroupMapper {
      * A sheet allowing a single answer, the [declined] answer on a card of its own after the others.
      */
     fun <T : Any> mapDeclinableSheet(
-        @StringRes title: Int,
+        title: StringResource,
         choices: List<Choice<T>>,
         declined: T,
         current: (DemographicsResponse) -> T?,
@@ -49,7 +48,7 @@ interface DemographicsChoiceGroupMapper {
      */
     @Suppress("detekt:LongParameterList")
     fun <T : Any> mapSingleSheet(
-        @StringRes title: Int,
+        title: StringResource,
         groups: List<Group<T>>,
         current: (DemographicsResponse) -> T?,
         change: (T) -> DemographicsAction.ResponseChanged,
@@ -64,7 +63,7 @@ interface DemographicsChoiceGroupMapper {
      */
     @Suppress("detekt:LongParameterList")
     fun <T : Any> mapSheet(
-        @StringRes title: Int,
+        title: StringResource,
         groups: List<Group<T>>,
         isSelected: (DemographicsResponse, T) -> Boolean,
         change: ((DemographicsResponse, T) -> DemographicsAction.ResponseChanged)?,
@@ -116,7 +115,7 @@ class DemographicsChoiceGroupMapperImpl(
     }
 
     override fun <T : Any> mapDeclinableSheet(
-        @StringRes title: Int,
+        title: StringResource,
         choices: List<DemographicsChoiceGroupMapper.Choice<T>>,
         declined: T,
         current: (DemographicsResponse) -> T?,
@@ -137,7 +136,7 @@ class DemographicsChoiceGroupMapperImpl(
     }
 
     override fun <T : Any> mapSingleSheet(
-        @StringRes title: Int,
+        title: StringResource,
         groups: List<DemographicsChoiceGroupMapper.Group<T>>,
         current: (DemographicsResponse) -> T?,
         change: (T) -> DemographicsAction.ResponseChanged,
@@ -154,7 +153,7 @@ class DemographicsChoiceGroupMapperImpl(
     )
 
     override fun <T : Any> mapSheet(
-        @StringRes title: Int,
+        title: StringResource,
         groups: List<DemographicsChoiceGroupMapper.Group<T>>,
         isSelected: (DemographicsResponse, T) -> Boolean,
         change: ((DemographicsResponse, T) -> DemographicsAction.ResponseChanged)?,

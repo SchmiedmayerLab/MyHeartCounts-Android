@@ -9,10 +9,12 @@ package edu.stanford.myheartcounts.demographics
 
 import com.google.common.truth.Truth.assertThat
 import edu.stanford.myheartcounts.MHCStrings
+import edu.stanford.myheartcounts.MHCVariantStrings
 import edu.stanford.myheartcounts.demographics.ui.DemographicsLayout
 import edu.stanford.myheartcounts.model.demographics.BloodType
 import edu.stanford.myheartcounts.model.demographics.Comorbidities
 import edu.stanford.myheartcounts.model.demographics.NHSNumber
+import edu.stanford.myheartcounts.model.demographics.StageOfChangeOption
 import edu.stanford.myheartcounts.model.demographics.UKRegion
 import edu.stanford.myheartcounts.standard.FakeMeasurementUnitsProvider
 import edu.stanford.myheartcounts.standard.MeasurementUnits
@@ -194,6 +196,19 @@ class DemographicsLayoutMapperTest {
 
         // then
         assertThat(row.value.value.text).isEqualTo(StringResource(MHCStrings.comorbidities_none))
+    }
+
+    @Test
+    fun `the stage of change shows its option title under the study variant's field title`() {
+        // given
+        response.value = DemographicsResponse.empty.copy(stageOfChange = StageOfChangeOption.B)
+
+        // when
+        val row = mapper.map(input = input()).row(field = DemographicsField.StageOfChange)
+
+        // then
+        assertThat(row.label).isEqualTo(MHCVariantStrings.demographics_field_stageofchange)
+        assertThat(row.value.value.text).isEqualTo(StringResource(MHCStrings.demographics_stage_of_change_b_title))
     }
 
     @Test
