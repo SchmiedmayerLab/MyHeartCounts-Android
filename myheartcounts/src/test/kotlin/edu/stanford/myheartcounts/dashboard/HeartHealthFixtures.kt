@@ -39,5 +39,8 @@ object HeartHealthFixtures {
                 usesAsianBodyMassIndex = false,
             )
         },
+        hasLimitedData = scored.size < MEANINGFUL_COMPONENTS,
     )
+
+    private const val MEANINGFUL_COMPONENTS = 5
 }

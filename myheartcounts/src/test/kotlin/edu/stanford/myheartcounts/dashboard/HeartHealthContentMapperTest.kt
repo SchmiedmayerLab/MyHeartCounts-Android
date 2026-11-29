@@ -33,6 +33,7 @@ class HeartHealthContentMapperTest {
     private val zone: ZoneId = ZoneId.of("Europe/Zurich")
     private val now: Instant = Instant.parse("2026-01-04T10:00:00Z")
     private val mapper = HeartHealthContentMapperImpl(
+        gaugeMapper = HeartScoreGaugeMapperImpl(),
         dateFormatter = HeartScoreDateFormatterImpl(
             timeProvider = FakeTimeProvider().apply {
                 setZone(zone)
@@ -73,6 +74,51 @@ class HeartHealthContentMapperTest {
         assertThat(gauge.progress).isNull()
         assertThat(gauge.colors).containsExactly(ColorToken.Outline)
         assertThat(gauge.label?.value).isEqualTo(StringResource(MHCStrings.heart_health_no_score))
+    }
+
+    @Test
+    fun `notes that more data is needed in place of the range while few factors are scored`() {
+        // when
+        val gauge = overallGauge(scores(overall = null))
+
+        // then
+        assertThat(gauge.label?.caption).isEqualTo(
+            Gauge.Caption.Description(text = StringResource(MHCStrings.heart_health_limited_data)),
+        )
+    }
+
+    @Test
+    fun `shows the range of the overall score once enough factors are scored`() {
+        // given
+        val scores = HeartHealthFixtures.scores(
+            overall = 0.7,
+            scored = HeartHealthFixtures.SHOWN_COMPONENTS.toSet(),
+            score = 0.7,
+            measuredAt = now,
+        )
+
+        // when
+        val gauge = overallGauge(scores)
+
+        // then
+        assertThat(gauge.label?.caption).isEqualTo(
+            Gauge.Caption.Range(
+                minimum = StringResource("0"),
+                maximum = StringResource("100"),
+            ),
+        )
+    }
+
+    @Test
+    fun `opens the explanation of the overall score when its card is tapped`() {
+        // given
+        val card = map(scores(overall = null)).sections.first().content as GaugeCard
+
+        // when
+        card.onClick?.invoke()
+
+        // then
+        assertThat(pushedActions).containsExactly(HeartHealthAction.ScoreSelected)
     }
 
     @Test

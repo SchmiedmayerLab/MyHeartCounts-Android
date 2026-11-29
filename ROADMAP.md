@@ -40,10 +40,10 @@ As of 2026-11-28. A ticket counts as done once it is ✅ here.
 
 | | Done | Total | |
 |---|---|---|---|
-| App tickets (`T`) | 56 | 85 | 66% |
+| App tickets (`T`) | 58 | 85 | 68% |
 | Grove tickets (`G`) | 16 | 19 | 84% |
-| **All tickets** | **72** | **104** | **69%** |
-| Feature parity (rows of 2.1–2.13, without ➖, 💤 and the Android-only rows) | 89 ✅ · 17 🟡 · 25 ❌ | 131 | 68% (74% counting 🟡 as half) |
+| **All tickets** | **74** | **104** | **71%** |
+| Feature parity (rows of 2.1–2.13, without ➖, 💤 and the Android-only rows) | 92 ✅ · 15 🟡 · 24 ❌ | 131 | 70% (76% counting 🟡 as half) |
 
 | Phase | Done | Open |
 |---|---|---|
@@ -53,10 +53,10 @@ As of 2026-11-28. A ticket counts as done once it is ✅ here.
 | 4. Questionnaires and tasks | 7 / 9 | T27, T55 |
 | 5. Active tasks | 0 / 4 | T29–T32 |
 | 6. Account sheet and prompted actions | 11 / 15 | T58, T69, T70, T71 |
-| 7. Heart Health dashboard | 5 / 9 | T44, T77, T84, T85 |
+| 7. Heart Health dashboard | 6 / 9 | T44, T84, T85 |
 | 8. Consent renewal | 0 / 1 | T47 |
 | 9. Localization | 0 / 1 | T48 |
-| 10. Tooling and optional platform work | 1 / 9 | T49–T53, T65, T67, T81 |
+| 10. Tooling and optional platform work | 2 / 9 | T49–T53, T65, T81 |
 | Grove | 16 / 19 | G05 (only if D4 is yes), G18, G19 |
 
 Per feature group, see section 6. G17 provides the new upload format, so T78 can start; G07's components live in the app's `dashboard/ui` package, so the dashboard UI (T43–T45, T58) needs no Grove change.
@@ -139,7 +139,7 @@ logic, and the consent PDF.
 |---|---|---|---|
 | Three root tabs: Home, Tasks (Upcoming), Heart Health | `Root View/RootView.swift` | ✅ Done | `study/StudyViewModel.kt` |
 | Account button on every tab opens the account sheet | `Root View/RootViewTab.swift` | ✅ Done | `StudyAppBarProvider.kt` |
-| Remembered tab selection | `rootTabSelection` preference | 🟡 Partial | `SavedStateHandle` only; not kept across process death or relaunch (T67) |
+| Remembered tab selection | `rootTabSelection` preference | ✅ Done | T67: `study/StudyTabSelection` keeps the selected tab in the app's `KeyValueStorage`, Home by default, reset on sign-out |
 | Onboarding shown until complete; persisted `onboardingFlowComplete` | `MyHeartCounts.swift`, `OnboardingFlow.swift` | ✅ Done | T03: `onboarding/OnboardingCompletion.kt`, reset in `MHCStandard.onSignedOut`. Routing uses the flag only, as iOS does; a session lost while the app was closed still lands in Study |
 | "Logging Out…" screen, then return to onboarding | `RootView.swift`, `MyHeartCountsStandard.performLogoutCleanup` | ✅ Done | T68: handled by `MainActivity` — Grove's Log Out button shows loading during the sign-out teardown, then the root switches to onboarding; no separate screen is needed |
 | Logout cleanup (pending uploads, staging, unenroll, clear Firestore cache next launch) | `MyHeartCountsStandard.swift` | ✅ Done | T13: sign-out cleanup lives in `standard/SignOutCleanup`, which `MHCStandard` invokes; `willSignOut` removes the push token and, through `SignOutCleanup.beforeSignOut`, schedules the Firestore cache clear; the local study state (pending uploads, enrollments, study activation date) is cleared before every sign-out the app makes and after every sign-out it observes. No separate cleanup at launch (see T13). Historical-export reset and rejected prompted actions join that cleanup with T11 and T39. |
@@ -284,7 +284,7 @@ logic, and the consent PDF.
 
 | Feature (iOS) | iOS reference | Android | Evidence / notes |
 |---|---|---|---|
-| Overall CVH score gauge (0–100; mean of ≥ 5 of 8 components) with explanatory header | `Heart Health Dashboard/CVHScore.swift`, `HeartHealthDashboard.swift` | 🟡 Partial | T41/T44: live `HeartHealthScoreSourceImpl` feeds `GaugeCard` and its header; the mean requires five of eight eligible factors, excluding mental wellbeing. Since #240 iOS shows the score from 3 components, with "More data needed" below 5, and counts mental wellbeing (all 9 tiles) (T77) |
+| Overall CVH score gauge (0–100; mean of ≥ 5 of 8 components) with explanatory header | `Heart Health Dashboard/CVHScore.swift`, `HeartHealthDashboard.swift` | ✅ Done | T41/T44/T77: live `HeartHealthScoreSourceImpl` feeds `GaugeCard` and its header; the mean covers all 9 factors, mental wellbeing included, appears from 3 scored factors, and shows "More data needed" in place of the 0–100 labels below 5 |
 | Score definitions and bands: diet (MEPA), exercise minutes (weekly) *or* daily steps, nicotine, sleep, BMI (standard/Asian bands), LDL (bands and value in mg/dL, #255), blood glucose (HbA1c, else a fasting reading, #256), BP (custom), mental wellbeing (WHO5 × 4; shown but not in the composite) | `CVHScore.swift`, `CVHScore+ScoreDefinitions.swift`, `Score.swift` | 🟡 Partial | T41 numerical bands, selection, and composite implemented in `HeartHealthScoreCalculatorImpl`; band explainers belong to T45. WHO-5 normalization corrects the signed-distance issue in the current reference. LDL already scores in mg/dL, since custom samples are converted to the type's unit on decoding. Blood glucose still scores the newest Health Connect reading of 14 days against the fasting bands, with no HbA1c: T84. |
 | Score component grid (9 tiles, gauge, last date or "Tap to learn more") | `HeartHealthDashboard.makeGridComponent` | ✅ Done | T44 live scores (shown as whole numbers with the fraction dropped, not rounded) and exercise-or-steps selection now feed `GaugeTileGrid`, with time/"Yesterday"/date captions; detail route remains T45 |
 | Component detail: most recent value, gauge, recent-values chart with time range (7d/14d/1m/3m/6m/12m), band explainer highlighting the matched band, "About X" markdown from `hhdExplainer` with links | `DetailedHealthStatsView*.swift`, `Score+ExplainerUI.swift` | ✅ Done | T45: header, history, bands, explanations and debug samples; T46 supplies Add Data |
@@ -295,7 +295,7 @@ logic, and the consent PDF.
 | Data entry: BP, fasting glucose, BMI (BMI directly or weight + height; ft/in picker), LDL (to Firestore), diet/WHO5/nicotine via questionnaire; input limits; permission-denied errors | `Data Entry/*`, `HeartHealthDashboard.addSampleSheet` | ✅ Done | T46: native BP/glucose/height/weight saves, Firestore LDL/direct BMI, questionnaires, units, input limits and save errors. Entries are marked as manual entries (`Metadata.manualEntry`), as iOS does since #252. Glucose entry changes with T84, and entry without write access with T85. |
 | Blood glucose readings and HbA1c: one Blood Glucose tile; the add action chooses a reading (with meal time) or HbA1c; HbA1c as a custom sample (`MHCCustomSampleTypeBloodGlucoseA1c`, LOINC 4548-4, NGSP %; IFCC mmol/mol for the UK measurement system); readings in mmol/L for the UK system; `blood-glucose` and `blood-glucose-hourly` stats metrics; score from HbA1c, else the latest fasting reading of 3 months; readings and HbA1c charted separately (#256) | `CVHScore.swift`, `HealthKitStatsCalculator+BloodGlucose.swift`, `Data Entry/SaveBloodGlucoseSampleView.swift`, `QuantitySample.swift`, `DetailedHealthStatsView.swift`, `docs/MHCDataSpec.md` | ❌ Missing | T84 |
 | Entry without Health write access: a "Save to the Health App" toggle (on by default; off and disabled when access is denied; Save asks when access was never requested); entries not saved there go straight to the upload queue as records naming MHC as their source (#257) | `Data Entry/HealthDataEntryForm.swift`, `Health Import/UnsavedHealthKitSample.swift`, `Health Import/HealthObservation.swift` | ❌ Missing | T85; the exchange record needs G19 |
-| Score explainer sheet: tapping the score card explains the calculation and offers shortcuts for filling in missing components, easiest first; accessibility values on the score card, gauge and tiles | `HeartHealthScoreSheet.swift` (#240) | ❌ Missing | T77 |
+| Score explainer sheet: tapping the score card explains the calculation and offers shortcuts for filling in missing components, easiest first; accessibility values on the score card, gauge and tiles | `HeartHealthScoreSheet.swift` (#240) | ✅ Done | T77: `dashboard/score/` screen on `MHCRoute.HeartHealthScore` (a full screen sliding up from the bottom with close, not a sheet). No custom accessibility values: TalkBack reads the visible score texts |
 | "Understanding your score" learn-more section | `HeartHealthDashboard.learnMoreSection` | ✅ Done | `dashboard/HeartHealthExplainerSource` reads `hhdExplainer/LearnMore` (localized) from the study bundle; `ui/MarkdownCard` in a `DashboardSection`; left out when absent |
 | Debug: browse Firestore custom samples | `DetailedHealthStatsView.BrowseFirestoreSamplesView` | ✅ Done | T45: expandable stored samples gated by account debug mode. |
 | Achievements / goals | `Achievements/Achievement.swift`, `AchievementsView.swift` | ❌ Missing | Live on iOS since `67ae08b` (2026-09-12), not iOS-inactive; T70. UI components built (G07, `dashboard/ui`: `ProgressRingCard`, `TextBadge`, `CounterCard`); UI built with sample data as a page of the participation stats sheet, see T58 |
@@ -392,10 +392,10 @@ ticket is: merge in Grove, bump the pin, then use it in MHC.
 | 4 | T23 ✅, T24 ✅, T25–T26 ✅, T27, T28 ✅, T54 ✅, T55, T59 ✅ | G06 ✅ (for T54), G11 ✅ (replaces MHC's copied survey palette) |
 | 5 | T29–T31, T32 🟡 | — |
 | 6 | T33 ✅, T34 ✅, T35 ✅, T36 ✅, T37 ✅, T38 ✅, T39 ✅, T40 ✅, T58 🟡, T66 ✅, T68 ✅, T69, T70, T71, T72 ✅ | G08 ✅ (for T38) |
-| 7 | T41–T43 ✅, T44 🟡, T45–T46 ✅, T77, T84, T85 | G07 ✅ (for T43/T44/T45), G13 ✅ (for T45), G19 (for T85's exchange records) |
+| 7 | T41–T43 ✅, T44 🟡, T45–T46 ✅, T77 ✅, T84, T85 | G07 ✅ (for T43/T44/T45), G13 ✅ (for T45), G19 (for T85's exchange records) |
 | 8 | T47 | — |
 | 9 | T48 🟡 | G10 ✅ (Grove side) |
-| 10 | T49–T53, **T60** ✅, T65, T67, T81 | G05 (for T53, only if D4 is yes) |
+| 10 | T49–T53, **T60** ✅, T65, T67 ✅, T81 | G05 (for T53, only if D4 is yes) |
 
 G14 ✅ (shared form and section components) blocked no ticket; it removes duplicated UI in Grove and the app. Neither does G15 (app-defined sections in a lazy account overview), nor G16 (a Grove `license` module taking over T33's License Information screen).
 G12 (an encrypted-storage bug) blocked no ticket; it is done ✅.
@@ -865,10 +865,11 @@ iOS: `Account/Demographics/*` (`EthnicityUK.swift`, `CHINumber.swift`, `UKPostco
 **Acceptance:** Entered values update the matching score immediately.
 **As built:** `dashboard/entry/` provides dated BP, fasting glucose, LDL and BMI forms, exclusive upper input limits, localized numeric parsing, weight in pounds for the US and UK measurement systems and kilograms otherwise, height in feet/inches only for the US system and centimetres otherwise, with BMI calculation, retained form state and save errors. BP, glucose, height and weight save atomically to Health Connect with manual-entry metadata and stable retry identifiers; the app requests their write permissions and explains them in its privacy copy. LDL uses `CustomSampleUploader` to write a FHIR observation directly to Firestore. Direct BMI is preserved in monthly BMI stats (local-offset timestamp in whole seconds, like the other stats entries) because Health Connect has no BMI record type; weight/height entry uses native records and the existing derived-BMI pipeline. A successful save refreshes the score inputs and requests a background stats refresh, so saving never waits for the server. Diet, WHO-5 and nicotine open their study questionnaires through the existing renderer and response uploader without completing a scheduled event. Detail and entry screens pass route arguments through Grove’s `groveViewModel` args receiver. Native measurements cannot be future-dated, as required by Health Connect. Entry opens as a nested bottom sheet with grouped date/time and measurement rows, a BMI versus weight/height selector, and Grove’s async Save text action in the top bar. A dedicated mapper builds display-ready content with click callbacks and field-level state flows. Numeric inputs use compact widths beside their units, with date/time controls aligned to the trailing side. A value outside its limits shows "Only values from X to Y are allowed" below its row. Blood pressure, glucose and LDL take whole numbers only, with a number keyboard that ignores other characters. The imperial height picker offers 3–8 ft and 0–11 in, starting at 5 ft 4 in, and is not range-checked in metres. The form defines its limits per field, and both validation and the picker options read them from there.
 
-#### T77: Relaxed score requirements and score explainer sheet
+#### T77: Relaxed score requirements and score explainer sheet ✅
 **Tags:** `dashboard`, `feature`
 **Description:** Since #240 the overall Heart Health score appears once 3 components have data, and below 5 the score card says "More data needed". Mental wellbeing now counts toward the score, so all 9 tiles feed it; this matches the Learn More text. Tapping the score card opens a sheet that explains the calculation and offers shortcuts for filling in missing components, easiest first. The score card, the sheet's gauge and the tiles have accessibility values. The overall score has no bands yet. iOS: `Heart Health Dashboard/CVHScore.swift`, `HeartHealthScoreSheet.swift`, `HeartHealthDashboard.swift`. Changes T41's composite and T44's card.
 **Acceptance:** With 3 or 4 components the score shows with "More data needed"; mental wellbeing changes the composite; the sheet's shortcuts open the matching data entry or questionnaire.
+**As built:** `HeartHealthScoreCalculator` averages every scored factor, mental wellbeing included, once `HeartHealthScores.MIN_SCORED_COMPONENTS` (3) are scored, and sets `HeartHealthScores.hasLimitedData` below 5. The overall gauge comes from the new `HeartScoreGaugeMapper.mapOverall(score, note)`, shared by the tab and the explanation screen: a note replaces the 0–100 end labels as a `Gauge.Caption.Description`. On the tab, the score card (`GaugeCard`, now with an optional `onClick` and an info icon) notes "More data needed" with limited data and opens `MHCRoute.HeartHealthScore`, a full screen that slides up from the bottom and back down on close or back (the new `navigation/ModalEntry.kt` `modal<K> {}` entry, alongside `sheet<K> {}`, using Grove's `verticalModalEnter` / `verticalModalExit`) rather than iOS's sheet, since it opens the factor sheets itself (`dashboard/score/`: `HeartHealthScoreViewModel`, `HeartHealthScoreMapper`): the gauge with "Based on X of Y score components", How It's Calculated, Components With Data (each opening its detail) and Complete Your Score, listing the enterable factors easiest first (nicotine, BMI, mental wellbeing, diet, blood pressure, glucose, lipids) with iOS's hints as `dashboard/ui/DataEntryRow`, then the automatic ones, with the footer. Adding data goes through the new `dashboard/entry/HeartScoreDataEntry` (questionnaire or entry form), which `HeartScoreDetailViewModel` now uses too; a failure shows a toast on both screens instead of the detail's full-screen error. Not ported: iOS's custom VoiceOver values, since TalkBack reads the visible score texts. Covered by new calculator, mapper, view model and data entry tests, and screenshots of the explanation screen, `DataEntryRow` and the card with a note.
 
 #### T84: Blood glucose readings and HbA1c
 **Tags:** `dashboard`, `health-data`, `feature`
@@ -1052,10 +1053,11 @@ Custom types (LDL, HbA1c) upload directly, as before. On Android today a missing
 **Acceptance:** A search for `iOS` in `myheartcounts/src/main` finds nothing.
 **As built:** All 54 mentions in 20 files under `myheartcounts/src/main` are rewritten as contract descriptions, along with other lineage wording ("Ports …", "counterpart of …", SpeziOnboarding). Comments that only restated a value's origin were dropped. `HealthKit` remains only where it names the shared dataset's contract: the `HK…` sample identifiers that key the shared collections, and the `com.apple.HealthKit` stats source. The same cleanup was applied to the five mentions in the instrumented Firebase tests (`androidTest/.../firebase/`). Detekt and compilation of `main` and `androidTest` pass.
 
-#### T67: Remember the selected tab across launches
+#### T67: Remember the selected tab across launches ✅
 **Tags:** `app-shell`, `feature`
 **Description:** The selected tab is kept only in `SavedStateHandle`, so the app reopens on Home after process death or a relaunch. Persist it in the app's local storage, as iOS does with its `rootTabSelection` preference, and clear it on sign-out.
 **Acceptance:** Leaving the app on the Heart Health tab and relaunching it opens the Heart Health tab; after signing out and in, Home.
+**As built:** `study/StudyTabSelection` (DI singleton) keeps the selected `StudyTab` in the app's `KeyValueStorage` by its stable `id` (`study_selected_tab`), Home by default; `StudyViewModel` reads and writes it instead of a `SavedStateHandle`, and back to Home is stored too. `SignOutCleanup.afterSignOut()` resets it, so the next participant starts on Home; iOS keeps `rootTabSelection` across a logout. Covered by `StudyTabSelectionTest` and `StudyViewModelTest`.
 
 ---
 
@@ -1210,7 +1212,7 @@ These are capabilities MHC-Android depends on that `grove-kotlin` doesn't provid
 
 | Group | ✅ | 🟡 | ❌ | ➖ / 💤 |
 |---|---|---|---|---|
-| App shell and lifecycle | 11 | 3 | 3 | – |
+| App shell and lifecycle | 12 | 2 | 3 | – |
 | Onboarding | 24 | 1 | 0 | 1 💤 |
 | Consent lifecycle | 1 | – | 1 | – |
 | Account and settings | 13 | 2 | 4 | 1 ➖ |
@@ -1219,7 +1221,7 @@ These are capabilities MHC-Android depends on that `grove-kotlin` doesn't provid
 | Tasks tab | 4 | 2 | 1 | – |
 | Questionnaires | 3 | – | – | – |
 | Active tasks | – | – | 5 | 3 ➖ |
-| Heart Health dashboard | 8 | 3 | 4 | – |
+| Heart Health dashboard | 10 | 2 | 3 | – |
 | Health data | 5 | 3 | 2 | 3 ➖ |
 | Backend, notifications, environment | 7 | 0 | 0 | – |
 | Tooling | – | – | 4 | 1 ➖ |

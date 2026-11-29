@@ -30,6 +30,7 @@ import edu.stanford.myheartcounts.consentforms.ui.SignedConsentFormsScreen
 import edu.stanford.myheartcounts.dashboard.detail.HeartScoreDetailScreen
 import edu.stanford.myheartcounts.dashboard.entry.HeartScoreEntryScreen
 import edu.stanford.myheartcounts.dashboard.pastdata.PastTimedWalkTestResultsScreen
+import edu.stanford.myheartcounts.dashboard.score.HeartHealthScoreScreen
 import edu.stanford.myheartcounts.debug.DebugHost
 import edu.stanford.myheartcounts.demographics.ui.DemographicsScreen
 import edu.stanford.myheartcounts.demographics.ui.DemographicsScreenMode
@@ -39,6 +40,7 @@ import edu.stanford.myheartcounts.navigation.ExternalAppIntentMapper
 import edu.stanford.myheartcounts.navigation.MHCRoute
 import edu.stanford.myheartcounts.navigation.NavigationEvent
 import edu.stanford.myheartcounts.navigation.Navigator
+import edu.stanford.myheartcounts.navigation.modal
 import edu.stanford.myheartcounts.navigation.sheet
 import edu.stanford.myheartcounts.notification.MHCNotificationTracking
 import edu.stanford.myheartcounts.notification.MHCNudgeNotifications.Companion.FCM_MESSAGE_ID_EXTRA
@@ -229,6 +231,9 @@ class MainActivity : AppCompatActivity() {
                 }
                 sheet<MHCRoute.HeartScoreDetail> { route ->
                     HeartScoreDetailScreen(component = route.component)
+                }
+                modal<MHCRoute.HeartHealthScore> {
+                    HeartHealthScoreScreen()
                 }
                 sheet<MHCRoute.HeartScoreEntry> { route ->
                     HeartScoreEntryScreen(component = route.component)

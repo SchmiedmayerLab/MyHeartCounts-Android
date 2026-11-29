@@ -216,6 +216,12 @@ sealed interface MHCRoute : NavKey {
     data class HeartScoreDetail(val component: HeartScoreComponent) : MHCRoute
 
     /**
+     * How the participant's overall heart health score is calculated, with ways to complete it.
+     */
+    @Serializable
+    data object HeartHealthScore : MHCRoute
+
+    /**
      * A new measurement for a score component.
      */
     @Serializable

@@ -222,22 +222,51 @@ class HeartHealthScoreCalculatorTest {
     }
 
     @Test
-    fun `composite requires five eligible factors and excludes mental wellbeing`() {
+    fun `composite needs three scored factors`() {
+        // given
+        val input = fixtures.input().copy(
+            exercise = listOf(fixtures.quantity(value = 150.0)),
+            sleep = listOf(fixtures.sleep(value = 8.0)),
+        )
+
+        // when / then
+        assertThat(calculator.calculate(input = input).overall).isNull()
+        val third = input.copy(bloodPressure = listOf(fixtures.pressure(systolic = 160.0, diastolic = 100.0)))
+        assertThat(calculator.calculate(input = third).overall).isWithin(0.000001).of(2.0 / 3.0)
+    }
+
+    @Test
+    fun `composite counts mental wellbeing`() {
+        // given
+        val input = fixtures.input().copy(
+            exercise = listOf(fixtures.quantity(value = 150.0)),
+            bloodPressure = listOf(fixtures.pressure(systolic = 160.0, diastolic = 100.0)),
+            custom = mapOf(CustomQuantitySampleType.MentalWellbeingScore to listOf(
+                fixtures.custom(type = CustomQuantitySampleType.MentalWellbeingScore, value = 25.0),
+            )),
+        )
+
+        // when
+        val overall = calculator.calculate(input = input).overall
+
+        // then
+        assertThat(overall).isWithin(0.000001).of(2.0 / 3.0)
+    }
+
+    @Test
+    fun `flags limited data below five scored factors`() {
         // given
         val input = fixtures.input().copy(
             exercise = listOf(fixtures.quantity(value = 150.0)),
             sleep = listOf(fixtures.sleep(value = 8.0)),
             bodyMassIndex = listOf(fixtures.quantity(value = 20.0)),
             glucose = fixtures.glucose(value = 80.0),
-            custom = mapOf(CustomQuantitySampleType.MentalWellbeingScore to listOf(
-                fixtures.custom(type = CustomQuantitySampleType.MentalWellbeingScore, value = 25.0),
-            )),
         )
 
         // when / then
-        assertThat(calculator.calculate(input = input).overall).isNull()
+        assertThat(calculator.calculate(input = input).hasLimitedData).isTrue()
         val fifth = input.copy(bloodPressure = listOf(fixtures.pressure(systolic = 160.0, diastolic = 100.0)))
-        assertThat(calculator.calculate(input = fifth).overall).isWithin(0.000001).of(0.8)
+        assertThat(calculator.calculate(input = fifth).hasLimitedData).isFalse()
     }
 
     private fun assertScores(component: HeartScoreComponent, cases: List<Pair<Double, Double>>) {

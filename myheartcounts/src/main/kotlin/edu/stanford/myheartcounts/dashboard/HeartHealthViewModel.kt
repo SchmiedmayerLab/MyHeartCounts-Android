@@ -96,6 +96,7 @@ class HeartHealthViewModel(
         when (action) {
             is HeartHealthAction.ComponentSelected -> navigateTo(MHCRoute.HeartScoreDetail(component = action.component))
             HeartHealthAction.PastDataSelected -> navigateTo(MHCRoute.PastTimedWalkTestResults)
+            HeartHealthAction.ScoreSelected -> navigateTo(MHCRoute.HeartHealthScore)
         }
     }
 

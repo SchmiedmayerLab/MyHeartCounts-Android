@@ -29,7 +29,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
-import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import edu.stanford.myheartcounts.MHCStrings
@@ -45,14 +44,16 @@ import org.grovealliance.ui.horizontalSlideForward
 
 /**
  * Holds the selected [StudyTab] for the study content and builds its [StudyScreenContent].
+ *
+ * The selection lives in [tabSelection], so the app reopens on the tab the participant last chose.
  */
 class StudyViewModel(
-    private val savedStateHandle: SavedStateHandle,
+    private val tabSelection: StudyTabSelection,
 ) : ViewModel() {
     private val actionSource = ActionSource(::onAction)
 
     val screen = StudyScreenContent(
-        selectedTab = savedStateHandle.getStateFlow(KEY_SELECTED_TAB, StudyTab.Home),
+        selectedTab = tabSelection.selectedTab,
         tabs = StudyTab.entries,
         actionSink = actionSource.sink(),
     )
@@ -65,21 +66,18 @@ class StudyViewModel(
     }
 
     private fun selectTab(tab: StudyTab) {
-        savedStateHandle[KEY_SELECTED_TAB] = tab
-    }
-
-    private companion object {
-        const val KEY_SELECTED_TAB = "selectedTab"
+        tabSelection.select(tab = tab)
     }
 }
 
 /**
- * The bottom-navigation tabs of the study content, each backed by its own screen.
+ * The bottom-navigation tabs of the study content, each backed by its own screen and identified by
+ * a stable [id] that does not change with the constant's name or position.
  */
-enum class StudyTab(@StringRes val label: Int, val icon: ImageVector) {
-    Home(label = MHCStrings.home_tab_home, icon = Icons.Outlined.Home),
-    Upcoming(label = MHCStrings.home_tab_upcoming, icon = Icons.Outlined.CalendarMonth),
-    HeartHealth(label = MHCStrings.home_tab_heart_health, icon = Icons.Outlined.MonitorHeart),
+enum class StudyTab(val id: String, @StringRes val label: Int, val icon: ImageVector) {
+    Home(id = "home", label = MHCStrings.home_tab_home, icon = Icons.Outlined.Home),
+    Upcoming(id = "upcoming", label = MHCStrings.home_tab_upcoming, icon = Icons.Outlined.CalendarMonth),
+    HeartHealth(id = "heartHealth", label = MHCStrings.home_tab_heart_health, icon = Icons.Outlined.MonitorHeart),
 }
 
 /**

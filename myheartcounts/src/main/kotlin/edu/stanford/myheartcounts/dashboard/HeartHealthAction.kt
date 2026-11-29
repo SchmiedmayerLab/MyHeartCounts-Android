@@ -18,6 +18,11 @@ sealed interface HeartHealthAction {
     data class ComponentSelected(val component: HeartScoreComponent) : HeartHealthAction
 
     /**
+     * The participant opened the explanation of their overall score.
+     */
+    data object ScoreSelected : HeartHealthAction
+
+    /**
      * The participant opened their past timed walk/run test results.
      */
     data object PastDataSelected : HeartHealthAction

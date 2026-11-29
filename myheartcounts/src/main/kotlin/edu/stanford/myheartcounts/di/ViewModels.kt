@@ -16,6 +16,7 @@ import edu.stanford.myheartcounts.dashboard.HeartHealthViewModel
 import edu.stanford.myheartcounts.dashboard.detail.HeartScoreDetailViewModel
 import edu.stanford.myheartcounts.dashboard.entry.HeartScoreEntryViewModel
 import edu.stanford.myheartcounts.dashboard.pastdata.PastTimedWalkTestResultsViewModel
+import edu.stanford.myheartcounts.dashboard.score.HeartHealthScoreViewModel
 import edu.stanford.myheartcounts.demographics.DemographicsViewModel
 import edu.stanford.myheartcounts.home.HomeViewModel
 import edu.stanford.myheartcounts.missed.MissedTasksViewModel
@@ -154,9 +155,7 @@ private fun ConfigurationBuilder.participantDataViewModels() {
  */
 private fun ConfigurationBuilder.studyViewModels() {
     viewModel {
-        StudyViewModel(
-            savedStateHandle = savedStateHandle(),
-        )
+        StudyViewModel(tabSelection = dependency())
     }
     viewModel {
         HomeViewModel(
@@ -212,6 +211,14 @@ private fun ConfigurationBuilder.dashboardViewModels() {
         )
     }
     viewModel {
+        HeartHealthScoreViewModel(
+            navigator = dependency(),
+            scoreSource = dependency(),
+            dataEntry = dependency(),
+            mapper = dependency(),
+        )
+    }
+    viewModel {
         HeartScoreDetailViewModel(
             savedStateHandle = savedStateHandle(),
             navigator = dependency(),
@@ -221,8 +228,7 @@ private fun ConfigurationBuilder.dashboardViewModels() {
             mapper = dependency(),
             chartMapper = dependency(),
             debugSource = dependency(),
-            questionnaires = dependency(),
-            taskPerformer = dependency(),
+            dataEntry = dependency(),
             ioDispatcher = dependency<Concurrency>().ioDispatcher(),
         )
     }

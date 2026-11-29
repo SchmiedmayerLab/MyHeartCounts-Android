@@ -16,13 +16,10 @@ import edu.stanford.myheartcounts.MHCStrings
 import edu.stanford.myheartcounts.dashboard.HeartHealthScoreSource
 import edu.stanford.myheartcounts.dashboard.HeartScoreComponent
 import edu.stanford.myheartcounts.dashboard.HeartScoreResult
+import edu.stanford.myheartcounts.dashboard.entry.HeartScoreDataEntry
 import edu.stanford.myheartcounts.navigation.MHCRoute
 import edu.stanford.myheartcounts.navigation.NavigationEvent
 import edu.stanford.myheartcounts.navigation.Navigator
-import edu.stanford.myheartcounts.study.StudyBundleFiles
-import edu.stanford.myheartcounts.study.StudyQuestionnaireSource
-import edu.stanford.myheartcounts.task.PerformableTask
-import edu.stanford.myheartcounts.task.TaskPerformer
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -46,6 +43,7 @@ import org.grovealliance.ui.ImageResource
 import org.grovealliance.ui.StringResource
 import org.grovealliance.ui.groveAppBar
 import org.grovealliance.ui.mutableScaffoldState
+import org.grovealliance.ui.showErrorToast
 
 /**
  * Backs the details of one factor of the participant's heart health score, read from
@@ -63,8 +61,7 @@ class HeartScoreDetailViewModel(
     private val mapper: HeartScoreDetailContentMapper,
     private val chartMapper: HeartScoreChartMapper,
     private val debugSource: HeartScoreDebugSource,
-    private val questionnaires: StudyQuestionnaireSource,
-    private val taskPerformer: TaskPerformer,
+    private val dataEntry: HeartScoreDataEntry,
     private val ioDispatcher: CoroutineDispatcher,
 ) : ViewModel() {
     private val logger by groveLogger()
@@ -78,12 +75,7 @@ class HeartScoreDetailViewModel(
     private val scaffoldState = mutableScaffoldState(
         appBar = groveAppBar {
             close { actionSink.push(HeartScoreDetailAction.Close) }
-            if (component !in setOf(
-                    HeartScoreComponent.ExerciseMinutes,
-                    HeartScoreComponent.StepCount,
-                    HeartScoreComponent.Sleep,
-                )
-            ) {
+            if (dataEntry.canAddData(component = component)) {
                 action(
                     imageResource = ImageResource(
                         image = Icons.Default.Add,
@@ -203,20 +195,10 @@ class HeartScoreDetailViewModel(
     }
 
     private fun addData() {
-        val questionnaire = when (component) {
-            HeartScoreComponent.Diet -> StudyBundleFiles.Questionnaire.DIET
-            HeartScoreComponent.MentalWellbeing -> StudyBundleFiles.Questionnaire.WHO5
-            HeartScoreComponent.NicotineExposure -> StudyBundleFiles.Questionnaire.NICOTINE_EXPOSURE
-            else -> null
-        }
-        if (questionnaire == null) {
-            navigator.push(event = NavigationEvent.NavigateTo(route = MHCRoute.HeartScoreEntry(component = component)))
-        } else {
-            viewModelScope.launch {
-                questionnaires.questionnaire(fileRef = questionnaire).fold(
-                    onSuccess = { taskPerformer.perform(task = PerformableTask.AnswerQuestionnaire(questionnaire = it)) },
-                    onFailure = { layoutState.value = HeartScoreDetailLayoutState.Error(layout = errorLayout()) },
-                )
+        viewModelScope.launch {
+            dataEntry.addData(component = component).onFailure { throwable ->
+                logger.e(throwable) { "Failed to open the data entry for $component" }
+                scaffoldState.showErrorToast(message = StringResource(MHCStrings.heart_score_add_data_error))
             }
         }
     }

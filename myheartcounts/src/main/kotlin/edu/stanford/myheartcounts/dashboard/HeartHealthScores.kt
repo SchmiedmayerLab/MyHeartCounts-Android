@@ -14,13 +14,22 @@ import java.time.Instant
  *
  * @param overall the overall score, from `0` to `1`; absent while too few factors are scored
  * @param components the scored factors, in the order they are shown
+ * @param hasLimitedData whether too few factors are scored for the overall score to be meaningful
  */
 data class HeartHealthScores(
     val overall: Double?,
     val components: List<HeartScoreResult>,
+    val hasLimitedData: Boolean,
 ) {
     init {
         require(overall == null || overall in 0.0..1.0) { "overall must lie within 0 and 1, but was $overall" }
+    }
+
+    companion object {
+        /**
+         * The fewest scored factors the overall score is calculated from.
+         */
+        const val MIN_SCORED_COMPONENTS = 3
     }
 }
 
