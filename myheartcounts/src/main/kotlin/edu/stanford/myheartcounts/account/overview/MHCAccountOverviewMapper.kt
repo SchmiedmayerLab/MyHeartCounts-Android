@@ -105,7 +105,15 @@ class MHCAccountOverviewMapperImpl(
                 appInfo(input = input),
                 withdrawFromStudy(input = input),
             ),
-            footer = null,
+            footer = groveSection(key = FOOTER_KEY) {
+                content(
+                    key = FOOTER_KEY,
+                    content = AccountFooter(
+                        text = StringResource(MHCStrings.account_footer),
+                        onClick = { input.actionSink.push(MHCAccountOverviewAction.FooterSelected) },
+                    ),
+                )
+            },
         ),
         scaffoldState = input.scaffoldState,
         onDismiss = { input.actionSink.push(MHCAccountOverviewAction.Dismissed) },
@@ -394,5 +402,6 @@ class MHCAccountOverviewMapperImpl(
         const val SUPPORT_KEY = "support"
         const val APP_INFO_KEY = "app-info"
         const val WITHDRAW_FROM_STUDY_KEY = "withdraw-from-study"
+        const val FOOTER_KEY = "footer"
     }
 }

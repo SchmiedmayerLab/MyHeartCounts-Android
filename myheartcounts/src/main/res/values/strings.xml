@@ -356,6 +356,7 @@ SPDX-License-Identifier: MIT
     <string name="account_feedback_title">Feedback</string>
     <string name="account_feedback_send">Send</string>
     <string name="account_feedback_footer">Your feedback helps us improve My Heart Counts and all feedback is greatly appreciated.\n\nThe feedback you share with us will be associated with your email address. This allows us to reach out to you if required.</string>
+    <string name="account_footer" translatable="false">Made with ❤️ in Stanford🎸, Hamburg⚓️, and Munich🥨</string>
     <string name="account_feedback_error">Your feedback could not be sent. Please check your connection and try again.</string>
     <string name="account_privacy_policy">Privacy Policy</string>
     <string name="privacy_policy_title">Privacy Policy</string>

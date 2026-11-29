@@ -20,6 +20,10 @@ import edu.stanford.myheartcounts.account.feedback.MHCFeedback
 import edu.stanford.myheartcounts.account.feedback.MHCFeedbackImpl
 import edu.stanford.myheartcounts.account.overview.MHCAccountOverviewMapper
 import edu.stanford.myheartcounts.account.overview.MHCAccountOverviewMapperImpl
+import edu.stanford.myheartcounts.account.overview.kittenmode.CritterCatalog
+import edu.stanford.myheartcounts.account.overview.kittenmode.CritterCatalogImpl
+import edu.stanford.myheartcounts.account.overview.kittenmode.KittenMode
+import edu.stanford.myheartcounts.account.overview.kittenmode.KittenModeImpl
 import edu.stanford.myheartcounts.account.verifyemail.VerifyEmailMapper
 import edu.stanford.myheartcounts.account.verifyemail.VerifyEmailMapperImpl
 import edu.stanford.myheartcounts.customsamples.CustomSampleDecoder
@@ -157,6 +161,7 @@ import org.grovealliance.core.lifecycle.AppLifecycle
 import org.grovealliance.storage.local.KeyValueStorageFactory
 import org.grovealliance.storage.local.KeyValueStorageType
 import org.grovealliance.study.StudyManager
+import kotlin.random.Random
 
 /**
  * Registers the app's services: navigation, notifications, onboarding, and storage.
@@ -287,6 +292,13 @@ private fun ConfigurationBuilder.accountOverviewConfigurations() {
         )
     }
     singleton<VerifyEmailMapper> { VerifyEmailMapperImpl() }
+    singleton<CritterCatalog> { CritterCatalogImpl(random = Random.Default) }
+    factory<KittenMode> {
+        KittenModeImpl(
+            catalog = dependency(),
+            scope = dependency<Concurrency>().ioCoroutineScope(),
+        )
+    }
 }
 
 /**

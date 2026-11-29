@@ -16,8 +16,9 @@ import org.grovealliance.ui.GroveScaffoldState
 import org.grovealliance.ui.account.CustomAccountContent
 
 /**
- * The account overview: the account's details and sign-out, with the study-specific
- * [customContent] in between. [onDismiss] is called when the overview is dismissed, including after a sign-out.
+ * The account overview: the account's details and sign-out, with the study-specific sections of
+ * [customContent] in between and its footer below.
+ * [onDismiss] is called when the overview is dismissed, including after a sign-out.
  * [scaffoldState] carries what the sections show on top of the overview, such as error toasts.
  *
  * The overview fills the screen; [Content]'s modifier is not applied.
