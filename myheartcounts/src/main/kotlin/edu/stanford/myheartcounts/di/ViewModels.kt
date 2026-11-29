@@ -42,6 +42,7 @@ fun ConfigurationBuilder.appViewModels() {
             navigator = dependency(),
             account = dependency(),
             onboardingCompletion = dependency(),
+            firebaseRegionInitializer = dependency(),
         )
     }
     viewModel {
@@ -62,6 +63,7 @@ fun ConfigurationBuilder.appViewModels() {
             demographicsEditor = dependency(),
             variantProvider = dependency(),
             participantInformationSource = dependency(),
+            studyBundleProvider = dependency(),
         )
     }
     viewModel {

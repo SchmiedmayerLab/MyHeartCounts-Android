@@ -11,8 +11,10 @@ import android.content.Intent
 import android.os.Bundle
 import androidx.activity.compose.setContent
 import androidx.appcompat.app.AppCompatActivity
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.NavBackStack
@@ -155,7 +157,14 @@ class MainActivity : AppCompatActivity() {
     private fun AppContent() {
         val viewModel = groveViewModel<MainActivityViewModel>()
         val state by viewModel.state.collectAsStateWithLifecycle()
-        val backStack = rememberNavBackStack(state.initialRoot)
+        val initialRoot = when (val current = state) {
+            is MainActivityState.Error -> {
+                current.layout.Content(modifier = Modifier.safeDrawingPadding())
+                return
+            }
+            is MainActivityState.Content -> current.initialRoot
+        }
+        val backStack = rememberNavBackStack(initialRoot)
         NavigationEvents(backStack = backStack)
 
         NavDisplay(

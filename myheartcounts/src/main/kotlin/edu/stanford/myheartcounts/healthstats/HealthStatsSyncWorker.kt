@@ -15,7 +15,6 @@ import androidx.work.NetworkType
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
-import org.grovealliance.core.coroutines.runCatchingAsync
 import org.grovealliance.core.requireDependency
 import java.util.concurrent.TimeUnit
 
@@ -30,13 +29,14 @@ class HealthStatsSyncWorker(
     parameters,
 ) {
     override suspend fun doWork(): Result {
-        val refreshed = runCatchingAsync { requireDependency<HealthStatsSync>().refresh(force = true) }
-        return if (refreshed.getOrNull()?.isSuccess == true) Result.success() else Result.retry()
+        val refreshed = requireDependency<HealthStatsSync>().refresh(force = true)
+        return if (refreshed.isSuccess) Result.success() else Result.retry()
     }
 }
 
 /**
- * Schedules and cancels background statistics refreshes.
+ * Schedules and cancels background statistics refreshes, which run while a network is available
+ * and neither the battery nor the storage is low.
  */
 interface HealthStatsSyncScheduler {
     fun schedule()
@@ -50,7 +50,13 @@ class HealthStatsSyncSchedulerImpl(
         val request = PeriodicWorkRequestBuilder<HealthStatsSyncWorker>(
             repeatInterval = REFRESH_HOURS,
             repeatIntervalTimeUnit = TimeUnit.HOURS,
-        ).setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()).build()
+        ).setConstraints(
+            Constraints.Builder()
+                .setRequiredNetworkType(NetworkType.CONNECTED)
+                .setRequiresBatteryNotLow(true)
+                .setRequiresStorageNotLow(true)
+                .build(),
+        ).build()
         workManager().enqueueUniquePeriodicWork(WORK_NAME, ExistingPeriodicWorkPolicy.UPDATE, request)
     }
 

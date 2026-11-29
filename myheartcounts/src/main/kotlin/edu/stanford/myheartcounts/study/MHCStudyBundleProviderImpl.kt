@@ -7,13 +7,14 @@
 
 package edu.stanford.myheartcounts.study
 
-import android.content.Context
 import edu.stanford.myheartcounts.BuildConfig
 import edu.stanford.myheartcounts.model.StudyVariant
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.async
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -26,17 +27,19 @@ import org.grovealliance.studydefinition.StudyBundle
 import java.io.File
 
 /**
- * Provides the study bundle of each study variant shipped with the app.
+ * Provides the study bundle of each study variant: the one published on the study's backend when it
+ * can be downloaded, and the one packaged with the app otherwise.
  *
- * The packaged archive is unpacked into the cache directory on each load, since a bundle must be
- * read from a directory on disk.
+ * The bundle is refreshed whenever the variant changes or a backend becomes available, as it does
+ * once a new participant picks their region.
  */
 class MHCStudyBundleProviderImpl(
-    private val context: Context,
     private val studyManager: StudyManager,
     private val variantProvider: StudyVariantProvider,
     private val scope: CoroutineScope,
     private val ioDispatcher: CoroutineDispatcher,
+    private val remoteSource: RemoteStudyBundleSource,
+    private val packagedSource: PackagedStudyBundleSource,
 ) : MHCStudyBundleProvider {
     private val logger by groveLogger()
     private val mutex = Mutex()
@@ -45,11 +48,22 @@ class MHCStudyBundleProviderImpl(
 
     override fun configure() {
         scope.launch {
-            variantProvider.variant.collect { variant -> get(variant = variant).onSuccess { inform(bundle = it) } }
+            combine(variantProvider.variant, remoteSource.isAvailable) { variant, isAvailable -> variant to isAvailable }
+                .distinctUntilChanged()
+                .collect { (variant, isAvailable) ->
+                    val isLoaded = mutex.withLock { variant in loaded }
+                    if (isAvailable && isLoaded) {
+                        refresh(variant = variant)
+                    } else {
+                        get(variant = variant).onSuccess { inform(bundle = it) }
+                    }
+                }
         }
     }
 
     override suspend fun get(): Result<StudyBundle> = get(variant = variantProvider.currentVariant)
+
+    override suspend fun refresh(): Result<StudyBundle> = refresh(variant = variantProvider.currentVariant)
 
     override suspend fun resolve(fileRef: FileReference): Result<String?> = get().mapCatching { bundle ->
         withContext(ioDispatcher) {
@@ -63,7 +77,7 @@ class MHCStudyBundleProviderImpl(
         val load = mutex.withLock {
             loaded[variant]?.let { return Result.success(it) }
             pendingLoads[variant]
-                ?: scope.async { runCatchingAsync { unpack(variant = variant) } }.also { pendingLoads[variant] = it }
+                ?: scope.async { load(variant = variant) }.also { pendingLoads[variant] = it }
         }
 
         val result = load.await()
@@ -75,21 +89,24 @@ class MHCStudyBundleProviderImpl(
         return result.onFailure { logger.e(it) { "Failed to load the bundled $variant study bundle" } }
     }
 
+    private suspend fun refresh(variant: StudyVariant): Result<StudyBundle> =
+        remoteSource.load(archiveName = archiveName(variant = variant))
+            .onSuccess { bundle ->
+                val previous = mutex.withLock { loaded.put(variant, bundle) }
+                if (previous?.studyDefinition?.studyRevision != bundle.studyDefinition.studyRevision) inform(bundle = bundle)
+            }
+            .onFailure { logger.w(it) { "Kept the $variant study bundle in use; the published one could not be loaded." } }
+
     /**
-     * Extracts [variant]'s packaged archive into the cache directory and opens the bundle it holds.
+     * The published bundle of [variant] when it can be downloaded, the packaged one otherwise.
      */
-    private fun unpack(variant: StudyVariant): StudyBundle {
-        val archiveName = archiveName(variant = variant)
-        val target = File(context.cacheDir, CACHE_DIRECTORY).resolve(archiveName.removeSuffix(ARCHIVE_SUFFIX))
-        target.parentFile?.mkdirs()
-        context.assets.open(archiveName).use { archive ->
-            StudyBundle.unpack(
-                archive = archive,
-                bundleDir = target,
+    private suspend fun load(variant: StudyVariant): Result<StudyBundle> =
+        remoteSource.load(archiveName = archiveName(variant = variant))
+            .onFailure { logger.w(it) { "Using the packaged $variant study bundle; the published one could not be loaded." } }
+            .fold(
+                onSuccess = { Result.success(it) },
+                onFailure = { packagedSource.load(archiveName = archiveName(variant = variant)) },
             )
-        }
-        return StudyBundle.open(bundleDir = target)
-    }
 
     private suspend fun inform(bundle: StudyBundle) {
         runCatchingAsync { studyManager.informAboutStudies(listOf(bundle)) }
@@ -98,19 +115,10 @@ class MHCStudyBundleProviderImpl(
     }
 
     /**
-     * The archive [variant]'s bundle is packaged as.
+     * The archive [variant]'s bundle is packaged and published as.
      */
     private fun archiveName(variant: StudyVariant): String = when (variant) {
         StudyVariant.Stanford -> BuildConfig.STUDY_BUNDLE_ASSET_PATH_STANFORD
         StudyVariant.Imperial -> BuildConfig.STUDY_BUNDLE_ASSET_PATH_IMPERIAL
-    }
-
-    private companion object {
-        const val CACHE_DIRECTORY = "edu.stanford.myheartcounts/StudyBundles"
-
-        /**
-         * The archive is named after the bundle directory it holds, plus the compression suffix.
-         */
-        const val ARCHIVE_SUFFIX = ".tar.zst"
     }
 }

@@ -9,6 +9,8 @@ package edu.stanford.myheartcounts
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import edu.stanford.myheartcounts.firebase.MHCFirebaseError
+import edu.stanford.myheartcounts.firebase.MHCFirebaseRegionInitializer
 import edu.stanford.myheartcounts.navigation.MHCRoute
 import edu.stanford.myheartcounts.navigation.NavigationEvent
 import edu.stanford.myheartcounts.navigation.Navigator
@@ -18,6 +20,10 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import org.grovealliance.account.Account
 import org.grovealliance.account.observeSignOutEvents
+import org.grovealliance.core.logging.groveLogger
+import org.grovealliance.ui.AsyncTextButton
+import org.grovealliance.ui.GroveErrorLayout
+import org.grovealliance.ui.StringResource
 
 /**
  * Drives the app's top-level route: the study once onboarding has been completed, onboarding
@@ -27,13 +33,12 @@ class MainActivityViewModel(
     private val navigator: Navigator,
     private val account: Account,
     onboardingCompletion: OnboardingCompletion,
+    private val firebaseRegionInitializer: MHCFirebaseRegionInitializer,
 ) : ViewModel() {
 
-    private val _state = MutableStateFlow(
-        MainActivityState(
-            initialRoot = if (onboardingCompletion.isComplete) MHCRoute.Root.Study else MHCRoute.Root.Onboarding,
-        )
-    )
+    private val logger by groveLogger()
+    private val initialRoot = if (onboardingCompletion.isComplete) MHCRoute.Root.Study else MHCRoute.Root.Onboarding
+    private val _state = MutableStateFlow(launchState())
     val state = _state.asStateFlow()
 
     init {
@@ -43,11 +48,45 @@ class MainActivityViewModel(
             }
         }
     }
+
+    private fun launchState(): MainActivityState = firebaseRegionInitializer.initializeForLaunch().fold(
+        onSuccess = { MainActivityState.Content(initialRoot = initialRoot) },
+        onFailure = { failure ->
+            logger.e(failure) { "Firebase could not be configured at launch." }
+            MainActivityState.Error(layout = launchErrorLayout(failure = failure))
+        },
+    )
+
+    private fun retry() {
+        _state.value = launchState()
+    }
+
+    private fun launchErrorLayout(failure: Throwable) = GroveErrorLayout(
+        title = StringResource(MHCStrings.launch_error_title),
+        message = if (failure is MHCFirebaseError.NoConfiguration) {
+            StringResource(MHCStrings.launch_error_no_configuration_message, failure.region)
+        } else {
+            StringResource(MHCStrings.launch_error_message)
+        },
+        primaryButton = AsyncTextButton(
+            title = StringResource(MHCStrings.launch_error_retry),
+            action = ::retry,
+        ),
+    )
 }
 
 /**
- * The root route the back stack is initialised with.
+ * What the app shows at its root.
  */
-data class MainActivityState(
-    val initialRoot: MHCRoute.Root,
-)
+sealed interface MainActivityState {
+
+    /**
+     * Firebase could not be configured at launch; [layout] explains why and offers to try again.
+     */
+    data class Error(val layout: GroveErrorLayout) : MainActivityState
+
+    /**
+     * The app, with its back stack initialised with [initialRoot].
+     */
+    data class Content(val initialRoot: MHCRoute.Root) : MainActivityState
+}

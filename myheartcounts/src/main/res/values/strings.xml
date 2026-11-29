@@ -341,7 +341,17 @@ SPDX-License-Identifier: MIT
     <string name="account_feedback_error">Your feedback could not be sent. Please check your connection and try again.</string>
     <string name="account_privacy_policy">Privacy Policy</string>
     <string name="privacy_policy_title">Privacy Policy</string>
+    <string name="launch_error_title">Unable to Start</string>
+    <string name="launch_error_message">The app couldn\'t connect to the study\'s servers. Please try again.</string>
+    <string name="launch_error_no_configuration_message">This version of the app can\'t connect to the study in your region (%1$s). Please update the app.</string>
+    <string name="launch_error_retry">Try Again</string>
     <string name="onboarding_participant_information_title">Participant Information Sheet</string>
+    <string name="onboarding_study_load_backend_title">Failed to Download Study Information</string>
+    <string name="onboarding_study_load_backend_message">The app was unable to load the study. Please check your internet connection and try again.\n\nIf this issue persists, you might be running an outdated version of the app.</string>
+    <string name="onboarding_study_load_study_title">Failed to Load Study into App</string>
+    <string name="onboarding_study_load_study_message">The app was unable to open the study.\n\nIf this issue persists, you might be running an outdated version of the app.</string>
+    <string name="onboarding_study_load_retry">Try Again</string>
+    <string name="onboarding_study_load_check_for_update">Check for App Update</string>
     <string name="privacy_policy_error_title">Privacy Policy Unavailable</string>
     <string name="privacy_policy_error_message">The privacy policy couldn\'t be loaded. Please try again.</string>
     <string name="privacy_policy_retry">Try Again</string>

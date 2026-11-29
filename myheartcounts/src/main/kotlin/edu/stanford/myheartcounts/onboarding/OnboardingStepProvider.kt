@@ -37,19 +37,19 @@ interface OnboardingStepProvider {
     fun getInitialStep(): OnboardingStep
 
     /**
-     * The step that follows [step] given the current [answers], or a terminal [OnboardingStepResult].
+     * The step that follows [step] given the current [answers], or [step] itself when nothing follows
+     * it, as for the final step and the steps that end the flow early.
      *
      * Leaving the account steps waits until the signed-in account's details have loaded, since
      * whether the participant withdrew earlier, and which consent version they signed, decide the
      * next step.
      */
-    suspend fun getNext(step: OnboardingStep, answers: OnboardingAnswers): OnboardingStepResult
+    suspend fun getNext(step: OnboardingStep, answers: OnboardingAnswers): OnboardingStep
 
     /**
-     * The step preceding [step], or a terminal [OnboardingStepResult] (e.g. [OnboardingStepResult.Dismissed]
-     * when backing out of the first step).
+     * The step preceding [step], or [step] itself when it is the first step.
      */
-    fun getPrevious(step: OnboardingStep): OnboardingStepResult
+    fun getPrevious(step: OnboardingStep): OnboardingStep
 }
 
 /**
@@ -73,35 +73,36 @@ class OnboardingStepProviderImpl(
     override fun getInitialStep(): OnboardingStep =
         if (isSimplified) OnboardingStep.Login else OnboardingStep.Welcome
 
-    override suspend fun getNext(step: OnboardingStep, answers: OnboardingAnswers): OnboardingStepResult = when {
+    override suspend fun getNext(step: OnboardingStep, answers: OnboardingAnswers): OnboardingStep = when {
         isSimplified -> when (step) {
-            OnboardingStep.FinalEnrollment -> OnboardingStepResult.Completed
-            OnboardingStep.HealthAccess -> OnboardingStepResult.Step(step = OnboardingStep.FinalEnrollment)
-            OnboardingStep.Login -> OnboardingStepResult.Step(step = afterAccount(next = OnboardingStep.HealthAccess))
-            else -> OnboardingStepResult.Step(step = OnboardingStep.HealthAccess)
+            OnboardingStep.FinalEnrollment -> OnboardingStep.FinalEnrollment
+            OnboardingStep.HealthAccess -> OnboardingStep.FinalEnrollment
+            OnboardingStep.Login -> afterAccount(next = OnboardingStep.HealthAccess)
+            else -> OnboardingStep.HealthAccess
         }
         else -> nextStep(step = step, answers = answers)
     }
 
-    private suspend fun nextStep(step: OnboardingStep, answers: OnboardingAnswers): OnboardingStepResult = when (step) {
-        OnboardingStep.Welcome -> OnboardingStepResult.Step(OnboardingStep.Eligibility)
-        OnboardingStep.Eligibility -> OnboardingStepResult.Step(eligibilityNext(answers))
-        OnboardingStep.Ineligible -> OnboardingStepResult.Step(OnboardingStep.Ineligible)
-        OnboardingStep.CountryUnavailable -> OnboardingStepResult.Step(OnboardingStep.CountryUnavailable)
-        OnboardingStep.StudyOverview -> OnboardingStepResult.Step(afterStudyOverview())
-        OnboardingStep.Login -> OnboardingStepResult.Step(afterAccount(next = consentOrHealthAccess()))
-        OnboardingStep.ReactivateAccount -> OnboardingStepResult.Step(consentOrHealthAccess())
-        OnboardingStep.TrialComponent -> OnboardingStepResult.Step(OnboardingStep.DataCollection)
-        OnboardingStep.DataCollection -> OnboardingStepResult.Step(OnboardingStep.RisksAndBenefits)
-        OnboardingStep.RisksAndBenefits -> OnboardingStepResult.Step(OnboardingStep.Comprehension)
-        OnboardingStep.Comprehension -> OnboardingStepResult.Step(OnboardingStep.ParticipantInformation)
-        OnboardingStep.ParticipantInformation -> OnboardingStepResult.Step(OnboardingStep.Consent)
-        OnboardingStep.Consent -> OnboardingStepResult.Step(OnboardingStep.HealthAccess)
-        OnboardingStep.HealthAccess -> OnboardingStepResult.Step(OnboardingStep.WorkoutPreference)
-        OnboardingStep.WorkoutPreference -> OnboardingStepResult.Step(afterWorkoutPreference())
-        OnboardingStep.Notifications -> OnboardingStepResult.Step(OnboardingStep.Demographics)
-        OnboardingStep.Demographics -> OnboardingStepResult.Step(OnboardingStep.FinalEnrollment)
-        OnboardingStep.FinalEnrollment -> OnboardingStepResult.Completed
+    private suspend fun nextStep(step: OnboardingStep, answers: OnboardingAnswers): OnboardingStep = when (step) {
+        OnboardingStep.Welcome -> OnboardingStep.Eligibility
+        OnboardingStep.Eligibility -> eligibilityNext(answers)
+        OnboardingStep.Ineligible -> OnboardingStep.Ineligible
+        OnboardingStep.CountryUnavailable -> OnboardingStep.CountryUnavailable
+        OnboardingStep.UnableToLoadStudy -> OnboardingStep.StudyOverview
+        OnboardingStep.StudyOverview -> afterStudyOverview()
+        OnboardingStep.Login -> afterAccount(next = consentOrHealthAccess())
+        OnboardingStep.ReactivateAccount -> consentOrHealthAccess()
+        OnboardingStep.TrialComponent -> OnboardingStep.DataCollection
+        OnboardingStep.DataCollection -> OnboardingStep.RisksAndBenefits
+        OnboardingStep.RisksAndBenefits -> OnboardingStep.Comprehension
+        OnboardingStep.Comprehension -> OnboardingStep.ParticipantInformation
+        OnboardingStep.ParticipantInformation -> OnboardingStep.Consent
+        OnboardingStep.Consent -> OnboardingStep.HealthAccess
+        OnboardingStep.HealthAccess -> OnboardingStep.WorkoutPreference
+        OnboardingStep.WorkoutPreference -> afterWorkoutPreference()
+        OnboardingStep.Notifications -> OnboardingStep.Demographics
+        OnboardingStep.Demographics -> OnboardingStep.FinalEnrollment
+        OnboardingStep.FinalEnrollment -> OnboardingStep.FinalEnrollment
     }
 
     private fun eligibilityNext(answers: OnboardingAnswers): OnboardingStep = when (evaluate(answers)) {
@@ -164,36 +165,35 @@ class OnboardingStepProviderImpl(
     private fun afterWorkoutPreference(): OnboardingStep =
         if (notificationPermissionHandler.isGranted()) OnboardingStep.Demographics else OnboardingStep.Notifications
 
-    override fun getPrevious(step: OnboardingStep): OnboardingStepResult = when {
+    override fun getPrevious(step: OnboardingStep): OnboardingStep = when {
         isSimplified -> when (step) {
-            OnboardingStep.Login -> OnboardingStepResult.Dismissed
-            OnboardingStep.FinalEnrollment -> OnboardingStepResult.Step(step = OnboardingStep.HealthAccess)
-            else -> OnboardingStepResult.Step(step = OnboardingStep.Login)
+            OnboardingStep.Login -> OnboardingStep.Login
+            OnboardingStep.FinalEnrollment -> OnboardingStep.HealthAccess
+            else -> OnboardingStep.Login
         }
         else -> previousStep(step = step)
     }
 
-    private fun previousStep(step: OnboardingStep): OnboardingStepResult = when (step) {
-        OnboardingStep.Welcome -> OnboardingStepResult.Dismissed
-        OnboardingStep.Eligibility -> OnboardingStepResult.Step(OnboardingStep.Welcome)
-        OnboardingStep.Ineligible -> OnboardingStepResult.Step(OnboardingStep.Eligibility)
-        OnboardingStep.CountryUnavailable -> OnboardingStepResult.Step(OnboardingStep.Eligibility)
-        OnboardingStep.StudyOverview -> OnboardingStepResult.Step(OnboardingStep.Eligibility)
-        OnboardingStep.Login -> OnboardingStepResult.Step(OnboardingStep.StudyOverview)
-        OnboardingStep.ReactivateAccount -> OnboardingStepResult.Step(OnboardingStep.StudyOverview)
-        OnboardingStep.TrialComponent -> OnboardingStepResult.Step(beforeTrialComponent())
-        OnboardingStep.DataCollection -> OnboardingStepResult.Step(OnboardingStep.TrialComponent)
-        OnboardingStep.RisksAndBenefits -> OnboardingStepResult.Step(OnboardingStep.DataCollection)
-        OnboardingStep.Comprehension -> OnboardingStepResult.Step(OnboardingStep.RisksAndBenefits)
-        OnboardingStep.ParticipantInformation -> OnboardingStepResult.Step(OnboardingStep.Comprehension)
-        OnboardingStep.Consent -> OnboardingStepResult.Step(OnboardingStep.ParticipantInformation)
-        OnboardingStep.HealthAccess -> OnboardingStepResult.Step(
-            if (skippedConsent) OnboardingStep.StudyOverview else OnboardingStep.Consent,
-        )
-        OnboardingStep.WorkoutPreference -> OnboardingStepResult.Step(OnboardingStep.HealthAccess)
-        OnboardingStep.Notifications -> OnboardingStepResult.Step(OnboardingStep.WorkoutPreference)
-        OnboardingStep.Demographics -> OnboardingStepResult.Step(beforeDemographics())
-        OnboardingStep.FinalEnrollment -> OnboardingStepResult.Step(OnboardingStep.Demographics)
+    private fun previousStep(step: OnboardingStep): OnboardingStep = when (step) {
+        OnboardingStep.Welcome -> OnboardingStep.Welcome
+        OnboardingStep.Eligibility -> OnboardingStep.Welcome
+        OnboardingStep.Ineligible -> OnboardingStep.Eligibility
+        OnboardingStep.CountryUnavailable -> OnboardingStep.Eligibility
+        OnboardingStep.UnableToLoadStudy -> OnboardingStep.Eligibility
+        OnboardingStep.StudyOverview -> OnboardingStep.Eligibility
+        OnboardingStep.Login -> OnboardingStep.StudyOverview
+        OnboardingStep.ReactivateAccount -> OnboardingStep.StudyOverview
+        OnboardingStep.TrialComponent -> beforeTrialComponent()
+        OnboardingStep.DataCollection -> OnboardingStep.TrialComponent
+        OnboardingStep.RisksAndBenefits -> OnboardingStep.DataCollection
+        OnboardingStep.Comprehension -> OnboardingStep.RisksAndBenefits
+        OnboardingStep.ParticipantInformation -> OnboardingStep.Comprehension
+        OnboardingStep.Consent -> OnboardingStep.ParticipantInformation
+        OnboardingStep.HealthAccess -> if (skippedConsent) OnboardingStep.StudyOverview else OnboardingStep.Consent
+        OnboardingStep.WorkoutPreference -> OnboardingStep.HealthAccess
+        OnboardingStep.Notifications -> OnboardingStep.WorkoutPreference
+        OnboardingStep.Demographics -> beforeDemographics()
+        OnboardingStep.FinalEnrollment -> OnboardingStep.Demographics
     }
 
     private fun beforeTrialComponent(): OnboardingStep =
@@ -208,27 +208,6 @@ class OnboardingStepProviderImpl(
 }
 
 /**
- * The result of a navigation query against the step graph.
- */
-sealed interface OnboardingStepResult {
-
-    /**
-     * The flow was backed out of entirely.
-     */
-    data object Dismissed : OnboardingStepResult
-
-    /**
-     * Move to [step].
-     */
-    data class Step(val step: OnboardingStep) : OnboardingStepResult
-
-    /**
-     * Onboarding finished; the participant should be enrolled and shown the study.
-     */
-    object Completed : OnboardingStepResult
-}
-
-/**
  * The ordered steps of the onboarding flow. Not every step is reached on every run; branches are
  * decided by the [OnboardingStepProvider].
  */
@@ -237,6 +216,7 @@ enum class OnboardingStep {
     Eligibility,
     Ineligible,
     CountryUnavailable,
+    UnableToLoadStudy,
     StudyOverview,
     Login,
     ReactivateAccount,

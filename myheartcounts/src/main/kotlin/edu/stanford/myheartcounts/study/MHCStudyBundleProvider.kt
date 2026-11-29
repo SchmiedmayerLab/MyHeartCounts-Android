@@ -36,4 +36,12 @@ interface MHCStudyBundleProvider : Module {
      * the [StudyVariantProvider.contentLocale], or null when the bundle has no such file.
      */
     suspend fun resolve(fileRef: FileReference): Result<String?>
+
+    /**
+     * Downloads the current variant's bundle published on the study's backend and, when it
+     * describes another revision than the bundle in use, makes it current and hands it to the study
+     * manager. Keeps the bundle in use when the download fails, failing with a
+     * [StudyBundleLoadException].
+     */
+    suspend fun refresh(): Result<StudyBundle>
 }

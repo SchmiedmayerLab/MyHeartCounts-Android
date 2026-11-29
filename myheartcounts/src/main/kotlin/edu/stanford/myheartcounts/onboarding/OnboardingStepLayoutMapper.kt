@@ -47,6 +47,7 @@ import org.grovealliance.onboarding.OnboardingTitle
 import org.grovealliance.ui.ActionSink
 import org.grovealliance.ui.AsyncTextButton
 import org.grovealliance.ui.ComposableContent
+import org.grovealliance.ui.GroveErrorLayout
 import org.grovealliance.ui.ImageResource
 import org.grovealliance.ui.StringResource
 import org.grovealliance.ui.theme.Colors
@@ -81,6 +82,7 @@ class OnboardingStepLayoutMapperImpl(
         OnboardingStep.Eligibility -> eligibilityLayoutMapper.map(input)
         OnboardingStep.Ineligible -> ineligible(input)
         OnboardingStep.CountryUnavailable -> countryUnavailable(input)
+        OnboardingStep.UnableToLoadStudy -> unableToLoadStudy(input)
         OnboardingStep.StudyOverview,
         OnboardingStep.TrialComponent,
         OnboardingStep.DataCollection,
@@ -110,7 +112,10 @@ class OnboardingStepLayoutMapperImpl(
         )
 
         OnboardingStep.HealthAccess -> healthAccessStep(input)
-        OnboardingStep.WorkoutPreference -> workoutPreferenceStep(input = input)
+        OnboardingStep.WorkoutPreference -> WorkoutPreferenceStep(
+            onDismiss = { input.push(OnboardingAction.Previous) },
+            onSaved = { input.push(OnboardingAction.Next) },
+        )
         OnboardingStep.Notifications -> notificationStep(input = input)
         OnboardingStep.Demographics -> demographicsStep(input = input)
         OnboardingStep.FinalEnrollment -> finalEnrollment(input)
@@ -195,6 +200,32 @@ class OnboardingStepLayoutMapperImpl(
             footer = null,
         )
     }
+
+    private fun unableToLoadStudy(input: OnboardingStepInput) = GroveErrorLayout(
+        title = StringResource(
+            when (input.studyLoadFailure) {
+                OnboardingStepInput.StudyLoadFailure.Study -> MHCStrings.onboarding_study_load_study_title
+                else -> MHCStrings.onboarding_study_load_backend_title
+            },
+        ),
+        message = StringResource(
+            when (input.studyLoadFailure) {
+                OnboardingStepInput.StudyLoadFailure.Study -> MHCStrings.onboarding_study_load_study_message
+                else -> MHCStrings.onboarding_study_load_backend_message
+            },
+        ),
+        primaryButton = AsyncTextButton(
+            title = StringResource(MHCStrings.onboarding_study_load_retry),
+            coroutineScope = { input.scope },
+            action = { input.advance(input.step) },
+        ),
+        secondaryButton = AsyncTextButton(
+            title = StringResource(MHCStrings.onboarding_study_load_check_for_update),
+            containerColor = { Colors.transparent },
+            textColor = { Colors.primary },
+            action = { input.push(OnboardingAction.CheckForAppUpdate) },
+        ),
+    )
 
     private fun studyWebsiteLink(input: OnboardingStepInput) = ExternalLink(
         text = StringResource(MHCStrings.eligibility_learn_more),
@@ -363,11 +394,6 @@ class OnboardingStepLayoutMapperImpl(
                 action = { input.push(OnboardingAction.Skipped) },
             )
         ),
-    )
-
-    private fun workoutPreferenceStep(input: OnboardingStepInput) = WorkoutPreferenceStep(
-        onDismiss = { input.push(OnboardingAction.Previous) },
-        onSaved = { input.push(OnboardingAction.Next) },
     )
 
     private fun demographicsStep(input: OnboardingStepInput): DemographicsStep {

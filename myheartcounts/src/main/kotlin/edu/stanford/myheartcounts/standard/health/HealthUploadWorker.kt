@@ -16,7 +16,6 @@ import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import edu.stanford.myheartcounts.firebase.mhcFirebaseLogger
-import org.grovealliance.core.coroutines.runCatchingAsync
 import org.grovealliance.core.requireDependency
 import java.util.concurrent.TimeUnit
 
@@ -34,15 +33,21 @@ class HealthUploadWorker(
     private val logger by mhcFirebaseLogger()
 
     override suspend fun doWork(): Result {
-        val handler = runCatchingAsync { requireDependency<MHCHealthDataHandler>() }.getOrElse { throwable ->
-            // Grove's graph is built from a content provider, so it exists by the time any worker
-            // runs; if it somehow does not, retrying is right — the data stays staged either way.
-            logger.e(throwable) { "Grove is not available yet; retrying the health upload later." }
-            return Result.retry()
+        val allowanceProvider = requireDependency<HealthUploadAllowanceProvider>()
+        val allowance = allowanceProvider.allowance()
+        if (allowance == HealthUploadAllowance.None) {
+            logger.i { "Leaving the staged health data for a run on power or once it is overdue." }
+            return Result.success()
         }
+        val handler = requireDependency<MHCHealthDataHandler>()
         handler.recoverInterruptedUploads()
-        return handler.uploadStagedData().fold(
-            onSuccess = { Result.success() },
+        return handler.uploadStagedData(
+            maximumArchives = if (allowance == HealthUploadAllowance.Limited) 1 else null,
+        ).fold(
+            onSuccess = { isComplete ->
+                if (isComplete) allowanceProvider.recordCompleteUpload()
+                Result.success()
+            },
             onFailure = { throwable ->
                 logger.e(throwable) { "The staged health upload failed; retrying later." }
                 Result.retry()
@@ -59,7 +64,8 @@ class HealthUploadWorker(
          * effect rather than being ignored.
          *
          * Requiring a network is what keeps this from burning retries offline; WorkManager holds the
-         * run back until the device has one.
+         * run back until the device has one. Uploading also waits while the battery or the storage
+         * is low, since archives are built on disk.
          */
         fun schedule(context: Context) {
             val request = PeriodicWorkRequestBuilder<HealthUploadWorker>(
@@ -68,6 +74,8 @@ class HealthUploadWorker(
             ).setConstraints(
                 Constraints.Builder()
                     .setRequiredNetworkType(NetworkType.CONNECTED)
+                    .setRequiresBatteryNotLow(true)
+                    .setRequiresStorageNotLow(true)
                     .build(),
             ).build()
 

@@ -42,29 +42,29 @@ class OnboardingStepProviderTest {
     fun `demographics comes before final enrollment with notifications requested or already granted`() = runTest {
         // when / then
         assertThat(provider.getNext(step = OnboardingStep.Notifications, answers = OnboardingAnswers.default))
-            .isEqualTo(OnboardingStepResult.Step(step = OnboardingStep.Demographics))
+            .isEqualTo(OnboardingStep.Demographics)
         notificationPermission.setGranted(granted = true)
         assertThat(provider.getNext(step = OnboardingStep.WorkoutPreference, answers = OnboardingAnswers.default))
-            .isEqualTo(OnboardingStepResult.Step(step = OnboardingStep.Demographics))
+            .isEqualTo(OnboardingStep.Demographics)
         assertThat(provider.getNext(step = OnboardingStep.Demographics, answers = OnboardingAnswers.default))
-            .isEqualTo(OnboardingStepResult.Step(step = OnboardingStep.FinalEnrollment))
+            .isEqualTo(OnboardingStep.FinalEnrollment)
         assertThat(provider.getPrevious(step = OnboardingStep.FinalEnrollment))
-            .isEqualTo(OnboardingStepResult.Step(step = OnboardingStep.Demographics))
+            .isEqualTo(OnboardingStep.Demographics)
         assertThat(provider.getPrevious(step = OnboardingStep.Demographics))
-            .isEqualTo(OnboardingStepResult.Step(step = OnboardingStep.WorkoutPreference))
+            .isEqualTo(OnboardingStep.WorkoutPreference)
     }
 
     @Test
     fun `workout preference comes between health access and notifications`() = runTest {
         // when / then
         assertThat(provider.getNext(step = OnboardingStep.HealthAccess, answers = OnboardingAnswers.default))
-            .isEqualTo(OnboardingStepResult.Step(step = OnboardingStep.WorkoutPreference))
+            .isEqualTo(OnboardingStep.WorkoutPreference)
         assertThat(provider.getNext(step = OnboardingStep.WorkoutPreference, answers = OnboardingAnswers.default))
-            .isEqualTo(OnboardingStepResult.Step(step = OnboardingStep.Notifications))
+            .isEqualTo(OnboardingStep.Notifications)
         assertThat(provider.getPrevious(step = OnboardingStep.Notifications))
-            .isEqualTo(OnboardingStepResult.Step(step = OnboardingStep.WorkoutPreference))
+            .isEqualTo(OnboardingStep.WorkoutPreference)
         assertThat(provider.getPrevious(step = OnboardingStep.WorkoutPreference))
-            .isEqualTo(OnboardingStepResult.Step(step = OnboardingStep.HealthAccess))
+            .isEqualTo(OnboardingStep.HealthAccess)
     }
 
     @Test
@@ -76,7 +76,7 @@ class OnboardingStepProviderTest {
         val result = provider.getNext(step = OnboardingStep.Login, answers = OnboardingAnswers.default)
 
         // then
-        assertThat(result).isEqualTo(OnboardingStepResult.Step(step = OnboardingStep.ReactivateAccount))
+        assertThat(result).isEqualTo(OnboardingStep.ReactivateAccount)
     }
 
     @Test
@@ -88,7 +88,7 @@ class OnboardingStepProviderTest {
         val result = provider.getNext(step = OnboardingStep.Login, answers = OnboardingAnswers.default)
 
         // then
-        assertThat(result).isEqualTo(OnboardingStepResult.Step(step = OnboardingStep.TrialComponent))
+        assertThat(result).isEqualTo(OnboardingStep.TrialComponent)
     }
 
     @Test
@@ -101,7 +101,7 @@ class OnboardingStepProviderTest {
         account.supplyUserDetails(details = details(hasWithdrawn = true))
 
         // then
-        assertThat(result.await()).isEqualTo(OnboardingStepResult.Step(step = OnboardingStep.ReactivateAccount))
+        assertThat(result.await()).isEqualTo(OnboardingStep.ReactivateAccount)
     }
 
     @Test
@@ -115,7 +115,7 @@ class OnboardingStepProviderTest {
         account.supplyUserDetails(details = details(hasWithdrawn = true))
 
         // then
-        assertThat(result.await()).isEqualTo(OnboardingStepResult.Step(step = OnboardingStep.ReactivateAccount))
+        assertThat(result.await()).isEqualTo(OnboardingStep.ReactivateAccount)
     }
 
     @Test
@@ -124,7 +124,7 @@ class OnboardingStepProviderTest {
         val result = provider.getNext(step = OnboardingStep.Login, answers = OnboardingAnswers.default)
 
         // then
-        assertThat(result).isEqualTo(OnboardingStepResult.Step(step = OnboardingStep.TrialComponent))
+        assertThat(result).isEqualTo(OnboardingStep.TrialComponent)
     }
 
     @Test
@@ -136,7 +136,7 @@ class OnboardingStepProviderTest {
         val result = provider.getNext(step = OnboardingStep.StudyOverview, answers = OnboardingAnswers.default)
 
         // then
-        assertThat(result).isEqualTo(OnboardingStepResult.Step(step = OnboardingStep.ReactivateAccount))
+        assertThat(result).isEqualTo(OnboardingStep.ReactivateAccount)
     }
 
     @Test
@@ -145,7 +145,7 @@ class OnboardingStepProviderTest {
         val result = provider.getNext(step = OnboardingStep.ReactivateAccount, answers = OnboardingAnswers.default)
 
         // then
-        assertThat(result).isEqualTo(OnboardingStepResult.Step(step = OnboardingStep.TrialComponent))
+        assertThat(result).isEqualTo(OnboardingStep.TrialComponent)
     }
 
     @Test
@@ -158,7 +158,7 @@ class OnboardingStepProviderTest {
         val result = provider.getNext(step = OnboardingStep.Login, answers = OnboardingAnswers.default)
 
         // then
-        assertThat(result).isEqualTo(OnboardingStepResult.Step(step = OnboardingStep.HealthAccess))
+        assertThat(result).isEqualTo(OnboardingStep.HealthAccess)
     }
 
     @Test
@@ -171,7 +171,7 @@ class OnboardingStepProviderTest {
         val result = provider.getNext(step = OnboardingStep.StudyOverview, answers = OnboardingAnswers.default)
 
         // then
-        assertThat(result).isEqualTo(OnboardingStepResult.Step(step = OnboardingStep.HealthAccess))
+        assertThat(result).isEqualTo(OnboardingStep.HealthAccess)
     }
 
     @Test
@@ -184,7 +184,7 @@ class OnboardingStepProviderTest {
         val result = provider.getNext(step = OnboardingStep.ReactivateAccount, answers = OnboardingAnswers.default)
 
         // then
-        assertThat(result).isEqualTo(OnboardingStepResult.Step(step = OnboardingStep.HealthAccess))
+        assertThat(result).isEqualTo(OnboardingStep.HealthAccess)
     }
 
     @Test
@@ -197,7 +197,7 @@ class OnboardingStepProviderTest {
         val result = provider.getNext(step = OnboardingStep.Login, answers = OnboardingAnswers.default)
 
         // then
-        assertThat(result).isEqualTo(OnboardingStepResult.Step(step = OnboardingStep.ReactivateAccount))
+        assertThat(result).isEqualTo(OnboardingStep.ReactivateAccount)
     }
 
     @Test
@@ -211,7 +211,7 @@ class OnboardingStepProviderTest {
         val result = provider.getPrevious(step = OnboardingStep.HealthAccess)
 
         // then
-        assertThat(result).isEqualTo(OnboardingStepResult.Step(step = OnboardingStep.StudyOverview))
+        assertThat(result).isEqualTo(OnboardingStep.StudyOverview)
     }
 
     @Test
@@ -224,7 +224,43 @@ class OnboardingStepProviderTest {
         val result = provider.getPrevious(step = OnboardingStep.HealthAccess)
 
         // then
-        assertThat(result).isEqualTo(OnboardingStepResult.Step(step = OnboardingStep.Consent))
+        assertThat(result).isEqualTo(OnboardingStep.Consent)
+    }
+
+    @Test
+    fun `continues to the study overview once the study could be loaded`() = runTest {
+        // when
+        val result = provider.getNext(step = OnboardingStep.UnableToLoadStudy, answers = OnboardingAnswers.default)
+
+        // then
+        assertThat(result).isEqualTo(OnboardingStep.StudyOverview)
+    }
+
+    @Test
+    fun `returns from the unable to load study step to eligibility`() {
+        // when
+        val result = provider.getPrevious(step = OnboardingStep.UnableToLoadStudy)
+
+        // then
+        assertThat(result).isEqualTo(OnboardingStep.Eligibility)
+    }
+
+    @Test
+    fun `stays on the final enrollment step since nothing follows it`() = runTest {
+        // when
+        val result = provider.getNext(step = OnboardingStep.FinalEnrollment, answers = OnboardingAnswers.default)
+
+        // then
+        assertThat(result).isEqualTo(OnboardingStep.FinalEnrollment)
+    }
+
+    @Test
+    fun `stays on the welcome step since nothing precedes it`() {
+        // when
+        val result = provider.getPrevious(step = OnboardingStep.Welcome)
+
+        // then
+        assertThat(result).isEqualTo(OnboardingStep.Welcome)
     }
 
     @Test
@@ -233,7 +269,7 @@ class OnboardingStepProviderTest {
         val result = provider.getNext(step = OnboardingStep.Comprehension, answers = OnboardingAnswers.default)
 
         // then
-        assertThat(result).isEqualTo(OnboardingStepResult.Step(step = OnboardingStep.ParticipantInformation))
+        assertThat(result).isEqualTo(OnboardingStep.ParticipantInformation)
     }
 
     @Test
@@ -242,7 +278,7 @@ class OnboardingStepProviderTest {
         val result = provider.getNext(step = OnboardingStep.ParticipantInformation, answers = OnboardingAnswers.default)
 
         // then
-        assertThat(result).isEqualTo(OnboardingStepResult.Step(step = OnboardingStep.Consent))
+        assertThat(result).isEqualTo(OnboardingStep.Consent)
     }
 
     @Test
@@ -251,7 +287,7 @@ class OnboardingStepProviderTest {
         val result = provider.getPrevious(step = OnboardingStep.Consent)
 
         // then
-        assertThat(result).isEqualTo(OnboardingStepResult.Step(step = OnboardingStep.ParticipantInformation))
+        assertThat(result).isEqualTo(OnboardingStep.ParticipantInformation)
     }
 
     @Test
@@ -260,7 +296,7 @@ class OnboardingStepProviderTest {
         val result = provider.getPrevious(step = OnboardingStep.ParticipantInformation)
 
         // then
-        assertThat(result).isEqualTo(OnboardingStepResult.Step(step = OnboardingStep.Comprehension))
+        assertThat(result).isEqualTo(OnboardingStep.Comprehension)
     }
 
     @Test
@@ -300,7 +336,7 @@ class OnboardingStepProviderTest {
         val result = provider.getNext(step = OnboardingStep.Login, answers = OnboardingAnswers.default)
 
         // then
-        assertThat(result).isEqualTo(OnboardingStepResult.Step(step = OnboardingStep.HealthAccess))
+        assertThat(result).isEqualTo(OnboardingStep.HealthAccess)
     }
 
     @Test
@@ -313,9 +349,9 @@ class OnboardingStepProviderTest {
 
         // when / then
         assertThat(provider.getNext(step = OnboardingStep.HealthAccess, answers = OnboardingAnswers.default))
-            .isEqualTo(OnboardingStepResult.Step(step = OnboardingStep.FinalEnrollment))
+            .isEqualTo(OnboardingStep.FinalEnrollment)
         assertThat(provider.getPrevious(step = OnboardingStep.FinalEnrollment))
-            .isEqualTo(OnboardingStepResult.Step(step = OnboardingStep.HealthAccess))
+            .isEqualTo(OnboardingStep.HealthAccess)
     }
 
     @Test
@@ -324,7 +360,7 @@ class OnboardingStepProviderTest {
         val result = provider.getNext(step = OnboardingStep.Eligibility, answers = eligibleAnswers(countryCode = "GB"))
 
         // then
-        assertThat(result).isEqualTo(OnboardingStepResult.Step(step = OnboardingStep.CountryUnavailable))
+        assertThat(result).isEqualTo(OnboardingStep.CountryUnavailable)
     }
 
     @Test
@@ -339,7 +375,7 @@ class OnboardingStepProviderTest {
         val result = provider.getNext(step = OnboardingStep.Eligibility, answers = eligibleAnswers(countryCode = "GB"))
 
         // then
-        assertThat(result).isEqualTo(OnboardingStepResult.Step(step = OnboardingStep.StudyOverview))
+        assertThat(result).isEqualTo(OnboardingStep.StudyOverview)
     }
 
     @Test
@@ -354,7 +390,7 @@ class OnboardingStepProviderTest {
         val result = provider.getNext(step = OnboardingStep.Eligibility, answers = eligibleAnswers(countryCode = "DE"))
 
         // then
-        assertThat(result).isEqualTo(OnboardingStepResult.Step(step = OnboardingStep.CountryUnavailable))
+        assertThat(result).isEqualTo(OnboardingStep.CountryUnavailable)
     }
 
     @Test
@@ -363,7 +399,7 @@ class OnboardingStepProviderTest {
         val result = provider.getPrevious(step = OnboardingStep.ReactivateAccount)
 
         // then
-        assertThat(result).isEqualTo(OnboardingStepResult.Step(step = OnboardingStep.StudyOverview))
+        assertThat(result).isEqualTo(OnboardingStep.StudyOverview)
     }
 
     private fun eligibleAnswers(countryCode: String) = OnboardingAnswers.default.copy(

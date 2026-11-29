@@ -12,6 +12,8 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.common.truth.Truth.assertThat
 import edu.stanford.myheartcounts.model.StudyVariant
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
@@ -22,6 +24,7 @@ import org.grovealliance.storage.local.KeyValueStorageFactory
 import org.grovealliance.storage.local.KeyValueStorageType
 import org.grovealliance.study.FakeStudyManager
 import org.grovealliance.study.fixtures.StudyEnrollmentFixtures
+import org.grovealliance.studydefinition.StudyBundle
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.util.Locale
@@ -47,11 +50,17 @@ class MHCStudyBundleProviderTest {
         },
     )
     private val provider = MHCStudyBundleProviderImpl(
-        context = context,
         studyManager = studyManager,
         variantProvider = variantProvider,
         scope = scope.backgroundScope,
         ioDispatcher = StandardTestDispatcher(scheduler = scope.testScheduler),
+        remoteSource = object : RemoteStudyBundleSource {
+            override val isAvailable: StateFlow<Boolean> = MutableStateFlow(false)
+
+            override suspend fun load(archiveName: String): Result<StudyBundle> =
+                Result.failure(StudyBundleLoadException.NoBackend())
+        },
+        packagedSource = PackagedStudyBundleSourceImpl(context = context),
     )
 
     @Test

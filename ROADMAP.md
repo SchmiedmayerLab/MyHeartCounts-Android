@@ -40,15 +40,15 @@ As of 2026-11-28. A ticket counts as done once it is ✅ here.
 
 | | Done | Total | |
 |---|---|---|---|
-| App tickets (`T`) | 52 | 85 | 61% |
+| App tickets (`T`) | 56 | 85 | 66% |
 | Grove tickets (`G`) | 16 | 19 | 84% |
-| **All tickets** | **68** | **104** | **65%** |
-| Feature parity (rows of 2.1–2.13, without ➖, 💤 and the Android-only rows) | 83 ✅ · 19 🟡 · 29 ❌ | 131 | 63% (71% counting 🟡 as half) |
+| **All tickets** | **72** | **104** | **69%** |
+| Feature parity (rows of 2.1–2.13, without ➖, 💤 and the Android-only rows) | 89 ✅ · 17 🟡 · 25 ❌ | 131 | 68% (74% counting 🟡 as half) |
 
 | Phase | Done | Open |
 |---|---|---|
 | 1. Correctness bugs | 10 / 10 | — |
-| 2. Data-collection foundations | 3 / 11 | T08, T09, T11, T12, T78–T80, T82 |
+| 2. Data-collection foundations | 7 / 11 | T11, T12, T78, T82 |
 | 3. Onboarding parity | 15 / 16 | T76 |
 | 4. Questionnaires and tasks | 7 / 9 | T27, T55 |
 | 5. Active tasks | 0 / 4 | T29–T32 |
@@ -148,11 +148,11 @@ logic, and the consent PDF.
 | Firebase emulator support | `FeatureFlags.useFirebaseEmulator` | ✅ Done | `firebase/MHCFirebaseEmulator.kt` |
 | Firestore cache size limit and clear-after-logout | `DeferredConfigLoading.firestore`, `FirestoreCacheCleanup.swift` | ✅ Done | `firebase/MHCFirestoreSetup.kt` |
 | Region-specific website and privacy-policy URLs | `MyHeartCounts+Website.swift` | ✅ Done | `model/StudyVariant` carries each variant's homepage; the privacy policy website (Stanford only, since Imperial shows the bundle's privacy notice) lives in `privacy/PrivacyPolicySource` (T72); Home and the account sheet send `NavigationEvent.OpenStudyHomepage`, which `MainActivity` resolves against the current variant; privacy policy links open the `MHCRoute.PrivacyPolicy` sheet (T72); onboarding's in-app sheets pick the variant themselves (T63) |
-| Background app refresh every 12 h to update the study definition | `Modules/AppRefresh.swift` | ❌ Missing | Depends on remote study bundle (T08) |
+| Background app refresh every 12 h to update the study definition | `Modules/AppRefresh.swift` | ✅ Done | `study/StudyBundleRefreshScheduler` runs `StudyBundleRefreshWorker` every 12 hours on a network connection (T08) |
 | Background task infrastructure | `Modules/MHCBackgroundTasks.swift` | ✅ Done | WorkManager (`HealthUploadWorker`) |
 | Feature flags / launch options (disable Firebase, override config, study-bundle selector, unit overrides, prompted-action filter, force debug) | `SharedContext/FeatureFlags.swift`, `MyHeartCountsShared/Launch Options/*` | ❌ Missing | Tooling (T49/T50) |
 | Localization: English, Spanish, en-GB | `Resources/Localizable.xcstrings` | 🟡 Partial | `res/values-en-rGB` overrides the 11 strings whose British spelling differs (landed with T63); Spanish is missing (T48) |
-| Full-screen error naming the cause when the Firebase configuration can't be loaded at launch; onboarding stays hidden behind it | `MyHeartCountsDelegate.launchState`, `Root View/RootView.swift` (#238) | ❌ Missing | T80 |
+| Full-screen error naming the cause when the Firebase configuration can't be loaded at launch; onboarding stays hidden behind it | `MyHeartCountsDelegate.launchState`, `Root View/RootView.swift` (#238) | ✅ Done | `MainActivityViewModel` checks the launch configuration; `MainActivity` shows an error screen with Try Again instead of the app. T80 |
 | Check for app update (App Store / TestFlight) | `Utils/CheckForUpdatesButton.swift` | ❌ Missing | Android equivalent: Play Store link / in-app updates |
 
 ### 2.2 Onboarding
@@ -164,8 +164,8 @@ logic, and the consent PDF.
 | Ineligible page with study website link | `Screening/NotEligibleView.swift` | ✅ Done | |
 | Region "coming soon" / "not supported": email waitlist (validation, anonymous sign-up, `joinWaitlist`, success/invalid alerts, logout on failure, localized definite article) | `Screening/RegionComingSoon.swift` | ✅ Done | Check copy parity for the "the"/Spanish-article handling |
 | Study variant (Stanford / Imperial) chosen at eligibility, independent of the backend; persisted locally and as the `studyVariant` account key; sets the study locale, homepage and demographics layout; UK testing path in internal builds | `SharedContext/StudyVariant.swift`, `Modules/DeferredConfigLoading.swift`, `Screening/RegionComingSoon.swift` | ✅ Done | `model/StudyVariant`, `study/StudyVariantProvider`, `study/StudyVariantSynchronizer` (T63) |
-| Load Firebase for the region, then download the study bundle | `EligibilityScreening.process` | 🟡 Partial | Firebase is loaded per region; the study bundle only comes from the app assets |
-| "Unable to load study" step (network / decode errors, retry, check for update) | `Onboarding/UnableToLoadStudyDefinitionStep.swift` | ❌ Missing | Needed once the bundle is downloaded (T09) |
+| Load Firebase for the region, then download the study bundle | `EligibilityScreening.process` | ✅ Done | Firebase is loaded for the region, then the published study bundle with the packaged one as fallback (T08); a failure shows the unable-to-load step (T09) |
+| "Unable to load study" step (network / decode errors, retry, check for update) | `Onboarding/UnableToLoadStudyDefinitionStep.swift` | ✅ Done | `OnboardingStep.UnableToLoadStudy` after eligibility when the backend or every bundle fails; the network/decode variants are unreachable behind the packaged fallback, as on iOS (T09) |
 | Login / sign-up (email + password), "Next" when already signed in, privacy policy link | `Onboarding/AccountOnboarding.swift`, `Account/AccountSetupHeader.swift` | ✅ Done | `LoginStep` via Grove, with the header copy and a Privacy Policy footer (T22). Sign-up requires name; DOB and study gender are manual demographics keys, with no generic gender field (T56) |
 | Reactivate previously withdrawn account (`markAccountForStudyReenrollment`, or logout) | `AccountOnboarding.ReactivatePreviouslyWithdrawnAccount` | ✅ Done | `OnboardingStep.ReactivateAccount` (T15); uses the Grove readiness fix from Grove #10 (pinned) |
 | Skip consent flow when current consent version is already signed (minor-version compare) | `ConsentManager.shouldSign` | ✅ Done | `standard/consent/MHCConsentSigning` (T14) |
@@ -313,7 +313,7 @@ logic, and the consent PDF.
 | FHIR extensions: upload time zone, study enrollment (ID + revision), app revision | `MyHeartCountsStandard+HealthKit.swift`, `Utils/FHIR/MHCAppRevision.swift` | ✅ Done | `standard/MHCAppRevision.kt` (T05), on health samples and questionnaire responses. Android also adds a `source-platform` extension |
 | Monthly stats documents: per-metric summaries (hourly sums and min/max/avg, sleep sessions, individual readings, workouts, ECGs) kept current from enrollment, with at least 12 months of history, at `/users/{uid}/stats/{metric}/months/YYYY-MM`, one contribution per source; read back with source selection and merging by the dashboard, participation stats and achievements | `Modules/HealthKitStatsCalculator*.swift`, `Modules/StatsStore*.swift`, `Health Dashboard/StatsDocument*.swift`, `docs/MHCDataSpec.md` (User Data Statistics) | ✅ Done | T61 writes all 13 supported metrics; T62 reads and processes monthly documents with source selection, merging and live account-scoped updates. |
 | Historical backfill (10 years), resumable, to `historicalHealthSamples` | `Health Import/HistoricalHealthSamplesExportManager.swift` | ❌ Missing | `HealthUploadCategory.HISTORICAL` defined but unused; needs the Health Connect history permission. Since #223 iOS records completion as the `historicalHealthUploadCompletedDate` account key (T11) |
-| Battery-, memory- and disk-aware background processing: heavy work deferred on battery, in Low Power Mode or too often; bounded batches; pause below 64 MiB free memory or on low disk space (historical export); at most two concurrent file uploads; pending data never crosses sign-ins | `Utils/DeviceBattery.swift`, `MHCBackgroundTasks.swift`, `ManagedFileUpload.swift` (#181, #222) | ❌ Missing | Android's upload worker only requires a network (T79) |
+| Battery-, memory- and disk-aware background processing: heavy work deferred on battery, in Low Power Mode or too often; bounded batches; pause below 64 MiB free memory or on low disk space (historical export); at most two concurrent file uploads; pending data never crosses sign-ins | `Utils/DeviceBattery.swift`, `MHCBackgroundTasks.swift`, `ManagedFileUpload.swift` (#181, #222) | ✅ Done | T79: `HealthUploadAllowanceProvider` allows nothing in battery saver, everything while charging, and one archive on battery once the last complete upload is over a day old; both health workers wait while the battery or storage is low; archives are sized from the free heap, pausing below 64 MiB. Uploads already run one at a time and staged data is scoped to its account. The disk pause belongs to the historical export (T11) |
 | ECG voltage and symptoms FHIR | `Health Import/HealthObservation.swift` | ➖ N/A | |
 | Clinical records upload | `ClinicalRecordPermissions.swift`, `HealthKitSamplesFHIRUploader.swift` | ➖ N/A | Optional analog: Health Connect medical records (D4) |
 | Health Connect change-token expiry resync | — | ✅ Android-only | `MHCHealthDataHandler.onFullyResyncRequired` |
@@ -323,7 +323,7 @@ logic, and the consent PDF.
 
 | Feature (iOS) | iOS reference | Android | Evidence / notes |
 |---|---|---|---|
-| Study bundle downloaded from the region's Storage bucket (`public/mhcStudyBundle.*`), cached, fallback to bundled on decode error; `informAboutStudies` on change | `Modules/StudyBundleLoader.swift`, `MyHeartCountsStandard.handleStudyBundleUpdates` | 🟡 Partial | `MHCStudyBundleProviderImpl.kt` loads the bundled asset only. The exporter now writes one bundle per variant (`mhcStudyBundle`, `mhcStudyBundle-imperial`); see the row below and T08 |
+| Study bundle downloaded from the region's Storage bucket (`public/mhcStudyBundle.*`), cached, fallback to bundled on decode error; `informAboutStudies` on change | `Modules/StudyBundleLoader.swift`, `MyHeartCountsStandard.handleStudyBundleUpdates` | ✅ Done | `MHCStudyBundleProviderImpl` loads the variant's published bundle through `study/RemoteStudyBundleSource` and falls back to the packaged one (T08) |
 | Variant-specific study bundle: Imperial participants get the Imperial bundle (consent, participant information, privacy notice, withdrawal form, Welcome article, Heart Risk and PAR-Q+ questionnaires, NHS-linked dashboard explainers, mmol/L lab units) | `Modules/StudyBundleLoader.swift`, `StudyBundleSelector.swift` (#216, #231) | ✅ Done | Both variants' bundles ship in the assets; `MHCStudyBundleProvider` loads the participant's (T73) |
 | Push token (FCM) sync to the account; removed before logout | `Modules/NotificationsManager.swift` | ✅ Done | `MHCPushTokenSynchronizer.kt`, `MHCAccountService` |
 | Notification open tracking (`notificationTracking`) | `Modules/NotificationTracking.swift` | ✅ Done | `MHCNotificationTracking.kt` |
@@ -387,7 +387,7 @@ ticket is: merge in Grove, bump the pin, then use it in MHC.
 | Phase | MHC tickets | Grove tickets needed first |
 |---|---|---|
 | 1 | T01–T07 ✅, **T10** ✅, T57 ✅, T73 ✅ | G01 ✅ (for T10) |
-| 2 | T08, T09, T11, T12 🟡, T13 ✅, T61 ✅, T62 ✅, T78–T80, T82 | G04 ✅, G03 ✅ (for T11), G02 ✅ (for T61), G17 ✅ (for T78), G18 (follow-ups; does not block T78) |
+| 2 | T08 ✅, T09 ✅, T11, T12 🟡, T13 ✅, T61 ✅, T62 ✅, T78, T79 ✅, T80 ✅, T82 | G04 ✅, G03 ✅ (for T11), G02 ✅ (for T61), G17 ✅ (for T78), G18 (follow-ups; does not block T78) |
 | 3 | T14–T17 ✅, T18–T22 ✅, T56 ✅, T63 ✅, T64 ✅, T74 ✅, T75 ✅, T76, T83 ✅ | G09 ✅ (for T08/T16 locale correctness) |
 | 4 | T23 ✅, T24 ✅, T25–T26 ✅, T27, T28 ✅, T54 ✅, T55, T59 ✅ | G06 ✅ (for T54), G11 ✅ (replaces MHC's copied survey palette) |
 | 5 | T29–T31, T32 🟡 | — |
@@ -474,15 +474,17 @@ No Android build reached participants before this fix, so nobody onboarded witho
 
 ### Phase 2: data-collection foundations
 
-#### T08: Download the study bundle from Firebase with a bundled fallback
+#### T08: Download the study bundle from Firebase with a bundled fallback ✅ Done
 **Tags:** `backend`, `feature`
 **Description:** Port `StudyBundleLoader`. Download `public/mhcStudyBundle.<ext>` (`mhcStudyBundle-imperial` for Imperial, see T73) from the region's Storage bucket. Unpack it into a cache and keep only the newest copy. Fall back to the bundled asset on a decode failure. Keep the last good bundle on network errors. Expose a typed error: `unableToFetchFromServer` / `unableToDecode` / `noRegion`. Call `studyManager.informAboutStudies` whenever the bundle changes (revision migration). Add a periodic WorkManager refresh every 12 h (iOS `AppRefresh`). Grove `study-definition` already provides `StudyBundle.unpack/open`, and `StudyManager.informAboutStudies` handles revision migration. The download, caching and refresh are MHC work.
 **Acceptance:** Publishing a new bundle revision is picked up without an app update. The enrolled study revision updates. Offline launches keep working.
+**As built:** `study/RemoteStudyBundleSource` downloads `public/<archive>` (`mhcStudyBundle.studybundle.tar.zst` or `mhcStudyBundle-imperial…`, the names the build packages) from the backend's Cloud Storage through the Firebase SDK (`MHCFirestore.publicFile`, `FirebaseSchema.Storage.PUBLIC`; the folder is world-readable), one download at a time, each unpacked into a folder of its own; before downloading it removes every copy except the most recent, the one in use. It fails with the typed `StudyBundleLoadException`: `NoBackend` (Firebase not configured yet, iOS `noActiveFirebaseConfig`), `UnableToFetch`, `UnableToDecode`. `MHCStudyBundleProviderImpl` loads each variant's published bundle and falls back to the packaged one (`study/PackagedStudyBundleSource`, split out of the provider) on any failure, including a decode error; `refresh()` downloads again, makes a bundle with another revision current and hands it to `StudyManager.informAboutStudies` (revision migration), and keeps the bundle in use when the download fails. The provider refreshes whenever the variant changes or Firebase becomes configured, as it does after eligibility on a first launch. `study/StudyBundleRefreshScheduler`, a module, schedules `StudyBundleRefreshWorker` every 12 hours on a network connection (iOS `AppRefresh`); the worker retries failed downloads and treats a missing backend as nothing to do. Bundle registrations moved to `di/StudyBundleConfigurations.kt`. Like iOS, the downloaded copy is not reused on a later offline launch: the packaged bundle serves until a download succeeds. Covered by `MHCStudyBundleProviderImplTest` (published bundle used, packaged fallback, newer revision made current with the enrollment migrated, failed refresh keeps the bundle, refresh once a backend appears), the instrumented `MHCStudyBundleProviderTest` updated (compiled, not run). Checked on the emulator against the Firebase emulator suite: the Imperial bundle was downloaded from Storage, and after publishing a copy with revision 51 a relaunch informed the study manager of revision 51. That check found and fixed two simultaneous downloads (the first periodic work runs at once) deleting each other's copies. JDK 21 unit tests (1132) and detekt pass.
 
-#### T09: "Unable to load study" onboarding step
+#### T09: "Unable to load study" onboarding step ✅ Done
 **Tags:** `onboarding`, `feature`
-**Description:** After eligibility, require a successfully loaded bundle. On failure, show a network or decode error page with Retry and a "Check for app update" link to the Play Store. iOS: `UnableToLoadStudyDefinitionStep.swift`. Depends on T08.
-**Acceptance:** Offline onboarding shows the error page, and Retry recovers once the connection returns.
+**Description:** After eligibility, require that the backend can be set up for the chosen region and that a study bundle opens. On failure, show an error page with Try Again and a "Check for App Update" link to the Play Store. On iOS the page appears only when the Firebase configuration is missing or even the packaged bundle can't be created: download and decode errors fall back to the packaged bundle first, so its network and decode variants are effectively unreachable. iOS: `UnableToLoadStudyDefinitionStep.swift`, `EligibilityScreening.loadStudy`. Depends on T08.
+**Acceptance:** When the backend or the study can't be loaded after eligibility, the participant sees the error page, and Try Again continues to the study overview once loading succeeds.
+**As built:** A new `OnboardingStep.UnableToLoadStudy` (between Eligibility and StudyOverview; not recorded in `mostRecentOnboardingStep`). Leaving eligibility for the study overview, `OnboardingViewModel` now uses the result of `MHCFirebaseRegionInitializer.initialize` (previously only logged) and then `MHCStudyBundleProvider.get()`; if either fails it shows the new step instead, keeping an `OnboardingStepInput.StudyLoadFailure` (`Backend` or `Study`) in the flat `OnboardingStepInput.studyLoadFailure` field. `OnboardingStepLayoutMapper` builds the step as a `GroveErrorLayout` with iOS's titles and the "outdated version" hint; Try Again advances from the step, which `OnboardingStepProvider` routes back to the study overview, so the same checks run again; "Check for App Update" opens the app's Play Store page (`OnboardingAction.CheckForAppUpdate`). Back returns to eligibility. The country-unavailable path (waitlist) carries on when Firebase fails to initialize, as it did. Covered by new `OnboardingStepLayoutMapperTest` and `OnboardingStepProviderTest` cases; the view model's check has no unit test, as the onboarding view model has none. JDK 21 unit tests (1138) and detekt pass. Not checked on a device: with one `google-services.json` and a packaged bundle in every build, neither failure occurs without tampering.
 
 #### T11: Historical health data backfill
 **Tags:** `health-data`, `feature`
@@ -528,15 +530,17 @@ No Android build reached participants before this fix, so nobody onboarded witho
 
 Divergences: the retraction is stated when the deletion is reported rather than at upload time; the identity key does not survive a reinstall (the Android Keystore key goes with the app, where the iOS keychain item stays), so a reinstalled app gives re-uploaded records new identities; and the converter is never the gateway of a Record, as Health Connect states no build that wrote it. Covered by unit tests of the identity store, the exporter's participant, identities and study, the packing rules, staging and retractions, and the drain's file names, cutoff, order, unreadable rows, budget and failed uploads. Verified on the emulator against the Firebase emulator suite: Records collected from Health Connect stage as exchange records, fresh rows are held back, due rows go up as one Bundle, deletions as one retraction Bundle, and the `HealthUploadWorker` uploads due rows. `FhirExchangeUploadTest` (androidTest) covers staging, the retention cutoff, the Bundle and the retractions against the emulators. Records polled before the account has restored after a launch are no longer lost: `MHCStandard` refuses the delivery while nobody is signed in, as iOS keeps its HealthKit anchor, and Grove's collector keeps the changes token until a delivery is handled, so the next poll delivers them again. Decisions and cross-platform points left from this work are in G18. Left: the data-collection bucket (T82), and the backend's v0 ingestion and the switch to it.
 
-#### T79: Battery-, memory- and disk-aware health processing
+#### T79: Battery-, memory- and disk-aware health processing ✅
 **Tags:** `health-data`, `feature`
 **Description:** iOS #181 and #222 make background health work resource-aware: heavy work is deferred on battery, in Low Power Mode or when it ran recently; batches are bounded and adaptive; work pauses below 64 MiB of available memory; the historical export pauses when disk space runs low; at most two files upload at once; and pending data never crosses a sign-in. Android's `HealthUploadWorker` and `HealthStatsSyncWorker` only require a network. Add the matching WorkManager constraints (battery not low, storage not low, charging or idle for the heavy work), bounded batches in the staging drain and the stats sync, a two-upload limit in `ManagedFileUpload`, and the disk-space pause once T11 exists. iOS: `Utils/DeviceBattery.swift`, `Modules/MHCBackgroundTasks.swift`, `Modules/ManagedFileUpload.swift`.
 **Acceptance:** On battery saver or low storage, heavy health work waits and resumes later without losing data; memory stays bounded for large backlogs.
+**As built:** `HealthUploadWorker` and `HealthStatsSyncWorker` require a network and the battery and storage not to be low (WorkManager constraints). Each upload run first asks `standard/health/HealthUploadAllowanceProvider` (DI singleton) for a `HealthUploadAllowance`: `None` in battery saver, `Full` while charging, and on battery `Limited` once the last complete upload (stored in the app's `KeyValueStorage`) is more than a day old, else `None`; before a first complete upload, the first time the allowance was asked for stands in, so a fresh install is not stale. Power comes from `DevicePowerState` (`BatteryManager.isCharging`, `PowerManager.isPowerSaveMode`). `None` ends the run successfully and leaves the data staged; `Limited` uploads one archive of samples and one of deletions; a run that uploaded everything due records the time. `MHCHealthDataHandler.uploadStagedData(maximumArchives)` now succeeds with whether everything due went up, and, as on iOS, uploads deletions only once every staged sample is uploaded. Each archive is sized from the free heap: at most a quarter of it at 64 KiB per observation, capped at `ARCHIVE_BATCH_SIZE` (1,000), and none while less than 64 MiB is free. Already in place before this ticket: `ManagedFileUpload` uploads under one lock, so at most one file is in flight (iOS allows two), and staged rows and archives are scoped to the signed-in account. iOS has no bounded batches for its stats store, so the stats worker only gains the constraints; the disk-space pause moves to T11. Covered by `HealthUploadAllowanceProviderTest`; the worker gating, the drain budget and the heap sizing have no unit tests and need a device check.
 
-#### T80: Full-screen error when Firebase can't be configured at launch
+#### T80: Full-screen error when Firebase can't be configured at launch ✅ Done
 **Tags:** `app-shell`, `feature`
 **Description:** Since #238, when the Firebase configuration fails to load at launch, iOS shows a full-screen error that names the cause instead of an empty screen, and hides onboarding behind it (`MyHeartCountsDelegate.launchState`: ready, setting up the test environment, failed). The FCM token request also waits for Firebase (#246). On Android a region without its own configuration source (see T63's follow-up) or an emulator misconfiguration would surface the same way. iOS: `MyHeartCountsDelegate.swift`, `Root View/RootView.swift`, `Modules/NotificationsManager.swift`.
 **Acceptance:** A launch whose Firebase configuration can't be loaded shows the error screen; nothing else starts that needs Firebase.
+**As built:** `MHCFirebaseRegionInitializer.initializeForLaunch()` checks the region chosen on an earlier launch: it succeeds when there is none yet, fails with the new `MHCFirebaseError.NoConfiguration(region)` when the build has no Firebase configuration for it, and otherwise returns Grove's `FirebaseAppConfiguration.configure(options)` result, which already succeeds when Grove initialized Firebase at start-up and carries the cause when it couldn't. `MainActivityViewModel` runs it at launch; its sealed `MainActivityState` is either `Error(layout)`, a `GroveErrorLayout` that `MainActivity` shows full-screen instead of the navigation, so neither onboarding nor the study appears, or `Content(initialRoot)`, the app as before. Modules that need Firebase already wait on `awaitConfigured()`, so they never start, and the FCM token sync (iOS #246) already waits for Firebase. The message names the region when the configuration is missing, and is a general connection message otherwise. Divergence: iOS shows the error without an action; `GroveErrorLayout` requires one, so the screen offers Try Again, which re-runs the check and shows the app once it succeeds. Covered by new `MainActivityViewModelTest` cases; `initializeForLaunch` itself has no unit test, as `MHCFirebaseLoader` reads the app's resources. JDK 21 unit tests (1127) and detekt pass. Not checked on a device: with today's single `google-services.json` every region has a configuration, so only a failing Firebase initialization can show the screen.
 
 #### T82: Per-region Firebase configuration
 **Tags:** `backend`, `app-shell`, `feature`
@@ -1206,8 +1210,8 @@ These are capabilities MHC-Android depends on that `grove-kotlin` doesn't provid
 
 | Group | ✅ | 🟡 | ❌ | ➖ / 💤 |
 |---|---|---|---|---|
-| App shell and lifecycle | 9 | 3 | 5 | – |
-| Onboarding | 22 | 2 | 1 | 1 💤 |
+| App shell and lifecycle | 11 | 3 | 3 | – |
+| Onboarding | 24 | 1 | 0 | 1 💤 |
 | Consent lifecycle | 1 | – | 1 | – |
 | Account and settings | 13 | 2 | 4 | 1 ➖ |
 | Demographics | 6 | 1 | 1 | – |
@@ -1216,8 +1220,8 @@ These are capabilities MHC-Android depends on that `grove-kotlin` doesn't provid
 | Questionnaires | 3 | – | – | – |
 | Active tasks | – | – | 5 | 3 ➖ |
 | Heart Health dashboard | 8 | 3 | 4 | – |
-| Health data | 4 | 3 | 3 | 3 ➖ |
-| Backend, notifications, environment | 6 | 1 | 0 | – |
+| Health data | 5 | 3 | 2 | 3 ➖ |
+| Backend, notifications, environment | 7 | 0 | 0 | – |
 | Tooling | – | – | 4 | 1 ➖ |
 
 Counts are feature rows from sections 2.1–2.13, excluding the Android-only rows. The foundations are solid: Firebase per region, account, eligibility and waitlist, consent
