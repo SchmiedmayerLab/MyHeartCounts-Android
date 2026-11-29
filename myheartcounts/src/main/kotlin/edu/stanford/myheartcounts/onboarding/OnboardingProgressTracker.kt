@@ -72,7 +72,11 @@ class OnboardingProgressTrackerImpl(
     private fun OnboardingStep.recordedStep(): RecordedOnboardingStep? = when (this) {
         OnboardingStep.Welcome -> RecordedOnboardingStep.WELCOME
         OnboardingStep.Eligibility -> RecordedOnboardingStep.ELIGIBILITY
-        OnboardingStep.Ineligible, OnboardingStep.CountryUnavailable, OnboardingStep.ReactivateAccount -> null
+        OnboardingStep.Ineligible,
+        OnboardingStep.CountryUnavailable,
+        OnboardingStep.UnableToLoadStudy,
+        OnboardingStep.ReactivateAccount,
+        -> null
         OnboardingStep.StudyOverview -> RecordedOnboardingStep.DISCLAIMER_1
         OnboardingStep.Login -> RecordedOnboardingStep.LOGIN
         OnboardingStep.TrialComponent -> RecordedOnboardingStep.DISCLAIMER_2

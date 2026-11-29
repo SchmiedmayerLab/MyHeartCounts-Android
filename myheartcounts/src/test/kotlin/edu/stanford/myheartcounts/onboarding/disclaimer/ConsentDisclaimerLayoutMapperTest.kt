@@ -85,6 +85,7 @@ class ConsentDisclaimerLayoutMapperTest {
         healthConnectAvailability = HealthConnectAvailability.Available,
         isDemographicsComplete = MutableStateFlow(false),
         participantInformation = MutableStateFlow(null),
+        studyLoadFailure = null,
         actionSink = ActionSource<OnboardingAction> { pushedActions.add(it) }.sink<OnboardingAction>(),
     )
 }

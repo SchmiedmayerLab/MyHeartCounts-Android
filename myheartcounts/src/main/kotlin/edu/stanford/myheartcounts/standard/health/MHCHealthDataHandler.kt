@@ -145,32 +145,50 @@ class MHCHealthDataHandler(
     }
 
     /**
-     * Uploads everything staged that has cleared the retention window, plus any deletions.
+     * Uploads everything staged that has cleared the retention window, then the deletions once every
+     * staged sample has been uploaded. Samples and deletions each take at most [maximumArchives]
+     * archives when it is set.
      *
      * Called from [HealthUploadWorker]; safe to call at any time and a no-op when nothing is due.
+     * Succeeds with whether everything due was uploaded.
      */
-    suspend fun uploadStagedData(): Result<Unit> = uploadLock.withLock { uploadStagedDataLocked() }
+    suspend fun uploadStagedData(maximumArchives: Int? = null): Result<Boolean> =
+        uploadLock.withLock { uploadStagedDataLocked(maximumArchives = maximumArchives) }
 
-    private suspend fun uploadStagedDataLocked(): Result<Unit> = runCatchingAsync {
+    private suspend fun uploadStagedDataLocked(maximumArchives: Int?): Result<Boolean> = runCatchingAsync {
         // Read once, so a participant signing in while this runs cannot have anyone else's rows
         // uploaded as theirs.
         val accountId = firestore.accountId()
         val now = timeProvider.currentTimeMillis()
         val cutoff = now - HealthUploadSchedule.RETENTION_OFFSET_DAYS * MILLIS_PER_DAY
 
-        staging.observations().sampleTypesReadyForUpload(accountId = accountId, cutoffMillis = cutoff)
-            .forEach { identifier ->
-                uploadStagedType(accountId = accountId, sampleTypeIdentifier = identifier, cutoffMillis = cutoff)
+        var archivesLeft = maximumArchives
+        val areSamplesUploaded = staging.observations()
+            .sampleTypesReadyForUpload(accountId = accountId, cutoffMillis = cutoff)
+            .all { identifier ->
+                val archived = uploadStagedType(
+                    accountId = accountId,
+                    sampleTypeIdentifier = identifier,
+                    cutoffMillis = cutoff,
+                    maximumArchives = archivesLeft,
+                )
+                archivesLeft = archived?.let { archivesLeft?.minus(it) }
+                archived != null
             }
-        uploadStagedDeletions(accountId = accountId)
-        exchange?.drain?.drain(
+        val isComplete = areSamplesUploaded && uploadStagedDeletions(
             accountId = accountId,
-            cutoffMillis = cutoff,
-            maximumArchives = null,
-        )?.getOrThrow()
+            maximumArchives = maximumArchives,
+        ) && (
+            exchange?.drain?.drain(
+                accountId = accountId,
+                cutoffMillis = cutoff,
+                maximumArchives = maximumArchives,
+            )?.getOrThrow() ?: true
+            )
         staging.seriesReadings().removeOlderThan(
             cutoffMillis = now - HealthUploadSchedule.SERIES_READINGS_RETENTION_DAYS * MILLIS_PER_DAY,
         )
+        isComplete
     }
 
     /**
@@ -263,26 +281,54 @@ class MHCHealthDataHandler(
         )
     }
 
-    private suspend fun uploadStagedType(accountId: String, sampleTypeIdentifier: String, cutoffMillis: Long) {
+    /**
+     * Uploads the observations of one sample type that cleared the retention window, taking at most
+     * [maximumArchives] archives when set. Returns how many archives it uploaded once none is left,
+     * or null when it stopped early.
+     */
+    private suspend fun uploadStagedType(
+        accountId: String,
+        sampleTypeIdentifier: String,
+        cutoffMillis: Long,
+        maximumArchives: Int?,
+    ): Int? {
+        var archives = 0
         while (true) {
+            // An archive takes at most a quarter of the free heap, and none is built while too
+            // little is free, so a large backlog never pushes the app towards running out of memory.
+            val runtime = Runtime.getRuntime()
+            val freeHeapBytes = runtime.maxMemory() - (runtime.totalMemory() - runtime.freeMemory())
+            if (freeHeapBytes < HealthUploadSchedule.MINIMUM_FREE_HEAP_BYTES) {
+                logger.i { "Too little memory is free to upload staged health data; trying again on the next run." }
+                return null
+            }
+            val batchSize = (freeHeapBytes / HEAP_SHARE_DIVISOR / HealthUploadSchedule.BYTES_PER_OBSERVATION)
+                .coerceAtMost(HealthUploadSchedule.ARCHIVE_BATCH_SIZE.toLong())
+                .toInt()
             val batch = staging.observations().observationsReadyForUpload(
                 accountId = accountId,
                 sampleTypeIdentifier = sampleTypeIdentifier,
                 cutoffMillis = cutoffMillis,
-                limit = HealthUploadSchedule.ARCHIVE_BATCH_SIZE,
+                limit = batchSize,
             )
-            if (batch.isEmpty()) return
+            if (batch.isEmpty()) return archives
 
-            val archived = uploadArchiveJson(
-                accountId = accountId,
-                sampleTypeIdentifier = sampleTypeIdentifier,
-                json = batch.joinToString(separator = ",", prefix = "[", postfix = "]") { it.json },
-                category = HealthUploadCategory.LIVE,
-            )
+            val isWithinBudget = maximumArchives == null || archives < maximumArchives
+            val archived = if (isWithinBudget) {
+                uploadArchiveJson(
+                    accountId = accountId,
+                    sampleTypeIdentifier = sampleTypeIdentifier,
+                    json = batch.joinToString(separator = ",", prefix = "[", postfix = "]") { it.json },
+                    category = HealthUploadCategory.LIVE,
+                )
+            } else {
+                null
+            }
             // Leaving the rows staged on failure is what makes an upload retryable; dropping them
             // here would lose the samples for good.
-            if (archived.isFailure) return
+            if (archived == null || archived.isFailure) return null
             staging.observations().removeObservations(ids = batch.map { it.id })
+            archives++
         }
     }
 
@@ -290,9 +336,12 @@ class MHCHealthDataHandler(
      * Uploads the staged deletions as one archive per sample type, which is the shape the backend
      * ingests.
      */
-    private suspend fun uploadStagedDeletions(accountId: String) {
-        staging.deletions().allDeletions(accountId = accountId)
+    private suspend fun uploadStagedDeletions(accountId: String, maximumArchives: Int?): Boolean {
+        val deletionsByType = staging.deletions().allDeletions(accountId = accountId)
             .groupBy { it.sampleTypeIdentifier }
+        var isComplete = maximumArchives == null || deletionsByType.size <= maximumArchives
+        deletionsByType.entries
+            .take(maximumArchives ?: Int.MAX_VALUE)
             .forEach { (sampleTypeIdentifier, deletions) ->
                 val csv = buildString {
                     appendLine(DELETIONS_CSV_HEADER)
@@ -309,8 +358,11 @@ class MHCHealthDataHandler(
                 // Left staged on failure, so the next run reports them again.
                 if (uploaded.isSuccess) {
                     staging.deletions().removeDeletions(sampleIds = deletions.map { it.sampleId })
+                } else {
+                    isComplete = false
                 }
             }
+        return isComplete
     }
 
     private suspend fun uploadArchiveJson(
@@ -347,6 +399,11 @@ class MHCHealthDataHandler(
 
     private companion object {
         const val MILLIS_PER_DAY = 24L * 60 * 60 * 1000
+
+        /**
+         * The share of the free heap one archive may take, as its divisor.
+         */
+        const val HEAP_SHARE_DIVISOR = 4
 
         /**
          * The columns the backend's deletion ingestion expects.
@@ -388,9 +445,20 @@ object HealthUploadSchedule {
     const val UPLOAD_INTERVAL_HOURS = 6L
 
     /**
-     * How many staged observations go into one archive.
+     * How many staged observations go into one archive at most; less heap makes it smaller.
      */
     const val ARCHIVE_BATCH_SIZE = 1_000
+
+    /**
+     * The free heap below which no archive is built, so uploading never pushes the app towards
+     * running out of memory.
+     */
+    const val MINIMUM_FREE_HEAP_BYTES = 64L * 1_024 * 1_024
+
+    /**
+     * The heap one staged observation is budgeted while its archive is built.
+     */
+    const val BYTES_PER_OBSERVATION = 64L * 1_024
 
     /**
      * How many observations are written to Firestore at a time.

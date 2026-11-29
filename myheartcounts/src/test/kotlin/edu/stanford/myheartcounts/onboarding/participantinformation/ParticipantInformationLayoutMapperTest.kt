@@ -68,6 +68,7 @@ class ParticipantInformationLayoutMapperTest {
         healthConnectAvailability = HealthConnectAvailability.Available,
         isDemographicsComplete = MutableStateFlow(false),
         participantInformation = participantInformation,
+        studyLoadFailure = null,
         actionSink = ActionSource<OnboardingAction> {}.sink<OnboardingAction>(),
     )
 }

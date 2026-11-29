@@ -26,6 +26,7 @@ import org.grovealliance.health.HealthConnectAvailability
 import org.grovealliance.onboarding.OnboardingInformation
 import org.grovealliance.onboarding.OnboardingLayout
 import org.grovealliance.ui.ActionSource
+import org.grovealliance.ui.GroveErrorLayout
 import org.grovealliance.ui.StringResource
 import org.junit.Test
 
@@ -281,6 +282,58 @@ class OnboardingStepLayoutMapperTest {
         )
     }
 
+    @Test
+    fun `it should explain that the study information could not be downloaded when the backend failed`() {
+        // when
+        val layout = unableToLoadStudyLayout(failure = OnboardingStepInput.StudyLoadFailure.Backend)
+
+        // then
+        assertThat(layout.title).isEqualTo(StringResource(MHCStrings.onboarding_study_load_backend_title))
+        assertThat(layout.message).isEqualTo(StringResource(MHCStrings.onboarding_study_load_backend_message))
+    }
+
+    @Test
+    fun `it should explain that the study could not be opened when no bundle could be loaded`() {
+        // when
+        val layout = unableToLoadStudyLayout(failure = OnboardingStepInput.StudyLoadFailure.Study)
+
+        // then
+        assertThat(layout.title).isEqualTo(StringResource(MHCStrings.onboarding_study_load_study_title))
+        assertThat(layout.message).isEqualTo(StringResource(MHCStrings.onboarding_study_load_study_message))
+    }
+
+    @Test
+    fun `it should try again by moving on from the unable to load study step`() = runTest {
+        // given
+        val layout = unableToLoadStudyLayout(failure = OnboardingStepInput.StudyLoadFailure.Backend)
+
+        // when
+        layout.primaryButton.action()
+
+        // then
+        assertThat(advancedSteps).containsExactly(OnboardingStep.UnableToLoadStudy)
+    }
+
+    @Test
+    fun `it should offer to check for an app update when the study could not be loaded`() = runTest {
+        // given
+        val layout = unableToLoadStudyLayout(failure = OnboardingStepInput.StudyLoadFailure.Study)
+
+        // when
+        layout.secondaryButton?.action?.invoke()
+
+        // then
+        assertThat(pushedActions).containsExactly(OnboardingAction.CheckForAppUpdate)
+    }
+
+    private fun unableToLoadStudyLayout(failure: OnboardingStepInput.StudyLoadFailure): GroveErrorLayout =
+        mapper.map(
+            input = input(
+                step = OnboardingStep.UnableToLoadStudy,
+                studyLoadFailure = failure,
+            ),
+        ) as GroveErrorLayout
+
     private fun OnboardingLayout.areaDescriptions() =
         (content as OnboardingInformation).areas.map { it.description }
 
@@ -297,6 +350,7 @@ class OnboardingStepLayoutMapperTest {
         step: OnboardingStep = OnboardingStep.HealthAccess,
         answers: OnboardingAnswers = OnboardingAnswers.default,
         isDemographicsComplete: Boolean = false,
+        studyLoadFailure: OnboardingStepInput.StudyLoadFailure? = null,
     ) = OnboardingStepInput(
         step = step,
         scope = TestScope(),
@@ -307,6 +361,7 @@ class OnboardingStepLayoutMapperTest {
         healthConnectAvailability = availability,
         isDemographicsComplete = MutableStateFlow(isDemographicsComplete),
         participantInformation = MutableStateFlow(null),
+        studyLoadFailure = studyLoadFailure,
         actionSink = actionSink,
     )
 }

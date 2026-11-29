@@ -66,6 +66,11 @@ interface MHCFirestore {
     suspend fun userStorageFolder(accountId: String): StorageReference
 
     /**
+     * The file [name] in the public folder of the backend's Cloud Storage, readable by anyone.
+     */
+    suspend fun publicFile(name: String): StorageReference
+
+    /**
      * The Cloud Storage folder holding the signed-in participant's signed consent forms.
      */
     suspend fun consentForms(): StorageReference
@@ -128,6 +133,13 @@ class MHCFirestoreImpl(
         return FirebaseStorage.getInstance().reference
             .child(FirebaseSchema.Storage.USERS)
             .child(accountId)
+    }
+
+    override suspend fun publicFile(name: String): StorageReference {
+        firebaseAppConfiguration.awaitConfigured()
+        return FirebaseStorage.getInstance().reference
+            .child(FirebaseSchema.Storage.PUBLIC)
+            .child(name)
     }
 
     override suspend fun consentForms(): StorageReference =

@@ -22,6 +22,8 @@ class FakeMHCStudyBundleProvider : MHCStudyBundleProvider {
 
     override suspend fun get(): Result<StudyBundle> = bundle
 
+    override suspend fun refresh(): Result<StudyBundle> = bundle
+
     override suspend fun resolve(fileRef: FileReference): Result<String?> = bundle.mapCatching {
         it.resolve(fileRef = fileRef, locale = contentLocale)?.takeIf(File::exists)?.readText()
     }

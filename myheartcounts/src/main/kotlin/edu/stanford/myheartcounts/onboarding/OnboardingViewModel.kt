@@ -25,6 +25,7 @@ import androidx.compose.ui.Modifier
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
+import edu.stanford.myheartcounts.BuildConfig
 import edu.stanford.myheartcounts.MHCStrings
 import edu.stanford.myheartcounts.demographics.DemographicsEditor
 import edu.stanford.myheartcounts.demographics.ui.DemographicsScreen
@@ -43,6 +44,7 @@ import edu.stanford.myheartcounts.onboarding.participantinformation.ParticipantI
 import edu.stanford.myheartcounts.onboarding.participantinformation.ParticipantInformationSource
 import edu.stanford.myheartcounts.standard.consent.MHCConsentHandler
 import edu.stanford.myheartcounts.standard.health.HealthAccess
+import edu.stanford.myheartcounts.study.MHCStudyBundleProvider
 import edu.stanford.myheartcounts.study.StudyEnroller
 import edu.stanford.myheartcounts.study.StudyVariantProvider
 import edu.stanford.myheartcounts.ui.WebPageLayout
@@ -118,6 +120,7 @@ class OnboardingViewModel(
     private val demographicsEditor: DemographicsEditor,
     private val variantProvider: StudyVariantProvider,
     private val participantInformationSource: ParticipantInformationSource,
+    private val studyBundleProvider: MHCStudyBundleProvider,
 ) : ViewModel() {
     private val logger by groveLogger()
     private val actionSource = ActionSource(::onAction)
@@ -131,6 +134,7 @@ class OnboardingViewModel(
 
     private val answers = MutableStateFlow(OnboardingAnswers.default)
     private val participantInformation = MutableStateFlow<ParticipantInformation?>(null)
+    private var studyLoadFailure: OnboardingStepInput.StudyLoadFailure? = null
     private val waitlistEmail = MutableStateFlow("")
     private var consentForm: ConsentFormState? = null
     private var isSharingConsent = false
@@ -176,6 +180,7 @@ class OnboardingViewModel(
             OnboardingAction.Previous, OnboardingAction.BackPressed -> previousStep()
             OnboardingAction.OpenStudyWebsite -> showWebViewSheet(url = presentedVariant().homepage)
             OnboardingAction.OpenPrivacyPolicy -> navigator.push(event = NavigationEvent.NavigateTo(route = MHCRoute.PrivacyPolicy))
+            OnboardingAction.CheckForAppUpdate -> navigator.push(event = NavigationEvent.OpenUrl(url = APP_STORE_URL))
             OnboardingAction.Skipped -> {
                 logger.i { "User chose to skip ${currentStep.value.step}" }
                 nextStep()
@@ -245,7 +250,17 @@ class OnboardingViewModel(
 
     private fun nextStep() {
         viewModelScope.launch {
-            handle(result = onboardingStepProvider.getNext(currentStep.value.step, answers.value))
+            val step = currentStep.value.step
+            if (step == OnboardingStep.FinalEnrollment) {
+                finishOnboarding()
+            } else {
+                show(
+                    step = onboardingStepProvider.getNext(
+                        step = step,
+                        answers = answers.value,
+                    ),
+                )
+            }
         }
     }
 
@@ -295,7 +310,7 @@ class OnboardingViewModel(
     private fun declineReactivation() {
         viewModelScope.launch {
             accountService.logout()
-                .onSuccess { handle(result = OnboardingStepResult.Step(step = OnboardingStep.Login)) }
+                .onSuccess { show(step = OnboardingStep.Login) }
                 .onFailure {
                     logger.e(it) { "Signing out after declining reactivation failed." }
                     showError(messageId = MHCStrings.onboarding_reactivate_logout_error)
@@ -308,16 +323,19 @@ class OnboardingViewModel(
     }
 
     private fun previousStep() {
-        val previous = onboardingStepProvider.getPrevious(currentStep.value.step)
-        val isParticipantInformationMissing = (previous as? OnboardingStepResult.Step)?.step == OnboardingStep.ParticipantInformation &&
-            participantInformation.value == null
-        handle(
-            result = if (isParticipantInformationMissing) {
-                onboardingStepProvider.getPrevious(OnboardingStep.ParticipantInformation)
+        val current = currentStep.value.step
+        val previous = onboardingStepProvider.getPrevious(step = current).let { previous ->
+            if (previous == OnboardingStep.ParticipantInformation && participantInformation.value == null) {
+                onboardingStepProvider.getPrevious(step = OnboardingStep.ParticipantInformation)
             } else {
                 previous
-            },
-        )
+            }
+        }
+        if (previous == current) {
+            navigator.push(event = NavigationEvent.Pop)
+        } else {
+            show(step = previous)
+        }
     }
 
     private fun onScreenDisplayed() {
@@ -326,40 +344,35 @@ class OnboardingViewModel(
         }
     }
 
-    private fun handle(result: OnboardingStepResult) {
-        when (result) {
-            OnboardingStepResult.Completed -> {
-                onboardingCompletion.markComplete()
-                navigator.push(event = NavigationEvent.SwitchRoot(root = MHCRoute.Root.Study))
+    private fun finishOnboarding() {
+        onboardingCompletion.markComplete()
+        navigator.push(event = NavigationEvent.SwitchRoot(root = MHCRoute.Root.Study))
+    }
+
+    private fun show(step: OnboardingStep) {
+        currentStep.update { stepState(step = step) }
+        val appBar = when (step) {
+            OnboardingStep.Welcome, OnboardingStep.ReactivateAccount -> GroveAppBar.Empty
+            OnboardingStep.Login, OnboardingStep.WorkoutPreference -> null
+            OnboardingStep.Eligibility -> groveAppBar {
+                title(MHCStrings.eligibility_title)
+                back(::previousStep)
             }
-            OnboardingStepResult.Dismissed -> navigator.push(event = NavigationEvent.Pop)
-            is OnboardingStepResult.Step -> {
-                val step = result.step
-                currentStep.update { stepState(step = step) }
-                val appBar = when (step) {
-                    OnboardingStep.Welcome, OnboardingStep.ReactivateAccount -> GroveAppBar.Empty
-                    OnboardingStep.Login, OnboardingStep.WorkoutPreference -> null
-                    OnboardingStep.Eligibility -> groveAppBar {
-                        title(MHCStrings.eligibility_title)
-                        back(::previousStep)
-                    }
 
-                    OnboardingStep.Comprehension -> groveAppBar {
-                        title(MHCStrings.consent_survey_title)
-                        back(::previousStep)
-                    }
-
-                    OnboardingStep.Consent -> consentAppBar()
-                    OnboardingStep.Demographics -> groveAppBar {
-                        title(MHCStrings.demographics_title)
-                        back(::previousStep)
-                    }
-
-                    else -> defaultAppBar
-                }
-                scaffoldState.setAppBar(appBar = appBar)
+            OnboardingStep.Comprehension -> groveAppBar {
+                title(MHCStrings.consent_survey_title)
+                back(::previousStep)
             }
+
+            OnboardingStep.Consent -> consentAppBar()
+            OnboardingStep.Demographics -> groveAppBar {
+                title(MHCStrings.demographics_title)
+                back(::previousStep)
+            }
+
+            else -> defaultAppBar
         }
+        scaffoldState.setAppBar(appBar = appBar)
     }
 
     private fun showLearnMoreSheet(title: StringResource, content: StringResource) {
@@ -466,17 +479,15 @@ class OnboardingViewModel(
         healthConnectAvailability = healthAccess.availability.value,
         isDemographicsComplete = demographicsEditor.isComplete,
         participantInformation = participantInformation.asStateFlow(),
+        studyLoadFailure = studyLoadFailure,
     )
 
     private suspend fun advance(step: OnboardingStep) {
         if (!complete(step = step)) return
         when (step) {
             OnboardingStep.CountryUnavailable -> joinWaitlist()
-            else -> {
-                val result = onboardingStepProvider.getNext(step, answers.value)
-                initializeFirebaseIfNeeded(result)
-                handle(result = withParticipantInformation(result = result))
-            }
+            OnboardingStep.FinalEnrollment -> finishOnboarding()
+            else -> show(step = stepAfter(step = step))
         }
     }
 
@@ -516,7 +527,10 @@ class OnboardingViewModel(
     }
 
     /**
-     * Initializes Firebase before entering a step that needs it.
+     * The step to show after [step]: the study overview only once the backend is set up and the
+     * study opens, the step explaining the failure otherwise; and the participant information step
+     * only when the study has a sheet, the step after it otherwise. Initializes Firebase before
+     * entering a step that needs it.
      *
      * The participant's country decides which Firebase project the app talks to, so leaving
      * eligibility is the earliest point at which Firebase can be initialized. Participants who turn
@@ -526,32 +540,52 @@ class OnboardingViewModel(
      *
      * Eligible participants take part in the variant of their country.
      */
-    /**
-     * [result], or the step after the participant information step when the study has no sheet.
-     */
-    private suspend fun withParticipantInformation(result: OnboardingStepResult): OnboardingStepResult {
-        if ((result as? OnboardingStepResult.Step)?.step != OnboardingStep.ParticipantInformation) return result
-        participantInformation.value = participantInformationSource.participantInformation()
-            .onFailure { logger.i { "The study has no participant information sheet." } }
-            .getOrNull()
-        return if (participantInformation.value != null) {
-            result
-        } else {
-            onboardingStepProvider.getNext(OnboardingStep.ParticipantInformation, answers.value)
+    private suspend fun stepAfter(step: OnboardingStep): OnboardingStep {
+        val next = onboardingStepProvider.getNext(
+            step = step,
+            answers = answers.value,
+        )
+        val country = answers.value.country
+        return when (next) {
+            OnboardingStep.CountryUnavailable -> {
+                country?.let { firebaseRegionInitializer.initialize(it) }
+                next
+            }
+            OnboardingStep.StudyOverview -> {
+                val isFirebaseReady = country != null && run {
+                    variantProvider.select(
+                        variant = StudyVariant.entries.firstOrNull { it.regionCode == country.code } ?: StudyVariant.Stanford,
+                    )
+                    firebaseRegionInitializer.initialize(country)
+                }
+                studyLoadFailure = when {
+                    !isFirebaseReady -> OnboardingStepInput.StudyLoadFailure.Backend
+                    studyBundleProvider.get().isFailure -> OnboardingStepInput.StudyLoadFailure.Study
+                    else -> null
+                }
+                if (studyLoadFailure == null) next else OnboardingStep.UnableToLoadStudy
+            }
+            OnboardingStep.ParticipantInformation -> {
+                participantInformation.value = participantInformationSource.participantInformation()
+                    .onFailure { logger.i { "The study has no participant information sheet." } }
+                    .getOrNull()
+                if (participantInformation.value != null) {
+                    next
+                } else {
+                    onboardingStepProvider.getNext(
+                        step = OnboardingStep.ParticipantInformation,
+                        answers = answers.value,
+                    )
+                }
+            }
+            else -> next
         }
     }
 
-    private fun initializeFirebaseIfNeeded(result: OnboardingStepResult) {
-        val next = (result as? OnboardingStepResult.Step)?.step ?: return
-        if (next != OnboardingStep.StudyOverview && next != OnboardingStep.CountryUnavailable) return
-        val country = answers.value.country ?: return
-        if (next == OnboardingStep.StudyOverview) {
-            val variant = StudyVariant.entries.firstOrNull { it.regionCode == country.code } ?: StudyVariant.Stanford
-            variantProvider.select(variant = variant)
-        }
-        if (!firebaseRegionInitializer.initialize(country)) {
-            logger.e { "Failed to initialize Firebase for '${country.code}'." }
-        }
+    private companion object {
+        // TODO: Confirm the final Play Store listing before release; this assumes the store page is
+        //  keyed by this build's application ID.
+        const val APP_STORE_URL = "https://play.google.com/store/apps/details?id=${BuildConfig.APPLICATION_ID}"
     }
 }
 
@@ -625,6 +659,7 @@ sealed interface OnboardingAction {
     data object Skipped : OnboardingAction
     data object OpenStudyWebsite : OnboardingAction
     data object OpenPrivacyPolicy : OnboardingAction
+    data object CheckForAppUpdate : OnboardingAction
     data class ShowLearnMore(val title: StringResource, val content: StringResource) : OnboardingAction
     data class PermissionChanged(val result: PermissionResult) : OnboardingAction
     data class OnboardingAnswersChanged(val answers: OnboardingAnswers) : OnboardingAction
@@ -734,8 +769,8 @@ data class DemographicsStep(
  * [answers], the coroutine [scope] for suspending actions, the available [countries] and pending
  * [waitlistEmail], whether Health Connect can be used ([healthConnectAvailability]), whether every
  * demographics question needing an answer has one ([isDemographicsComplete]), the study's participant
- * information sheet once loaded ([participantInformation]), plus [advance] to move forward and [push]
- * to dispatch an [OnboardingAction].
+ * information sheet once loaded ([participantInformation]), why the study could not be loaded
+ * ([studyLoadFailure]), plus [advance] to move forward and [push] to dispatch an [OnboardingAction].
  */
 data class OnboardingStepInput(
     val step: OnboardingStep,
@@ -747,11 +782,27 @@ data class OnboardingStepInput(
     val healthConnectAvailability: HealthConnectAvailability,
     val isDemographicsComplete: StateFlow<Boolean>,
     val participantInformation: StateFlow<ParticipantInformation?>,
+    val studyLoadFailure: StudyLoadFailure?,
     private val actionSink: ActionSink<OnboardingAction>,
 ) {
 
     fun push(action: OnboardingAction) {
         actionSink.push(action)
+    }
+
+    /**
+     * Why the study could not be loaded after eligibility.
+     */
+    enum class StudyLoadFailure {
+        /**
+         * The study's backend could not be set up for the participant's region.
+         */
+        Backend,
+
+        /**
+         * Neither the published nor the packaged study bundle could be opened.
+         */
+        Study,
     }
 }
 

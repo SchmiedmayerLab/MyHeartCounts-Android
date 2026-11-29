@@ -190,6 +190,7 @@ object FirebaseSchema {
      */
     object Storage {
         const val USERS = "users"
+        const val PUBLIC = "public"
         const val CONSENT = "consent"
         const val LIVE_HEALTH_SAMPLES = "liveHealthSamples"
         const val HISTORICAL_HEALTH_SAMPLES = "historicalHealthSamples"

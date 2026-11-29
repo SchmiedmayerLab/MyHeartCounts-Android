@@ -32,6 +32,15 @@ interface MHCFirebaseRegionInitializer {
      * @return `true` when Firebase is initialized and ready to use.
      */
     fun initialize(country: Country): Boolean
+
+    /**
+     * Makes sure Firebase is initialized for the region chosen on an earlier launch.
+     *
+     * Succeeds when no region has been chosen yet, as on a first launch. Fails with
+     * [MHCFirebaseError.NoConfiguration] when the build carries no configuration for the region, and
+     * with the cause when Firebase cannot be initialized.
+     */
+    fun initializeForLaunch(): Result<Unit>
 }
 
 /**
@@ -67,6 +76,13 @@ class MHCFirebaseRegionInitializerImpl(
      * project shipped in the config: it must still not be used until the study launches there,
      * which is why this keys on [Country.isEnabled] rather than on whether a config exists.
      */
+    override fun initializeForLaunch(): Result<Unit> {
+        val region = firebaseLoader.persistedRegionCode() ?: return Result.success(Unit)
+        val options = firebaseLoader.optionsFor(regionCode = region)
+            ?: return Result.failure(MHCFirebaseError.NoConfiguration(region = region))
+        return firebaseAppConfiguration.configure(options = options).map { }
+    }
+
     private fun regionFor(country: Country): String =
         if (country.isEnabled && firebaseLoader.hasConfigFor(regionCode = country.code)) {
             country.code

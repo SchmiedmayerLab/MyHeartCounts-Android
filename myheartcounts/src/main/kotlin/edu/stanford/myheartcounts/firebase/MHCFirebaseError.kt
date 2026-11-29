@@ -22,4 +22,11 @@ sealed class MHCFirebaseError(message: String) : Exception(message) {
      * happens once the participant has selected their region.
      */
     class NotConfigured : MHCFirebaseError("Firebase has not been configured yet.")
+
+    /**
+     * Raised when the build carries no Firebase configuration for the [region] the participant chose.
+     */
+    class NoConfiguration(
+        val region: String,
+    ) : MHCFirebaseError("There is no Firebase configuration for region '$region'.")
 }

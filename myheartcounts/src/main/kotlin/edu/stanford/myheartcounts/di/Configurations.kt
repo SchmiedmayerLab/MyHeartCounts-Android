@@ -106,19 +106,21 @@ import edu.stanford.myheartcounts.standard.MeasurementUnitsProviderImpl
 import edu.stanford.myheartcounts.standard.QuestionnaireResponseUploader
 import edu.stanford.myheartcounts.standard.SignOutCleanup
 import edu.stanford.myheartcounts.standard.SignOutCleanupImpl
+import edu.stanford.myheartcounts.standard.health.DevicePowerState
+import edu.stanford.myheartcounts.standard.health.DevicePowerStateImpl
 import edu.stanford.myheartcounts.standard.health.HealthAccess
 import edu.stanford.myheartcounts.standard.health.HealthAccessImpl
 import edu.stanford.myheartcounts.standard.health.HealthObservationMapper
 import edu.stanford.myheartcounts.standard.health.HealthObservationProvenance
 import edu.stanford.myheartcounts.standard.health.HealthStagingDatabase
+import edu.stanford.myheartcounts.standard.health.HealthUploadAllowanceProvider
+import edu.stanford.myheartcounts.standard.health.HealthUploadAllowanceProviderImpl
 import edu.stanford.myheartcounts.standard.health.MHCHealthDataHandler
 import edu.stanford.myheartcounts.standard.health.ManagedFileUpload
 import edu.stanford.myheartcounts.standard.health.ManagedFileUploadImpl
 import edu.stanford.myheartcounts.standard.health.exchange.HealthExchangePipeline
 import edu.stanford.myheartcounts.study.EnrolledStudySource
 import edu.stanford.myheartcounts.study.EnrolledStudySourceImpl
-import edu.stanford.myheartcounts.study.MHCStudyBundleProvider
-import edu.stanford.myheartcounts.study.MHCStudyBundleProviderImpl
 import edu.stanford.myheartcounts.study.StudyActivation
 import edu.stanford.myheartcounts.study.StudyActivationImpl
 import edu.stanford.myheartcounts.study.StudyArticleSource
@@ -325,6 +327,14 @@ private fun ConfigurationBuilder.healthConfigurations() {
             concurrency = dependency(),
         )
     }
+    factory<DevicePowerState> { DevicePowerStateImpl(context = appContext()) }
+    singleton<HealthUploadAllowanceProvider> {
+        HealthUploadAllowanceProviderImpl(
+            storage = dependency(),
+            timeProvider = dependency(),
+            powerState = dependency(),
+        )
+    }
     healthExchangeConfigurations()
     module {
         MHCHealthDataHandler(
@@ -408,15 +418,7 @@ private fun ConfigurationBuilder.studyConfigurations() {
             scope = dependency<Concurrency>().ioCoroutineScope(),
         )
     }
-    module<MHCStudyBundleProvider> {
-        MHCStudyBundleProviderImpl(
-            context = appContext(),
-            studyManager = dependency(),
-            variantProvider = dependency(),
-            scope = dependency<Concurrency>().ioCoroutineScope(),
-            ioDispatcher = dependency<Concurrency>().ioDispatcher(),
-        )
-    }
+    studyBundleConfigurations()
 
     factory<StudyArticleSource> {
         StudyArticleSourceImpl(studyBundleProvider = dependency())
