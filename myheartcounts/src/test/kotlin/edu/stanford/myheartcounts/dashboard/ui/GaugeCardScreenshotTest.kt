@@ -33,11 +33,24 @@ class GaugeCardScreenshotTest : ScreenshotTest() {
                 ),
             ),
         ),
+        onClick = null,
     )
 
     @Test
     fun `GaugeCard screenshot`() {
         screenshot(card = base)
+    }
+
+    @Test
+    fun `GaugeCard with note and info icon screenshot`() {
+        screenshot(
+            card = base.copy(
+                gauge = base.gauge.copy(
+                    label = base.gauge.label?.copy(caption = Gauge.Caption.Description(text = StringResource("More data needed"))),
+                ),
+                onClick = {},
+            ),
+        )
     }
 
     @Test

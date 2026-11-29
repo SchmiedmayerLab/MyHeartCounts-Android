@@ -38,6 +38,8 @@ import edu.stanford.myheartcounts.dashboard.HeartHealthScoreSource
 import edu.stanford.myheartcounts.dashboard.HeartHealthScoreSourceImpl
 import edu.stanford.myheartcounts.dashboard.HeartScoreDateFormatter
 import edu.stanford.myheartcounts.dashboard.HeartScoreDateFormatterImpl
+import edu.stanford.myheartcounts.dashboard.HeartScoreGaugeMapper
+import edu.stanford.myheartcounts.dashboard.HeartScoreGaugeMapperImpl
 import edu.stanford.myheartcounts.featureflag.AppEnvironment
 import edu.stanford.myheartcounts.featureflag.FeatureFlag
 import edu.stanford.myheartcounts.featureflag.FeatureFlags
@@ -129,6 +131,8 @@ import edu.stanford.myheartcounts.study.StudyEnroller
 import edu.stanford.myheartcounts.study.StudyEnrollerImpl
 import edu.stanford.myheartcounts.study.StudyQuestionnaireSource
 import edu.stanford.myheartcounts.study.StudyQuestionnaireSourceImpl
+import edu.stanford.myheartcounts.study.StudyTabSelection
+import edu.stanford.myheartcounts.study.StudyTabSelectionImpl
 import edu.stanford.myheartcounts.study.StudyVariantProvider
 import edu.stanford.myheartcounts.study.StudyVariantProviderImpl
 import edu.stanford.myheartcounts.study.StudyVariantSynchronizer
@@ -247,8 +251,10 @@ private fun ConfigurationBuilder.firebaseConfigurations() {
             promptedActionRejections = dependency(),
             onboardingCompletion = dependency(),
             firebaseLoader = dependency(),
+            studyTabSelection = dependency(),
         )
     }
+    singleton<StudyTabSelection> { StudyTabSelectionImpl(storage = dependency()) }
 
     consentConfigurations()
 }
@@ -555,7 +561,13 @@ private fun ConfigurationBuilder.heartHealthConfigurations() {
         HeartHealthExplainerSourceImpl(studyBundleProvider = dependency())
     }
     factory<HeartScoreDateFormatter> { HeartScoreDateFormatterImpl(timeProvider = dependency()) }
-    factory<HeartHealthContentMapper> { HeartHealthContentMapperImpl(dateFormatter = dependency()) }
+    factory<HeartScoreGaugeMapper> { HeartScoreGaugeMapperImpl() }
+    factory<HeartHealthContentMapper> {
+        HeartHealthContentMapperImpl(
+            dateFormatter = dependency(),
+            gaugeMapper = dependency(),
+        )
+    }
     heartScoreDetailConfigurations()
 }
 

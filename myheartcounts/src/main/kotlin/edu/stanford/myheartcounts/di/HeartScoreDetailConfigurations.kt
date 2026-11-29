@@ -28,6 +28,8 @@ import edu.stanford.myheartcounts.dashboard.detail.HeartScoreExplainerSource
 import edu.stanford.myheartcounts.dashboard.detail.HeartScoreExplainerSourceImpl
 import edu.stanford.myheartcounts.dashboard.entry.HeartScoreBmiStore
 import edu.stanford.myheartcounts.dashboard.entry.HeartScoreBmiStoreImpl
+import edu.stanford.myheartcounts.dashboard.entry.HeartScoreDataEntry
+import edu.stanford.myheartcounts.dashboard.entry.HeartScoreDataEntryImpl
 import edu.stanford.myheartcounts.dashboard.entry.HeartScoreEntryContentMapper
 import edu.stanford.myheartcounts.dashboard.entry.HeartScoreEntryContentMapperImpl
 import edu.stanford.myheartcounts.dashboard.entry.HeartScoreEntryWriter
@@ -39,6 +41,8 @@ import edu.stanford.myheartcounts.dashboard.entry.QuestionnaireMeasurementMapper
 import edu.stanford.myheartcounts.dashboard.entry.QuestionnaireMeasurementMapperImpl
 import edu.stanford.myheartcounts.dashboard.entry.QuestionnaireMeasurementWriter
 import edu.stanford.myheartcounts.dashboard.entry.QuestionnaireMeasurementWriterImpl
+import edu.stanford.myheartcounts.dashboard.score.HeartHealthScoreMapper
+import edu.stanford.myheartcounts.dashboard.score.HeartHealthScoreMapperImpl
 import org.grovealliance.core.ConfigurationBuilder
 
 /**
@@ -89,6 +93,14 @@ fun ConfigurationBuilder.heartScoreDetailConfigurations() {
 
 private fun ConfigurationBuilder.heartScoreEntryConfigurations() {
     factory<HeartScoreEntryContentMapper> { HeartScoreEntryContentMapperImpl(timeProvider = dependency()) }
+    factory<HeartHealthScoreMapper> { HeartHealthScoreMapperImpl(gaugeMapper = dependency()) }
+    factory<HeartScoreDataEntry> {
+        HeartScoreDataEntryImpl(
+            navigator = dependency(),
+            questionnaires = dependency(),
+            taskPerformer = dependency(),
+        )
+    }
     singleton<CustomSampleUploader> {
         CustomSampleUploaderImpl(
             firestore = dependency(),

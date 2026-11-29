@@ -13,6 +13,7 @@ import edu.stanford.myheartcounts.onboarding.OnboardingCompletion
 import edu.stanford.myheartcounts.promptedactions.PromptedActionRejections
 import edu.stanford.myheartcounts.standard.health.MHCHealthDataHandler
 import edu.stanford.myheartcounts.study.StudyActivation
+import edu.stanford.myheartcounts.study.StudyTabSelection
 import edu.stanford.myheartcounts.study.StudyVariantProvider
 import org.grovealliance.core.coroutines.runCatchingAsync
 import org.grovealliance.study.StudyManager
@@ -51,6 +52,7 @@ class SignOutCleanupImpl(
     private val promptedActionRejections: PromptedActionRejections,
     private val onboardingCompletion: OnboardingCompletion,
     private val firebaseLoader: MHCFirebaseLoader,
+    private val studyTabSelection: StudyTabSelection,
 ) : SignOutCleanup {
 
     private val logger by mhcFirebaseLogger()
@@ -67,6 +69,7 @@ class SignOutCleanupImpl(
         clearLocalStudyState()
         // Whoever signs in next starts from the beginning of onboarding, not from the study.
         onboardingCompletion.reset()
+        studyTabSelection.reset()
         // Without an enrollment there is nothing tied to this region or variant, so the next
         // participant picks their own during onboarding rather than inheriting them.
         if (wasOnboarded && studyManager.studyEnrollments().isEmpty()) {

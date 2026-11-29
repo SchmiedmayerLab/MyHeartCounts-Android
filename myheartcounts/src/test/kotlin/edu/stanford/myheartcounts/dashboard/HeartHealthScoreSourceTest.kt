@@ -83,7 +83,7 @@ class HeartHealthScoreSourceTest {
             fixtures.custom(type = CustomQuantitySampleType.MentalWellbeingScore, value = 20.0),
         ))
         runCurrent()
-        assertThat(values.last().overall).isNull()
+        assertThat(values.last().overall).isWithin(0.000001).of(0.88)
         assertThat(values.last().components.single { it.component == HeartScoreComponent.MentalWellbeing }.score)
             .isWithin(0.000001).of(0.8)
 
@@ -94,7 +94,7 @@ class HeartHealthScoreSourceTest {
         runCurrent()
 
         // then
-        assertThat(values.last().overall).isWithin(0.000001).of(0.92)
+        assertThat(values.last().overall).isWithin(0.000001).of(0.9)
 
         // when
         health.setRecords(
@@ -105,14 +105,14 @@ class HeartHealthScoreSourceTest {
         runCurrent()
 
         // then
-        assertThat(values.last().overall).isWithin(0.000001).of(5.5 / 6.0)
+        assertThat(values.last().overall).isWithin(0.000001).of(6.3 / 7.0)
 
         // when
         custom.setSamples(type = CustomQuantitySampleType.BloodLipids, samples = emptyList())
         runCurrent()
 
         // then
-        assertThat(values.last().overall).isWithin(0.000001).of(0.98)
+        assertThat(values.last().overall).isWithin(0.000001).of(0.95)
 
         // when
         account.removeUserDetails()

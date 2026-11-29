@@ -52,10 +52,11 @@ class HeartHealthScoreCalculatorImpl(
             bodyMassIndex(input = input),
             custom(input = input, type = CustomQuantitySampleType.NicotineExposure, component = HeartScoreComponent.NicotineExposure),
         )
-        val composite = components.filter { it.component != HeartScoreComponent.MentalWellbeing }.mapNotNull { it.score }
+        val composite = components.mapNotNull { it.score }
         return HeartHealthScores(
-            overall = composite.takeIf { it.size >= MIN_COMPOSITE_COMPONENTS }?.average(),
+            overall = composite.takeIf { it.size >= HeartHealthScores.MIN_SCORED_COMPONENTS }?.average(),
             components = components,
+            hasLimitedData = composite.size < MIN_MEANINGFUL_COMPONENTS,
         )
     }
 
@@ -169,8 +170,8 @@ class HeartHealthScoreCalculatorImpl(
         const val CENTIMETERS_PER_METER = 100.0
 
         /**
-         * The fewest scored factors the overall score is calculated from.
+         * The fewest scored factors for the overall score to be meaningful.
          */
-        const val MIN_COMPOSITE_COMPONENTS = 5
+        const val MIN_MEANINGFUL_COMPONENTS = 5
     }
 }

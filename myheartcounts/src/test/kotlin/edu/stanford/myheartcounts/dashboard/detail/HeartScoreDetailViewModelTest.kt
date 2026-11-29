@@ -12,20 +12,20 @@ import com.google.common.truth.Truth.assertThat
 import edu.stanford.myheartcounts.dashboard.FakeHeartHealthScoreSource
 import edu.stanford.myheartcounts.dashboard.HeartHealthScores
 import edu.stanford.myheartcounts.dashboard.HeartScoreComponent
+import edu.stanford.myheartcounts.dashboard.entry.FakeHeartScoreDataEntry
 import edu.stanford.myheartcounts.navigation.FakeNavigator
 import edu.stanford.myheartcounts.navigation.MHCRoute
 import edu.stanford.myheartcounts.navigation.NavigationEvent
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.test.resetMain
-import kotlinx.coroutines.test.setMain
-import org.junit.After
-import org.junit.Before
+import org.grovealliance.testing.concurrency.MainDispatcherRule
+import org.junit.Rule
 import org.junit.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class HeartScoreDetailViewModelTest {
+    @get:Rule
+    val mainDispatcherRule = MainDispatcherRule()
     private val scores = FakeHeartHealthScoreSource()
     private val charts = FakeHeartScoreChartSource()
     private val explainer = FakeHeartScoreExplainerSource()
@@ -34,10 +34,6 @@ class HeartScoreDetailViewModelTest {
     private val chartMapper = FakeHeartScoreChartMapper()
     private val navigator = FakeNavigator()
     private val saved = SavedStateHandle(mapOf(HeartScoreDetailViewModel.KEY_COMPONENT to HeartScoreComponent.Sleep.name))
-
-    @Before fun setup() { Dispatchers.setMain(UnconfinedTestDispatcher()) }
-
-    @After fun teardown() { Dispatchers.resetMain() }
 
     @Test
     fun `renders current measurement with a fourteen day chart`() {
@@ -180,6 +176,7 @@ class HeartScoreDetailViewModelTest {
         scores.setScores(HeartHealthScores(
             overall = null,
             components = listOf(HeartScoreDetailFixtures.result(component = component, value = 8.5)),
+            hasLimitedData = true,
         ))
     }
 
@@ -192,8 +189,7 @@ class HeartScoreDetailViewModelTest {
         mapper = mapper,
         chartMapper = chartMapper,
         debugSource = debug,
-        questionnaires = edu.stanford.myheartcounts.study.FakeStudyQuestionnaireSource(),
-        taskPerformer = edu.stanford.myheartcounts.task.FakeTaskPerformer(),
+        dataEntry = FakeHeartScoreDataEntry(),
         ioDispatcher = UnconfinedTestDispatcher(),
     )
 }

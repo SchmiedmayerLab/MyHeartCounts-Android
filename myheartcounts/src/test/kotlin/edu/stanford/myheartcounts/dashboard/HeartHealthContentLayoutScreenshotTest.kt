@@ -48,7 +48,7 @@ class HeartHealthContentLayoutScreenshotTest : ScreenshotTest() {
                 HeartHealthLayoutState.Content(
                     layout = groveSectionList {
                         section(key = "score") {
-                            content(key = "score", content = GaugeCard(gauge = overallGauge()))
+                            content(key = "score", content = scoreCard())
                             footer(MHCStrings.heart_health_score_footnote)
                         }
                         section(key = "components") {
@@ -92,6 +92,11 @@ class HeartHealthContentLayoutScreenshotTest : ScreenshotTest() {
             screen.Content(modifier = Modifier.fillMaxSize())
         }
     }
+
+    private fun scoreCard() = GaugeCard(
+        gauge = overallGauge(),
+        onClick = {},
+    )
 
     private fun overallGauge() = Gauge(
         progress = OVERALL_SCORE,
