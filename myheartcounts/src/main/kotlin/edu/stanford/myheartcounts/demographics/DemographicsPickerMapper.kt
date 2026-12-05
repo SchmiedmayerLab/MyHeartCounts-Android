@@ -137,6 +137,8 @@ class DemographicsPickerMapperImpl(
             DemographicsEntry.Height -> measurementMapper.mapHeightEntry(heightInCm = response.heightInCm)
             DemographicsEntry.Weight -> measurementMapper.mapWeightEntry(weightInKg = response.weightInKg)
             DemographicsEntry.NHSNumber -> listOf(response.nhsNumber?.stringValue.orEmpty())
+            DemographicsEntry.CHINumber -> listOf(response.chiNumber?.stringValue.orEmpty())
+            DemographicsEntry.UKPostcode -> listOf(response.ukPostcode?.stringValue.orEmpty())
         }
     }
 
@@ -149,13 +151,16 @@ class DemographicsPickerMapperImpl(
         appBar = appBar,
         fields = entryFields(entry = entry),
         entry = text,
-        help = if (entry == DemographicsEntry.NHSNumber) {
-            DemographicsEntrySheet.Help(
+        help = when (entry) {
+            DemographicsEntry.NHSNumber -> DemographicsEntrySheet.Help(
                 title = StringResource(MHCStrings.demographics_nhs_number_help),
                 onClick = { input.actionSink.push(DemographicsAction.NHSNumberHelpSelected) },
             )
-        } else {
-            null
+            DemographicsEntry.CHINumber -> DemographicsEntrySheet.Help(
+                title = StringResource(MHCStrings.demographics_chi_number_help),
+                onClick = { input.actionSink.push(DemographicsAction.CHINumberHelpSelected) },
+            )
+            DemographicsEntry.Height, DemographicsEntry.Weight, DemographicsEntry.UKPostcode -> null
         },
         onEntryChange = { index, text ->
             input.actionSink.push(
@@ -177,6 +182,8 @@ class DemographicsPickerMapperImpl(
                 DemographicsEntry.Height -> MHCStrings.demographics_height_sheet_title
                 DemographicsEntry.Weight -> MHCStrings.demographics_weight_sheet_title
                 DemographicsEntry.NHSNumber -> MHCStrings.demographics_nhs_number_sheet_title
+                DemographicsEntry.CHINumber -> MHCStrings.demographics_chi_number_sheet_title
+                DemographicsEntry.UKPostcode -> MHCStrings.demographics_uk_postcode_sheet_title
             },
         )
         close { input.actionSink.push(DemographicsAction.SheetClosed) }
@@ -223,6 +230,22 @@ class DemographicsPickerMapperImpl(
                 unit = null,
                 placeholder = null,
                 keyboardType = KeyboardType.Number,
+            ),
+        )
+        DemographicsEntry.CHINumber -> listOf(
+            DemographicsEntrySheet.Field(
+                label = StringResource(MHCStrings.demographics_field_chinumber),
+                unit = null,
+                placeholder = null,
+                keyboardType = KeyboardType.Number,
+            ),
+        )
+        DemographicsEntry.UKPostcode -> listOf(
+            DemographicsEntrySheet.Field(
+                label = StringResource(MHCStrings.demographics_field_ukpostcode),
+                unit = null,
+                placeholder = null,
+                keyboardType = KeyboardType.Ascii,
             ),
         )
     }

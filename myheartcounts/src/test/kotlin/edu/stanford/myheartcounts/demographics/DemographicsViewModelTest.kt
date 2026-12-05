@@ -17,8 +17,11 @@ import edu.stanford.myheartcounts.demographics.ui.DemographicsEntrySheet
 import edu.stanford.myheartcounts.demographics.ui.DemographicsLayout
 import edu.stanford.myheartcounts.demographics.ui.DemographicsScreenMode
 import edu.stanford.myheartcounts.model.demographics.BiologicalSex
+import edu.stanford.myheartcounts.model.demographics.CHINumber
 import edu.stanford.myheartcounts.model.demographics.Comorbidities
 import edu.stanford.myheartcounts.model.demographics.MHCGenderIdentity
+import edu.stanford.myheartcounts.model.demographics.UKPostcode
+import edu.stanford.myheartcounts.model.demographics.UKRegion
 import edu.stanford.myheartcounts.navigation.FakeNavigator
 import edu.stanford.myheartcounts.standard.FakeMeasurementUnitsProvider
 import edu.stanford.myheartcounts.standard.MeasurementUnits
@@ -157,6 +160,71 @@ class DemographicsViewModelTest {
     }
 
     @Test
+    fun `a postcode is stored in its canonical form`() {
+        // given
+        editor.setState(state = DemographicsStateFixtures.create(region = DemographicsRegion.UK))
+        val viewModel = viewModel()
+
+        // when
+        enter(
+            viewModel = viewModel,
+            field = DemographicsField.UKPostcode,
+            texts = listOf("sw1a1aa"),
+        )
+
+        // then
+        assertThat(editor.state.value.response.ukPostcode).isEqualTo(UKPostcode(stringValue = "SW1A 1AA"))
+    }
+
+    @Test
+    fun `a CHI number is stored once it is valid`() {
+        // given
+        editor.setState(
+            state = DemographicsStateFixtures.create(
+                region = DemographicsRegion.UK,
+                response = DemographicsResponseFixtures.create(
+                    ukRegion = UKRegion.Scotland(county = UKRegion.County(name = "Fife")),
+                ),
+            ),
+        )
+        val viewModel = viewModel()
+
+        // when
+        enter(
+            viewModel = viewModel,
+            field = DemographicsField.CHINumber,
+            texts = listOf("150690 1239"),
+        )
+
+        // then
+        assertThat(editor.state.value.response.chiNumber).isEqualTo(CHINumber(stringValue = "1506901239"))
+    }
+
+    @Test
+    fun `an invalid CHI number cannot be saved`() {
+        // given
+        editor.setState(
+            state = DemographicsStateFixtures.create(
+                region = DemographicsRegion.UK,
+                response = DemographicsResponseFixtures.create(
+                    ukRegion = UKRegion.Scotland(county = UKRegion.County(name = "Fife")),
+                ),
+            ),
+        )
+        val viewModel = viewModel()
+
+        // when
+        enter(
+            viewModel = viewModel,
+            field = DemographicsField.CHINumber,
+            texts = listOf("3201900001"),
+        )
+
+        // then
+        assertThat(editor.state.value.response.chiNumber).isNull()
+    }
+
+    @Test
     fun `a height in feet and inches and a weight in pounds are stored in centimetres and kilograms`() {
         // given
         unitsProvider.setUnits(units = MeasurementUnits.US)
@@ -182,7 +250,7 @@ class DemographicsViewModelTest {
     @Test
     fun `an entry outside the accepted range is not saved`() {
         // given
-        unitsProvider.setUnits(units = MeasurementUnits.UK)
+        unitsProvider.setUnits(units = MeasurementUnits.US)
         val viewModel = viewModel()
 
         // when

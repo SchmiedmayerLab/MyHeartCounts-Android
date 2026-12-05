@@ -12,8 +12,6 @@ import edu.stanford.myheartcounts.firebase.MHCFirebaseEmulator
 import org.grovealliance.account.AccountKeys
 import org.grovealliance.account.accountConfiguration
 import org.grovealliance.account.firebase.FirebaseAccountService
-import org.grovealliance.account.firebase.FirebaseAuthProvider
-import org.grovealliance.account.firebase.FirebaseAuthProviders
 import org.grovealliance.account.firebase.FirestoreAccountStorage
 import org.grovealliance.core.ConfigurationBuilder
 import org.grovealliance.core.GroveDsl
@@ -26,12 +24,9 @@ import org.grovealliance.core.GroveDsl
 fun ConfigurationBuilder.account() {
     accountConfiguration(
         // Email and password is the base `AccountService` path and needs no provider entry.
-        // Anonymous sign-in exists only so participants in a region the study has not launched in
-        // yet can join the waitlist.
         service = {
             MHCAccountService.wrapping(
                 wrapped = FirebaseAccountService(
-                    providers = FirebaseAuthProviders(FirebaseAuthProvider.Anonymous),
                     // Null unless the build targets a local emulator suite; see MHCFirebaseEmulator.
                     emulatorSettings = dependency<MHCFirebaseEmulator>().authSettings(),
                 ),
@@ -67,7 +62,7 @@ fun ConfigurationBuilder.account() {
             // Demographics
             manual(key = AccountKeys.dateOfBirth)
             manual(key = AccountKeys.usZipCodePrefix)
-            manual(key = AccountKeys.ukPostcodePrefix)
+            manual(key = AccountKeys.ukPostcode)
             manual(key = AccountKeys.heightInCm)
             manual(key = AccountKeys.weightInKg)
             manual(key = AccountKeys.futureStudies)
@@ -83,8 +78,10 @@ fun ConfigurationBuilder.account() {
             manual(key = AccountKeys.stageOfChange)
             manual(key = AccountKeys.ukRegion)
             manual(key = AccountKeys.raceEthnicity)
+            manual(key = AccountKeys.ethnicityUK)
             manual(key = AccountKeys.comorbidities)
             manual(key = AccountKeys.nhsNumber)
+            manual(key = AccountKeys.chiNumber)
             manual(key = AccountKeys.referralSource)
         },
     )

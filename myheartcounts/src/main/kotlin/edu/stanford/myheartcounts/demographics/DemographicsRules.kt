@@ -14,6 +14,7 @@ import edu.stanford.myheartcounts.model.demographics.BloodType
 import edu.stanford.myheartcounts.model.demographics.Comorbidities
 import edu.stanford.myheartcounts.model.demographics.EducationStatusUK
 import edu.stanford.myheartcounts.model.demographics.EducationStatusUS
+import edu.stanford.myheartcounts.model.demographics.EthnicityUK
 import edu.stanford.myheartcounts.model.demographics.HouseholdIncomeUK
 import edu.stanford.myheartcounts.model.demographics.HouseholdIncomeUS
 import edu.stanford.myheartcounts.model.demographics.LatinoStatusOption
@@ -30,13 +31,20 @@ import edu.stanford.myheartcounts.model.demographics.USRegion
 class DemographicsRules {
 
     /**
-     * The questions of the [region]'s form, in display order.
+     * The questions of the [region]'s form given the answers in [response], in display order. A UK
+     * participant is asked for their CHI number when their region lies in Scotland, and for their NHS
+     * number otherwise.
      */
-    fun fields(region: DemographicsRegion): List<DemographicsField> = DemographicsField.entries.filter {
-        it !in when (region) {
+    fun fields(region: DemographicsRegion, response: DemographicsResponse): List<DemographicsField> {
+        val excluded = when (region) {
             DemographicsRegion.US -> UK_ONLY
-            DemographicsRegion.UK -> US_ONLY
+            DemographicsRegion.UK -> US_ONLY + if (response.ukRegion is UKRegion.Scotland) {
+                DemographicsField.NHSNumber
+            } else {
+                DemographicsField.CHINumber
+            }
         }
+        return DemographicsField.entries.filter { it !in excluded }
     }
 
     /**
@@ -47,7 +55,10 @@ class DemographicsRules {
             region = state.region,
             optedIntoTrial = state.optedIntoTrial,
         )
-        return fields(region = state.region).associateWith { field ->
+        return fields(
+            region = state.region,
+            response = state.response,
+        ).associateWith { field ->
             DemographicsCompletion(
                 isAnswered = isAnswered(field = field, response = state.response),
                 isRequired = field in required,
@@ -89,7 +100,13 @@ class DemographicsRules {
 
     private fun required(region: DemographicsRegion, optedIntoTrial: Boolean) = buildSet {
         addAll(ALWAYS_REQUIRED)
-        if (region == DemographicsRegion.US) add(DemographicsField.LatinoStatus)
+        when (region) {
+            DemographicsRegion.US -> {
+                add(DemographicsField.RaceEthnicity)
+                add(DemographicsField.LatinoStatus)
+            }
+            DemographicsRegion.UK -> add(DemographicsField.UKEthnicity)
+        }
         if (optedIntoTrial) {
             add(DemographicsField.Comorbidities)
             add(DemographicsField.StageOfChange)
@@ -111,14 +128,17 @@ class DemographicsRules {
         DemographicsField.Weight -> response.weightInKg != null
         DemographicsField.RaceEthnicity -> response.raceEthnicity?.isEmpty == false
         DemographicsField.LatinoStatus -> response.latinoStatus.isSet(notSet = LatinoStatusOption.NOT_SET)
+        DemographicsField.UKEthnicity -> response.ethnicityUK.isSet(notSet = EthnicityUK.NOT_SET)
         DemographicsField.Comorbidities -> response.comorbidities != null
         DemographicsField.USRegion -> response.usRegion.isSet(notSet = USRegion.NOT_SET)
         DemographicsField.UKRegion -> response.ukRegion.isSet(notSet = UKRegion.NotSet)
+        DemographicsField.UKPostcode -> response.ukPostcode?.stringValue?.isNotEmpty() == true
         DemographicsField.USEducation -> response.educationUS.isSet(notSet = EducationStatusUS.NOT_SET)
         DemographicsField.UKEducation -> response.educationUK.isSet(notSet = EducationStatusUK.NOT_SET)
         DemographicsField.USIncome -> response.householdIncomeUS.isSet(notSet = HouseholdIncomeUS.NOT_SET)
         DemographicsField.UKIncome -> response.householdIncomeUK.isSet(notSet = HouseholdIncomeUK.NOT_SET)
         DemographicsField.NHSNumber -> response.nhsNumber?.stringValue?.isNotEmpty() == true
+        DemographicsField.CHINumber -> response.chiNumber?.stringValue?.isNotEmpty() == true
         DemographicsField.StageOfChange -> response.stageOfChange.isSet(notSet = StageOfChangeOption.NOT_SET)
         DemographicsField.ReferralSource -> response.referralSource != null
     }
@@ -145,19 +165,22 @@ class DemographicsRules {
             DemographicsField.GenderIdentity,
             DemographicsField.Height,
             DemographicsField.Weight,
-            DemographicsField.RaceEthnicity,
         )
         val US_ONLY = setOf(
+            DemographicsField.RaceEthnicity,
             DemographicsField.LatinoStatus,
             DemographicsField.USRegion,
             DemographicsField.USEducation,
             DemographicsField.USIncome,
         )
         val UK_ONLY = setOf(
+            DemographicsField.UKEthnicity,
             DemographicsField.UKRegion,
+            DemographicsField.UKPostcode,
             DemographicsField.UKEducation,
             DemographicsField.UKIncome,
             DemographicsField.NHSNumber,
+            DemographicsField.CHINumber,
         )
     }
 }

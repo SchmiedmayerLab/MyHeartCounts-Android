@@ -64,21 +64,13 @@ data class MeasurementUnits(
             height = Height.FeetAndInches,
             weight = Weight.Pounds,
         )
-
-        /**
-         * Centimetres and pounds: the UK system.
-         */
-        val UK = MeasurementUnits(
-            height = Height.Centimetres,
-            weight = Weight.Pounds,
-        )
     }
 }
 
 /**
  * Default [MeasurementUnitsProvider] implementation. Follows the measurement system of the device
- * locale: heights in feet and inches for the US system, weights in pounds for the US and UK systems,
- * and metric units otherwise.
+ * locale: feet and inches, and pounds, for the US system, and metric units otherwise, as UK health
+ * services record weight in kilograms.
  */
 class MeasurementUnitsProviderImpl : MeasurementUnitsProvider {
 
@@ -87,7 +79,6 @@ class MeasurementUnitsProviderImpl : MeasurementUnitsProvider {
 
     private fun units(system: String) = when (system) {
         FirebaseSchema.MeasurementSystem.US -> MeasurementUnits.US
-        FirebaseSchema.MeasurementSystem.UK -> MeasurementUnits.UK
         else -> MeasurementUnits.METRIC
     }
 }

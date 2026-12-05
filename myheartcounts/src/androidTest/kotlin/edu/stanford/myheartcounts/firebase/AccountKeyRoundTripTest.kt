@@ -10,29 +10,36 @@ package edu.stanford.myheartcounts.firebase
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.common.truth.Truth.assertThat
 import edu.stanford.myheartcounts.account.BiologicalSexAtBirthKey
+import edu.stanford.myheartcounts.account.ChiNumberKey
 import edu.stanford.myheartcounts.account.ComorbiditiesKey
 import edu.stanford.myheartcounts.account.DateOfEnrollmentKey
+import edu.stanford.myheartcounts.account.EthnicityUKKey
 import edu.stanford.myheartcounts.account.HeightInCmKey
 import edu.stanford.myheartcounts.account.NhsNumberKey
 import edu.stanford.myheartcounts.account.PreferredNudgeNotificationTimeKey
 import edu.stanford.myheartcounts.account.PreferredWorkoutTypesKey
 import edu.stanford.myheartcounts.account.RaceEthnicityKey
 import edu.stanford.myheartcounts.account.ReferralSourceKey
-import edu.stanford.myheartcounts.account.UkPostcodePrefixKey
+import edu.stanford.myheartcounts.account.UkPostcodeKey
 import edu.stanford.myheartcounts.account.biologicalSexAtBirth
+import edu.stanford.myheartcounts.account.chiNumber
 import edu.stanford.myheartcounts.account.comorbidities
 import edu.stanford.myheartcounts.account.dateOfEnrollment
+import edu.stanford.myheartcounts.account.ethnicityUK
 import edu.stanford.myheartcounts.account.heightInCm
 import edu.stanford.myheartcounts.account.nhsNumber
 import edu.stanford.myheartcounts.account.preferredNudgeNotificationTime
 import edu.stanford.myheartcounts.account.preferredWorkoutTypes
 import edu.stanford.myheartcounts.account.raceEthnicity
 import edu.stanford.myheartcounts.account.referralSource
-import edu.stanford.myheartcounts.account.ukPostcodePrefix
+import edu.stanford.myheartcounts.account.ukPostcode
 import edu.stanford.myheartcounts.model.demographics.BiologicalSex
+import edu.stanford.myheartcounts.model.demographics.CHINumber
 import edu.stanford.myheartcounts.model.demographics.Comorbidities
+import edu.stanford.myheartcounts.model.demographics.EthnicityUK
 import edu.stanford.myheartcounts.model.demographics.NHSNumber
 import edu.stanford.myheartcounts.model.demographics.RaceEthnicity
+import edu.stanford.myheartcounts.model.demographics.UKPostcode
 import edu.stanford.myheartcounts.model.workout.NotificationTime
 import edu.stanford.myheartcounts.model.workout.WorkoutType
 import edu.stanford.myheartcounts.model.workout.WorkoutTypes
@@ -90,7 +97,9 @@ class AccountKeyRoundTripTest {
         assertThat(document.getDouble("heightInCM")).isEqualTo(HEIGHT_CM)
 
         // The identifier is `ukPostcode`, not `ukPostcodePrefix`.
-        assertThat(document.get("ukPostcode")).isEqualTo(UK_POSTCODE)
+        assertThat(document.get("ukPostcode")).isEqualTo(UK_POSTCODE.stringValue)
+        assertThat(document.get("ethnicityUK")).isEqualTo("white")
+        assertThat(document.get("chiNumber")).isEqualTo(CHI_NUMBER.stringValue)
         assertThat(document.contains("ukPostcodePrefix")).isFalse()
 
         // An Instant has to be a native Firestore timestamp, which is what every reader of the
@@ -115,7 +124,9 @@ class AccountKeyRoundTripTest {
         assertThat(details.comorbidities).isEqualTo(COMORBIDITIES)
         assertThat(details.nhsNumber).isEqualTo(NHS_NUMBER)
         assertThat(details.heightInCm).isEqualTo(HEIGHT_CM)
-        assertThat(details.ukPostcodePrefix).isEqualTo(UK_POSTCODE)
+        assertThat(details.ukPostcode).isEqualTo(UK_POSTCODE)
+        assertThat(details.ethnicityUK).isEqualTo(EthnicityUK.WHITE)
+        assertThat(details.chiNumber).isEqualTo(CHI_NUMBER)
         assertThat(details.referralSource).isEqualTo(REFERRAL_SOURCE)
     }
 
@@ -129,7 +140,9 @@ class AccountKeyRoundTripTest {
         modified[ComorbiditiesKey::class] = COMORBIDITIES
         modified[NhsNumberKey::class] = NHS_NUMBER
         modified[HeightInCmKey::class] = HEIGHT_CM
-        modified[UkPostcodePrefixKey::class] = UK_POSTCODE
+        modified[UkPostcodeKey::class] = UK_POSTCODE
+        modified[EthnicityUKKey::class] = EthnicityUK.WHITE
+        modified[ChiNumberKey::class] = CHI_NUMBER
         modified[ReferralSourceKey::class] = REFERRAL_SOURCE
 
         AccountModifications(modifiedDetails = modified)
@@ -144,7 +157,8 @@ class AccountKeyRoundTripTest {
         val COMORBIDITIES = Comorbidities(emptyMap())
         val NHS_NUMBER = NHSNumber("9434765919")
         const val HEIGHT_CM = 172.5
-        const val UK_POSTCODE = "SW1A"
+        val UK_POSTCODE = UKPostcode("SW1A 1AA")
+        val CHI_NUMBER = CHINumber("1506901239")
         const val REFERRAL_SOURCE = "3"
     }
 }

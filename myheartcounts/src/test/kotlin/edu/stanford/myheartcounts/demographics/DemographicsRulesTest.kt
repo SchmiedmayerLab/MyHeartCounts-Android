@@ -12,6 +12,7 @@ import edu.stanford.myheartcounts.model.demographics.BiologicalSex
 import edu.stanford.myheartcounts.model.demographics.LatinoStatusOption
 import edu.stanford.myheartcounts.model.demographics.MHCGenderIdentity
 import edu.stanford.myheartcounts.model.demographics.RaceEthnicity
+import edu.stanford.myheartcounts.model.demographics.UKRegion
 import org.junit.Test
 
 class DemographicsRulesTest {
@@ -20,7 +21,10 @@ class DemographicsRulesTest {
     @Test
     fun `the US form asks the US questions only`() {
         // when
-        val fields = rules.fields(region = DemographicsRegion.US)
+        val fields = rules.fields(
+            region = DemographicsRegion.US,
+            response = DemographicsResponse.empty,
+        )
 
         // then
         assertThat(fields).containsNoneOf(
@@ -35,7 +39,10 @@ class DemographicsRulesTest {
     @Test
     fun `the UK form asks the UK questions only`() {
         // when
-        val fields = rules.fields(region = DemographicsRegion.UK)
+        val fields = rules.fields(
+            region = DemographicsRegion.UK,
+            response = DemographicsResponse.empty,
+        )
 
         // then
         assertThat(fields).containsNoneOf(
@@ -45,6 +52,71 @@ class DemographicsRulesTest {
             DemographicsField.USIncome,
         )
         assertThat(fields).containsAtLeast(DemographicsField.UKRegion, DemographicsField.NHSNumber)
+    }
+
+    @Test
+    fun `the UK form asks for the UK ethnic group instead of race and Latino status`() {
+        // when
+        val fields = rules.fields(
+            region = DemographicsRegion.UK,
+            response = DemographicsResponse.empty,
+        )
+
+        // then
+        assertThat(fields).contains(DemographicsField.UKEthnicity)
+        assertThat(fields).containsNoneOf(DemographicsField.RaceEthnicity, DemographicsField.LatinoStatus)
+    }
+
+    @Test
+    fun `a UK participant outside Scotland is asked for the NHS number`() {
+        // given
+        val response = DemographicsResponseFixtures.create(
+            ukRegion = UKRegion.Wales(county = UKRegion.County(name = "Powys")),
+        )
+
+        // when
+        val fields = rules.fields(
+            region = DemographicsRegion.UK,
+            response = response,
+        )
+
+        // then
+        assertThat(fields).contains(DemographicsField.NHSNumber)
+        assertThat(fields).doesNotContain(DemographicsField.CHINumber)
+    }
+
+    @Test
+    fun `a UK participant in Scotland is asked for the CHI number instead of the NHS number`() {
+        // given
+        val response = DemographicsResponseFixtures.create(
+            ukRegion = UKRegion.Scotland(county = UKRegion.County(name = "Fife")),
+        )
+
+        // when
+        val fields = rules.fields(
+            region = DemographicsRegion.UK,
+            response = response,
+        )
+
+        // then
+        assertThat(fields).contains(DemographicsField.CHINumber)
+        assertThat(fields).doesNotContain(DemographicsField.NHSNumber)
+    }
+
+    @Test
+    fun `the US form asks for neither the postcode nor a health service number`() {
+        // when
+        val fields = rules.fields(
+            region = DemographicsRegion.US,
+            response = DemographicsResponse.empty,
+        )
+
+        // then
+        assertThat(fields).containsNoneOf(
+            DemographicsField.UKEthnicity,
+            DemographicsField.UKPostcode,
+            DemographicsField.CHINumber,
+        )
     }
 
     @Test
@@ -84,7 +156,7 @@ class DemographicsRulesTest {
             DemographicsField.GenderIdentity,
             DemographicsField.Height,
             DemographicsField.Weight,
-            DemographicsField.RaceEthnicity,
+            DemographicsField.UKEthnicity,
             DemographicsField.Comorbidities,
             DemographicsField.StageOfChange,
             DemographicsField.UKEducation,

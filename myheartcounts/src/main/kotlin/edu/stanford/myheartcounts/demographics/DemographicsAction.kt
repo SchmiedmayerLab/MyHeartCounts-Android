@@ -13,9 +13,11 @@ import edu.stanford.myheartcounts.demographics.ui.DemographicsLayout
 import edu.stanford.myheartcounts.demographics.ui.DemographicsMenu
 import edu.stanford.myheartcounts.model.demographics.BiologicalSex
 import edu.stanford.myheartcounts.model.demographics.BloodType
+import edu.stanford.myheartcounts.model.demographics.CHINumber
 import edu.stanford.myheartcounts.model.demographics.Comorbidities
 import edu.stanford.myheartcounts.model.demographics.EducationStatusUK
 import edu.stanford.myheartcounts.model.demographics.EducationStatusUS
+import edu.stanford.myheartcounts.model.demographics.EthnicityUK
 import edu.stanford.myheartcounts.model.demographics.HouseholdIncomeUK
 import edu.stanford.myheartcounts.model.demographics.HouseholdIncomeUS
 import edu.stanford.myheartcounts.model.demographics.LatinoStatusOption
@@ -23,6 +25,7 @@ import edu.stanford.myheartcounts.model.demographics.MHCGenderIdentity
 import edu.stanford.myheartcounts.model.demographics.NHSNumber
 import edu.stanford.myheartcounts.model.demographics.RaceEthnicity
 import edu.stanford.myheartcounts.model.demographics.StageOfChangeOption
+import edu.stanford.myheartcounts.model.demographics.UKPostcode
 import edu.stanford.myheartcounts.model.demographics.UKRegion
 import edu.stanford.myheartcounts.model.demographics.USRegion
 import edu.stanford.myheartcounts.ui.choice.MonthYearPicker
@@ -72,6 +75,11 @@ sealed interface DemographicsAction {
     data object NHSNumberHelpSelected : DemographicsAction
 
     /**
+     * The participant asked where to find their CHI number.
+     */
+    data object CHINumberHelpSelected : DemographicsAction
+
+    /**
      * The participant chose the UK [nation] whose counties to choose from.
      */
     data class UKNationSelected(val nation: String) : DemographicsAction
@@ -118,11 +126,15 @@ sealed interface DemographicsAction {
 
     data class LatinoStatusChanged(val value: LatinoStatusOption?) : ResponseChanged
 
+    data class UKEthnicityChanged(val value: EthnicityUK?) : ResponseChanged
+
     data class ComorbiditiesChanged(val value: Comorbidities?) : ResponseChanged
 
     data class USRegionChanged(val value: USRegion?) : ResponseChanged
 
     data class UKRegionChanged(val value: UKRegion?) : ResponseChanged
+
+    data class UKPostcodeChanged(val value: UKPostcode?) : ResponseChanged
 
     data class EducationUSChanged(val value: EducationStatusUS?) : ResponseChanged
 
@@ -133,6 +145,8 @@ sealed interface DemographicsAction {
     data class HouseholdIncomeUKChanged(val value: HouseholdIncomeUK?) : ResponseChanged
 
     data class NHSNumberChanged(val value: NHSNumber?) : ResponseChanged
+
+    data class CHINumberChanged(val value: CHINumber?) : ResponseChanged
 
     data class StageOfChangeChanged(val value: StageOfChangeOption?) : ResponseChanged
 

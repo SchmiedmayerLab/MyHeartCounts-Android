@@ -55,18 +55,20 @@ import org.grovealliance.ui.theme.ThemePreviews
  * The demographics questions: the health import card above the question [sections], each shown as
  * its own card, with the [datePicker] open on one of the questions, if any.
  *
- * @param sections the health import card and the question sections, in display order
+ * @param sections the health import card and the question sections, in display order, following
+ *   the questions the answers so far call for
  * @param datePicker the date picker currently open
  * @param scaffoldState carries the sheets shown above the layout
  */
 data class DemographicsLayout(
-    val sections: GroveSectionList,
+    val sections: StateFlow<GroveSectionList>,
     val datePicker: StateFlow<DemographicsDatePicker?>,
     val scaffoldState: GroveScaffoldState,
 ) : ComposableContent {
 
     @Composable
     override fun Content(modifier: Modifier) {
+        val sections by sections.collectAsStateWithLifecycle()
         val datePicker by datePicker.collectAsStateWithLifecycle()
 
         GroveScaffold(state = scaffoldState) {
@@ -218,91 +220,95 @@ private class DemographicsLayoutPreviewProvider : PreviewParameterProvider<Demog
         onClick = {},
     )
     private val base = DemographicsLayout(
-        sections = groveSectionList {
-            section(key = "health-import") {
-                content(
-                    key = "health-import",
-                    content = healthImport,
-                )
-            }
-            section(key = "personal") {
-                card(key = "questions") {
-                    row(
-                        key = "gender-identity",
-                        content = row,
-                    )
-                    row(
-                        key = "blood-type",
-                        content = row.copy(
-                            field = DemographicsField.BloodType,
-                            label = StringResource("Blood Type"),
-                            value = MutableStateFlow(
-                                DemographicsLayout.Value(
-                                    text = StringResource("A+"),
-                                    isOptional = true,
-                                ),
-                            ),
-                        ),
+        sections = MutableStateFlow(
+            groveSectionList {
+                section(key = "health-import") {
+                    content(
+                        key = "health-import",
+                        content = healthImport,
                     )
                 }
-            }
-            section(key = "conditions") {
-                card(key = "questions") {
-                    row(
-                        key = "comorbidities",
-                        content = row.copy(
-                            field = DemographicsField.Comorbidities,
-                            label = StringResource("Comorbidities"),
-                            value = MutableStateFlow(
-                                DemographicsLayout.Value(
-                                    text = StringResource("Not Set"),
-                                    isOptional = true,
-                                ),
-                            ),
-                            accessory = DemographicsLayout.Accessory.Disclosure,
-                        ),
-                    )
-                }
-            }
-        },
-        datePicker = MutableStateFlow(null),
-        scaffoldState = GroveScaffoldState(),
-    )
-    override val values = sequenceOf(
-        base,
-        base.copy(
-            sections = groveSectionList {
                 section(key = "personal") {
                     card(key = "questions") {
                         row(
                             key = "gender-identity",
+                            content = row,
+                        )
+                        row(
+                            key = "blood-type",
                             content = row.copy(
-                                menu = MutableStateFlow(
-                                    DemographicsMenu(
-                                        field = DemographicsField.GenderIdentity,
-                                        options = listOf(
-                                            DemographicsMenu.Option(
-                                                index = 0,
-                                                label = StringResource("Female"),
-                                                isSelected = true,
-                                                isFollowedByDivider = false,
-                                            ),
-                                            DemographicsMenu.Option(
-                                                index = 1,
-                                                label = StringResource("Male"),
-                                                isSelected = false,
-                                                isFollowedByDivider = false,
-                                            ),
-                                        ),
-                                        onSelect = {},
-                                        onDismiss = {},
+                                field = DemographicsField.BloodType,
+                                label = StringResource("Blood Type"),
+                                value = MutableStateFlow(
+                                    DemographicsLayout.Value(
+                                        text = StringResource("A+"),
+                                        isOptional = true,
                                     ),
                                 ),
                             ),
                         )
                     }
                 }
+                section(key = "conditions") {
+                    card(key = "questions") {
+                        row(
+                            key = "comorbidities",
+                            content = row.copy(
+                                field = DemographicsField.Comorbidities,
+                                label = StringResource("Comorbidities"),
+                                value = MutableStateFlow(
+                                    DemographicsLayout.Value(
+                                        text = StringResource("Not Set"),
+                                        isOptional = true,
+                                    ),
+                                ),
+                                accessory = DemographicsLayout.Accessory.Disclosure,
+                            ),
+                        )
+                    }
+                }
             },
+        ),
+        datePicker = MutableStateFlow(null),
+        scaffoldState = GroveScaffoldState(),
+    )
+    override val values = sequenceOf(
+        base,
+        base.copy(
+            sections = MutableStateFlow(
+                groveSectionList {
+                    section(key = "personal") {
+                        card(key = "questions") {
+                            row(
+                                key = "gender-identity",
+                                content = row.copy(
+                                    menu = MutableStateFlow(
+                                        DemographicsMenu(
+                                            field = DemographicsField.GenderIdentity,
+                                            options = listOf(
+                                                DemographicsMenu.Option(
+                                                    index = 0,
+                                                    label = StringResource("Female"),
+                                                    isSelected = true,
+                                                    isFollowedByDivider = false,
+                                                ),
+                                                DemographicsMenu.Option(
+                                                    index = 1,
+                                                    label = StringResource("Male"),
+                                                    isSelected = false,
+                                                    isFollowedByDivider = false,
+                                                ),
+                                            ),
+                                            onSelect = {},
+                                            onDismiss = {},
+                                        ),
+                                    ),
+                                ),
+                            )
+                        }
+                    }
+                },
+            ),
         ),
     )
 }

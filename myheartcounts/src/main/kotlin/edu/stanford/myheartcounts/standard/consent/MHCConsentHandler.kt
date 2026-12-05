@@ -58,6 +58,13 @@ interface MHCConsentHandler {
     suspend fun upload(responses: ConsentResponses): Result<Unit>
 
     /**
+     * Uploads a signed withdrawal form, written in the consent format as [markdown], next to the
+     * consent forms. It is stored like a consent form, without changing the participant's consent
+     * fields.
+     */
+    suspend fun uploadWithdrawalForm(markdown: String, responses: ConsentResponses): Result<Unit>
+
+    /**
      * Offers the form through the system share sheet, as a PDF named after the document's title.
      */
     suspend fun share(responses: ConsentResponses): Result<Unit>
@@ -84,8 +91,43 @@ class MHCConsentHandlerImpl(
     private val logger by mhcFirebaseLogger()
 
     override suspend fun upload(responses: ConsentResponses): Result<Unit> = runCatchingAsync {
-        val consentForms = firestore.consentForms()
         val document = documentProvider.document()
+        val signed = store(
+            document = document,
+            responses = responses,
+        )
+        recordOnAccount(
+            responses = signed.responses,
+            version = document.metadata.version?.toString(),
+            signedAt = signed.signedAt,
+        )
+    }.onFailure { throwable ->
+        logger.e(throwable) { "Failed to upload the signed consent form." }
+    }
+
+    override suspend fun uploadWithdrawalForm(markdown: String, responses: ConsentResponses): Result<Unit> = runCatchingAsync {
+        val document = MarkdownDocument.process(
+            text = markdown,
+            customElementNames = MHCConsentDocumentProvider.CONSENT_ELEMENT_NAMES,
+        )
+        store(
+            document = document,
+            responses = responses,
+        )
+        Unit
+    }.onFailure { throwable ->
+        logger.e(throwable) { "Failed to upload the signed withdrawal form." }
+    }
+
+    /**
+     * Renders [document] with [responses] and stores the PDF with the document's metadata and the
+     * answers; returns the answers as rendered and when the form was signed.
+     */
+    private suspend fun store(
+        document: MarkdownDocument,
+        responses: ConsentResponses,
+    ): SignedForm {
+        val consentForms = firestore.consentForms()
         val form = formRenderer.render(
             document = document,
             responses = responses,
@@ -106,14 +148,10 @@ class MHCConsentHandlerImpl(
             .child("${signedAt.epochSecond}.pdf")
             .putBytes(form.pdf, metadata)
             .await()
-
-        recordOnAccount(
+        return SignedForm(
             responses = form.responses,
-            version = version,
             signedAt = signedAt,
         )
-    }.onFailure { throwable ->
-        logger.e(throwable) { "Failed to upload the signed consent form." }
     }
 
     override suspend fun share(responses: ConsentResponses): Result<Unit> = runCatchingAsync {
@@ -183,6 +221,11 @@ class MHCConsentHandlerImpl(
             strategy = MapSerializer(String.serializer(), String.serializer()),
         )
     }
+
+    private data class SignedForm(
+        val responses: ConsentResponses,
+        val signedAt: Instant,
+    )
 
     private companion object {
         const val PDF_MIME_TYPE = "application/pdf"

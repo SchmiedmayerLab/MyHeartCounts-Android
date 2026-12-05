@@ -27,4 +27,14 @@ enum class DemographicsEntry {
      * The NHS number; an empty entry clears it.
      */
     NHSNumber,
+
+    /**
+     * The CHI number; an empty entry clears it.
+     */
+    CHINumber,
+
+    /**
+     * The UK postcode; an empty entry clears it.
+     */
+    UKPostcode,
 }

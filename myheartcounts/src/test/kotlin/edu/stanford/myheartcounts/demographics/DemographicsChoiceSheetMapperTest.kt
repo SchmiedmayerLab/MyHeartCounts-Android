@@ -15,6 +15,7 @@ import edu.stanford.myheartcounts.comorbidities.DiagnosisDateMapperImpl
 import edu.stanford.myheartcounts.demographics.ui.DemographicsChoiceSheet
 import edu.stanford.myheartcounts.model.demographics.Comorbidities
 import edu.stanford.myheartcounts.model.demographics.EducationStatusUK
+import edu.stanford.myheartcounts.model.demographics.EthnicityUK
 import edu.stanford.myheartcounts.model.demographics.HouseholdIncomeUK
 import edu.stanford.myheartcounts.model.demographics.RaceEthnicity
 import edu.stanford.myheartcounts.model.demographics.UKRegion
@@ -202,6 +203,43 @@ class DemographicsChoiceSheetMapperTest {
             DemographicsAction.HouseholdIncomeUKChanged(value = HouseholdIncomeUK.ABOVE_150K),
             DemographicsAction.SheetClosed,
         ).inOrder()
+    }
+
+    @Test
+    fun `the UK ethnicity sheet offers the UK ethnic groups and stores the chosen one`() {
+        // given
+        val sheet = mapper.mapRaceEthnicitySheet(input = input(region = DemographicsRegion.UK))
+
+        // when
+        sheet.option(title = StringResource(MHCStrings.demographics_uk_ethnicity_mixedormultiple)).onClick()
+
+        // then
+        assertThat(sheet.options().map { it.title }).containsAtLeast(
+            StringResource(MHCStrings.demographics_uk_ethnicity_white),
+            StringResource(MHCStrings.demographics_uk_ethnicity_mixedormultiple),
+            StringResource(MHCStrings.demographics_uk_ethnicity_asianorasianbritish),
+            StringResource(MHCStrings.demographics_uk_ethnicity_blackafricancaribbeanorblackbritish),
+            StringResource(MHCStrings.demographics_uk_ethnicity_other),
+            StringResource(MHCStrings.demographics_uk_ethnicity_prefernottosay),
+        ).inOrder()
+        assertThat(pushedActions).containsExactly(
+            DemographicsAction.UKEthnicityChanged(value = EthnicityUK.MIXED_OR_MULTIPLE),
+            DemographicsAction.SheetClosed,
+        ).inOrder()
+    }
+
+    @Test
+    fun `the county sheet lists only the chosen nation's counties`() {
+        // when
+        val sheet = mapper.mapUKCountySheet(
+            nation = "scotland",
+            input = input(region = DemographicsRegion.UK),
+        )
+
+        // then
+        val counties = sheet.options().map { it.title }
+        assertThat(counties).contains(StringResource("Fife"))
+        assertThat(counties).containsNoneOf(StringResource("Kent"), StringResource("Powys"))
     }
 
     @Test

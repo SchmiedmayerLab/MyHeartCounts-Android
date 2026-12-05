@@ -51,6 +51,7 @@ import edu.stanford.myheartcounts.stats.ParticipationStatsScreen
 import edu.stanford.myheartcounts.study.StudyScreen
 import edu.stanford.myheartcounts.task.PerformTaskScreen
 import edu.stanford.myheartcounts.ui.MHCAppTheme
+import edu.stanford.myheartcounts.withdrawal.ui.WithdrawalFormScreen
 import edu.stanford.myheartcounts.workoutpreference.ui.WorkoutPreferenceScreen
 import edu.stanford.myheartcounts.workoutpreference.ui.WorkoutPreferenceScreenMode
 import kotlinx.coroutines.launch
@@ -201,6 +202,9 @@ class MainActivity : AppCompatActivity() {
                 }
                 sheet<MHCRoute.PrivacyPolicy> {
                     PrivacyPolicyScreen()
+                }
+                entry<MHCRoute.WithdrawalForm> {
+                    WithdrawalFormScreen()
                 }
                 entry<MHCRoute.SignedConsentForms> {
                     SignedConsentFormsScreen()

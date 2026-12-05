@@ -16,8 +16,10 @@ import edu.stanford.myheartcounts.demographics.ui.DemographicsDatePicker
 import edu.stanford.myheartcounts.demographics.ui.DemographicsMenu
 import edu.stanford.myheartcounts.demographics.ui.DemographicsScreenContent
 import edu.stanford.myheartcounts.demographics.ui.DemographicsScreenMode
+import edu.stanford.myheartcounts.model.demographics.CHINumber
 import edu.stanford.myheartcounts.model.demographics.Comorbidities
 import edu.stanford.myheartcounts.model.demographics.NHSNumber
+import edu.stanford.myheartcounts.model.demographics.UKPostcode
 import edu.stanford.myheartcounts.navigation.MHCRoute
 import edu.stanford.myheartcounts.navigation.NavigationEvent
 import edu.stanford.myheartcounts.navigation.Navigator
@@ -122,6 +124,9 @@ class DemographicsViewModel(
             DemographicsAction.NHSNumberHelpSelected -> navigator.push(
                 event = NavigationEvent.OpenUrl(url = NHS_NUMBER_HELP_URL),
             )
+            DemographicsAction.CHINumberHelpSelected -> navigator.push(
+                event = NavigationEvent.OpenUrl(url = CHI_NUMBER_HELP_URL),
+            )
             is DemographicsAction.UKNationSelected -> scaffoldState.showBottomSheet(
                 sheet = choiceSheetMapper.mapUKCountySheet(
                     nation = action.nation,
@@ -177,7 +182,10 @@ class DemographicsViewModel(
             DemographicsField.Height -> openEntry(entry = DemographicsEntry.Height)
             DemographicsField.Weight -> openEntry(entry = DemographicsEntry.Weight)
             DemographicsField.NHSNumber -> openEntry(entry = DemographicsEntry.NHSNumber)
-            DemographicsField.RaceEthnicity -> showSheet(sheet = choiceSheetMapper.mapRaceEthnicitySheet(input = input))
+            DemographicsField.CHINumber -> openEntry(entry = DemographicsEntry.CHINumber)
+            DemographicsField.UKPostcode -> openEntry(entry = DemographicsEntry.UKPostcode)
+            DemographicsField.RaceEthnicity, DemographicsField.UKEthnicity ->
+                showSheet(sheet = choiceSheetMapper.mapRaceEthnicitySheet(input = input))
             DemographicsField.LatinoStatus -> showSheet(sheet = choiceSheetMapper.mapLatinoStatusSheet(input = input))
             DemographicsField.Comorbidities -> openComorbidities()
             DemographicsField.USRegion, DemographicsField.UKRegion ->
@@ -230,34 +238,58 @@ class DemographicsViewModel(
     }
 
     private fun saveEntry() {
-        val texts = entryText.value
-        val text = texts.firstOrNull().orEmpty()
-        when (entry) {
-            DemographicsEntry.Height -> measurementMapper.mapHeightInCm(entry = texts)?.let {
-                onAction(action = DemographicsAction.HeightChanged(heightInCm = it))
+        entry
+            ?.let {
+                entryChange(
+                    entry = it,
+                    texts = entryText.value,
+                )
             }
-            DemographicsEntry.Weight -> measurementMapper.mapWeightInKg(entry = texts)?.let {
-                onAction(action = DemographicsAction.WeightChanged(weightInKg = it))
-            }
-            DemographicsEntry.NHSNumber -> if (text.isBlank()) {
-                onAction(action = DemographicsAction.NHSNumberChanged(value = null))
-            } else {
-                NHSNumber.validating(input = text)?.let {
-                    onAction(action = DemographicsAction.NHSNumberChanged(value = it))
-                }
-            }
-            null -> Unit
-        }
+            ?.let { onAction(action = it) }
         scaffoldState.dismissBottomSheet()
     }
 
-    private fun canSave(entry: DemographicsEntry, text: List<String>) = when (entry) {
-        DemographicsEntry.Height -> measurementMapper.mapHeightInCm(entry = text) != null
-        DemographicsEntry.Weight -> measurementMapper.mapWeightInKg(entry = text) != null
-        DemographicsEntry.NHSNumber -> text.firstOrNull().orEmpty().let {
-            it.isBlank() || NHSNumber.validating(input = it) != null
+    private fun canSave(entry: DemographicsEntry, text: List<String>) = entryChange(
+        entry = entry,
+        texts = text,
+    ) != null
+
+    /**
+     * The answer [texts] typed into the sheet of [entry] save, or `null` while they are no valid
+     * answer. Clearing the text of an optional entry clears its answer.
+     */
+    private fun entryChange(entry: DemographicsEntry, texts: List<String>): DemographicsAction.ResponseChanged? {
+        val text = texts.firstOrNull().orEmpty()
+        return when (entry) {
+            DemographicsEntry.Height -> measurementMapper.mapHeightInCm(entry = texts)?.let {
+                DemographicsAction.HeightChanged(heightInCm = it)
+            }
+            DemographicsEntry.Weight -> measurementMapper.mapWeightInKg(entry = texts)?.let {
+                DemographicsAction.WeightChanged(weightInKg = it)
+            }
+            DemographicsEntry.NHSNumber -> optionalChange(
+                text = text,
+                parse = NHSNumber::validating,
+                change = DemographicsAction::NHSNumberChanged,
+            )
+            DemographicsEntry.CHINumber -> optionalChange(
+                text = text,
+                parse = CHINumber::validating,
+                change = DemographicsAction::CHINumberChanged,
+            )
+            DemographicsEntry.UKPostcode -> optionalChange(
+                text = text,
+                parse = UKPostcode::validating,
+                change = DemographicsAction::UKPostcodeChanged,
+            )
         }
     }
+
+    private fun <T : Any> optionalChange(
+        text: String,
+        parse: (String) -> T?,
+        change: (T?) -> DemographicsAction.ResponseChanged,
+    ): DemographicsAction.ResponseChanged? = if (text.isBlank()) change(null) else parse(text)?.let(change)
 
     private fun savableAppBar(canSave: Boolean) = entry
         ?.let {
@@ -279,14 +311,17 @@ class DemographicsViewModel(
         is DemographicsAction.WeightChanged -> copy(weightInKg = change.weightInKg)
         is DemographicsAction.RaceEthnicityChanged -> copy(raceEthnicity = change.value)
         is DemographicsAction.LatinoStatusChanged -> copy(latinoStatus = change.value)
+        is DemographicsAction.UKEthnicityChanged -> copy(ethnicityUK = change.value)
         is DemographicsAction.ComorbiditiesChanged -> copy(comorbidities = change.value)
         is DemographicsAction.USRegionChanged -> copy(usRegion = change.value)
         is DemographicsAction.UKRegionChanged -> copy(ukRegion = change.value)
+        is DemographicsAction.UKPostcodeChanged -> copy(ukPostcode = change.value)
         is DemographicsAction.EducationUSChanged -> copy(educationUS = change.value)
         is DemographicsAction.EducationUKChanged -> copy(educationUK = change.value)
         is DemographicsAction.HouseholdIncomeUSChanged -> copy(householdIncomeUS = change.value)
         is DemographicsAction.HouseholdIncomeUKChanged -> copy(householdIncomeUK = change.value)
         is DemographicsAction.NHSNumberChanged -> copy(nhsNumber = change.value)
+        is DemographicsAction.CHINumberChanged -> copy(chiNumber = change.value)
         is DemographicsAction.StageOfChangeChanged -> copy(stageOfChange = change.value)
         is DemographicsAction.ReferralSourceChanged -> copy(referralSource = change.value)
     }
@@ -298,5 +333,6 @@ class DemographicsViewModel(
         const val KEY_MODE = "mode"
 
         private const val NHS_NUMBER_HELP_URL = "https://www.nhs.uk/nhs-services/online-services/find-nhs-number/"
+        private const val CHI_NUMBER_HELP_URL = "https://mycare.scot"
     }
 }

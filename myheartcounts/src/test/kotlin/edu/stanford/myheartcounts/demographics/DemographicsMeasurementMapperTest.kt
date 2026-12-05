@@ -140,22 +140,6 @@ class DemographicsMeasurementMapperTest {
     }
 
     @Test
-    fun `a UK participant enters height in centimetres and weight in pounds`() {
-        // given
-        unitsProvider.setUnits(units = MeasurementUnits.UK)
-
-        // when
-        val heightInCm = mapper.mapHeightInCm(entry = listOf("180"))
-        val weightInKg = mapper.mapWeightInKg(entry = listOf("54"))
-        val acceptedWeightInKg = mapper.mapWeightInKg(entry = listOf("160"))
-
-        // then
-        assertThat(heightInCm).isEqualTo(180.0)
-        assertThat(weightInKg).isNull()
-        assertThat(acceptedWeightInKg).isWithin(TOLERANCE).of(72.5747792)
-    }
-
-    @Test
     fun `stored values are shown with at most two decimals`() {
         // when
         val height = mapper.mapHeightText(heightInCm = 172.72000000000003)

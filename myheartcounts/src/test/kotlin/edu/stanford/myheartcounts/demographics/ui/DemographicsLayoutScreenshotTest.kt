@@ -237,24 +237,26 @@ class DemographicsLayoutScreenshotTest : ScreenshotTest() {
         }
     }
 
-    private fun sections(rows: List<List<DemographicsLayout.Row>>) = groveSectionList {
-        section(key = "health-import") {
-            content(
-                key = "health-import",
-                content = healthImport,
-            )
-        }
-        rows.forEachIndexed { index, questions ->
-            section(key = "$index") {
-                card(key = "questions") {
-                    questions.forEach {
-                        row(
-                            key = it.field.name,
-                            content = it,
-                        )
+    private fun sections(rows: List<List<DemographicsLayout.Row>>) = MutableStateFlow(
+        groveSectionList {
+            section(key = "health-import") {
+                content(
+                    key = "health-import",
+                    content = healthImport,
+                )
+            }
+            rows.forEachIndexed { index, questions ->
+                section(key = "$index") {
+                    card(key = "questions") {
+                        questions.forEach {
+                            row(
+                                key = it.field.name,
+                                content = it,
+                            )
+                        }
                     }
                 }
             }
-        }
-    }
+        },
+    )
 }

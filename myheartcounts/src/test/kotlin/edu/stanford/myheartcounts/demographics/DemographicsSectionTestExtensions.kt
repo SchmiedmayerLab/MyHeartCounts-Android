@@ -14,11 +14,11 @@ import edu.stanford.myheartcounts.ui.choice.ChoiceRow
 import org.grovealliance.ui.GroveSection
 import org.grovealliance.ui.GroveSectionList
 
-internal fun DemographicsLayout.questionSections(): List<List<DemographicsLayout.Row>> = sections.sections
+internal fun DemographicsLayout.questionSections(): List<List<DemographicsLayout.Row>> = sections.value.sections
     .map { section -> section.cardContents().filterIsInstance<DemographicsLayout.Row>() }
     .filter { it.isNotEmpty() }
 
-internal fun DemographicsLayout.healthImport() = sections.sections
+internal fun DemographicsLayout.healthImport() = sections.value.sections
     .single { it.key == "health-import" }
     .elements
     .filterIsInstance<GroveSection.Element.Content>()
