@@ -8,8 +8,7 @@
 package edu.stanford.myheartcounts.standard
 
 import com.google.common.truth.Truth.assertThat
-import org.hl7.fhir.r4.model.IntegerType
-import org.hl7.fhir.r4.model.StringType
+import dev.ohs.fhir.model.r4.Extension
 import org.junit.Test
 
 class MHCAppRevisionTest {
@@ -45,9 +44,9 @@ class MHCAppRevisionTest {
                 "${MHCAppRevision.URL}/osVersion",
             )
             .inOrder()
-        assertThat((children[0].value as StringType).value).isEqualTo("4.2.1")
-        assertThat((children[1].value as IntegerType).value).isEqualTo(123)
-        assertThat((children[2].value as StringType).value).isEqualTo("edu.stanford.myheartcounts")
-        assertThat((children[3].value as StringType).value).isEqualTo("14")
+        assertThat((children[0].value as Extension.Value.String).value.value).isEqualTo("4.2.1")
+        assertThat((children[1].value as Extension.Value.Integer).value.value).isEqualTo(123)
+        assertThat((children[2].value as Extension.Value.String).value.value).isEqualTo("edu.stanford.myheartcounts")
+        assertThat((children[3].value as Extension.Value.String).value.value).isEqualTo("14")
     }
 }

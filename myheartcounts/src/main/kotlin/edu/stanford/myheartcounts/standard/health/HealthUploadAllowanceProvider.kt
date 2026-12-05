@@ -7,7 +7,7 @@
 
 package edu.stanford.myheartcounts.standard.health
 
-import org.grovealliance.core.time.TimeProvider
+import org.grovealliance.core.foundation.TimeProvider
 import org.grovealliance.storage.local.KeyValueStorage
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.days

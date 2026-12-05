@@ -10,7 +10,7 @@ package edu.stanford.myheartcounts.ui
 import com.google.common.truth.Truth.assertThat
 import edu.stanford.myheartcounts.model.StudyVariant
 import edu.stanford.myheartcounts.study.FakeStudyVariantProvider
-import org.grovealliance.core.time.FakeTimeProvider
+import org.grovealliance.core.foundation.FakeTimeProvider
 import org.grovealliance.markdown.MarkdownBlock
 import org.grovealliance.markdown.MarkdownDocument
 import org.grovealliance.ui.StringResource

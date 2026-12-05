@@ -15,7 +15,6 @@ import edu.stanford.myheartcounts.workoutpreference.ui.WorkoutPreferenceScreenCo
 import edu.stanford.myheartcounts.workoutpreference.ui.WorkoutPreferenceScreenMode
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -38,19 +37,17 @@ import org.grovealliance.ui.showErrorToast
 class WorkoutPreferenceViewModel(
     savedStateHandle: SavedStateHandle,
     private val editor: WorkoutPreferenceEditor,
-    mapper: WorkoutPreferenceLayoutMapper,
+    private val mapper: WorkoutPreferenceLayoutMapper,
 ) : ViewModel() {
 
     private val logger by groveLogger()
     private val actionSink = ActionSource(::onAction).sink<WorkoutPreferenceAction>()
     private val eventSink = EventSink<WorkoutPreferenceEvent>()
     private val mode = WorkoutPreferenceScreenMode.valueOf(requireNotNull(savedStateHandle.get<String>(KEY_MODE)))
-    private val isTimePickerOpen = MutableStateFlow(false)
     private val openedPreference = MutableStateFlow(editor.state.value)
     private val input = WorkoutPreferenceLayoutInput(
         mode = mode,
         preference = editor.state,
-        isTimePickerOpen = isTimePickerOpen.asStateFlow(),
         hasChanges = combine(editor.state, openedPreference) { edited, opened -> edited != opened }.stateIn(
             scope = viewModelScope,
             started = SharingStarted.Eagerly,
@@ -84,12 +81,8 @@ class WorkoutPreferenceViewModel(
                 openedPreference.value = editor.state.value
             }
             is WorkoutPreferenceAction.TypeToggled -> editor.toggle(type = action.type)
-            WorkoutPreferenceAction.TimePickerRequested -> isTimePickerOpen.value = true
-            is WorkoutPreferenceAction.TimeSelected -> {
-                editor.select(time = action.time)
-                isTimePickerOpen.value = false
-            }
-            WorkoutPreferenceAction.TimePickerDismissed -> isTimePickerOpen.value = false
+            WorkoutPreferenceAction.TimePickerRequested -> scaffoldState.showDialog(dialog = mapper.mapTimePicker(input = input))
+            is WorkoutPreferenceAction.TimeSelected -> editor.select(time = action.time)
         }
     }
 

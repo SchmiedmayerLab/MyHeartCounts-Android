@@ -7,9 +7,9 @@
 
 package edu.stanford.myheartcounts.standard
 
-import org.hl7.fhir.r4.model.Extension
-import org.hl7.fhir.r4.model.IntegerType
-import org.hl7.fhir.r4.model.StringType
+import dev.ohs.fhir.model.r4.Extension
+import dev.ohs.fhir.model.r4.Integer
+import dev.ohs.fhir.model.r4.String as FhirString
 
 /**
  * Identifies the build of the app that produced an uploaded resource.
@@ -38,12 +38,23 @@ data class MHCAppRevision(
     /**
      * This revision as the [URL] extension.
      */
-    fun toExtension(): Extension = Extension(URL).apply {
-        addExtension(Extension("$URL/version", StringType(version)))
-        addExtension(Extension("$URL/build", IntegerType(build)))
-        addExtension(Extension("$URL/bundleIdentifier", StringType(bundleIdentifier)))
-        addExtension(Extension("$URL/osVersion", StringType(osVersion)))
-    }
+    fun toExtension(): Extension = Extension(
+        url = URL,
+        extension = listOf(
+            string(path = "version", value = version),
+            Extension(
+                url = "$URL/build",
+                `value` = Extension.Value.Integer(Integer(value = build)),
+            ),
+            string(path = "bundleIdentifier", value = bundleIdentifier),
+            string(path = "osVersion", value = osVersion),
+        ),
+    )
+
+    private fun string(path: String, value: String): Extension = Extension(
+        url = "$URL/$path",
+        `value` = Extension.Value.String(FhirString(value = value)),
+    )
 
     companion object {
 

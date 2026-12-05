@@ -22,8 +22,8 @@ import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flatMapLatest
+import org.grovealliance.core.foundation.TimeProvider
 import org.grovealliance.core.lifecycle.AppLifecycle
-import org.grovealliance.core.time.TimeProvider
 import kotlin.math.sqrt
 
 /**

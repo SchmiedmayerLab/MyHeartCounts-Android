@@ -25,7 +25,6 @@ import edu.stanford.myheartcounts.privacy.PrivacyPolicyViewModel
 import edu.stanford.myheartcounts.promptedactions.PromptedActionsViewModel
 import edu.stanford.myheartcounts.stats.ParticipationStatsViewModel
 import edu.stanford.myheartcounts.study.StudyViewModel
-import edu.stanford.myheartcounts.task.PerformTaskViewModel
 import edu.stanford.myheartcounts.upcoming.UpcomingTasksViewModel
 import edu.stanford.myheartcounts.withdrawal.WithdrawalFormViewModel
 import edu.stanford.myheartcounts.workoutpreference.WorkoutPreferenceViewModel
@@ -192,15 +191,6 @@ private fun ConfigurationBuilder.studyViewModels() {
             mapper = dependency(),
             timeProvider = dependency(),
             eventPerformer = dependency(),
-        )
-    }
-    viewModel {
-        PerformTaskViewModel(
-            taskPerformer = dependency(),
-            navigator = dependency(),
-            responseUploader = dependency(),
-            measurementWriter = dependency(),
-            uploadScope = dependency<Concurrency>().ioCoroutineScope(),
         )
     }
     viewModel {

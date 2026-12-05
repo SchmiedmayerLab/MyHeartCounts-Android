@@ -9,14 +9,17 @@ package edu.stanford.myheartcounts
 
 import android.app.Application
 import android.content.Context
+import android.os.Build
 import edu.stanford.myheartcounts.account.account
 import edu.stanford.myheartcounts.di.appConfigurations
 import edu.stanford.myheartcounts.di.appViewModels
 import edu.stanford.myheartcounts.firebase.mhcFirebase
+import edu.stanford.myheartcounts.standard.MHCAppRevision
 import edu.stanford.myheartcounts.standard.MHCStandard
 import edu.stanford.myheartcounts.standard.consent.MHCConsentDocumentProvider
+import edu.stanford.myheartcounts.standard.health.exchange.FhirExchangeIdentifiers
 import edu.stanford.myheartcounts.standard.health.mhcHealth
-import edu.stanford.myheartcounts.study.StudyVariantProvider
+import edu.stanford.myheartcounts.task.MHCQuestionnaireConfigSource
 import org.grovealliance.account.Account
 import org.grovealliance.account.name
 import org.grovealliance.consent.ConsentDocument
@@ -24,8 +27,9 @@ import org.grovealliance.consent.SignatureMetadata
 import org.grovealliance.consent.consent
 import org.grovealliance.core.Configuration
 import org.grovealliance.core.GroveApplication
-import org.grovealliance.core.dependency
 import org.grovealliance.core.logging.GroveLogger
+import org.grovealliance.questionnaire.QuestionnaireWriterContext
+import org.grovealliance.questionnaire.questionnaire
 import org.grovealliance.scheduler.SchedulerNotificationsConfiguration
 import org.grovealliance.scheduler.scheduler
 import org.grovealliance.study.StudyHealthConfiguration
@@ -62,20 +66,44 @@ class MyHeartCountsApplication : Application(), GroveApplication, WorkConfigurat
                     channelDescription = MHCStrings.reminder_notification_channel_description,
                 ),
             )
-            studyManager(
-                preferredLocale = { dependency<StudyVariantProvider>().contentLocale() },
-                health = StudyHealthConfiguration.DEFAULT,
-            )
+            studyManager(health = StudyHealthConfiguration.DEFAULT)
+
+            questionnaire {
+                configSource {
+                    MHCQuestionnaireConfigSource(
+                        requestMapper = dependency(),
+                        questionnaires = dependency(),
+                        scheduler = dependency(),
+                        responseContexts = dependency(),
+                        submitter = dependency(),
+                        timeProvider = dependency(),
+                    )
+                }
+                writerContext {
+                    val revision = dependency<MHCAppRevision>()
+                    QuestionnaireWriterContext(
+                        applicationIdentifierSystem = FhirExchangeIdentifiers.WRITER_APPLICATION,
+                        applicationIdentifier = revision.bundleIdentifier,
+                        applicationName = FhirExchangeIdentifiers.APPLICATION_NAME,
+                        applicationVersion = revision.version,
+                        applicationBuild = revision.build.toString(),
+                        hostModel = revision.deviceModel,
+                        hostOperatingSystemName = FhirExchangeIdentifiers.OPERATING_SYSTEM,
+                        hostOperatingSystemVersion = revision.osVersion,
+                        hostOperatingSystemBuild = Build.ID,
+                    )
+                }
+            }
 
             consent {
                 document {
                     // The same source the signed PDF is rendered from, so the document a
                     // participant reads and the record kept of it cannot diverge.
-                    val documentProvider by dependency<MHCConsentDocumentProvider>()
+                    val documentProvider = dependency<MHCConsentDocumentProvider>()
                     ConsentDocument.Text(text = documentProvider.text())
                 }
                 initialSignatureMetadata {
-                    val account by dependency<Account>()
+                    val account = dependency<Account>()
                     val name = account.details.value?.name
                     SignatureMetadata(
                         givenName = name?.givenName.orEmpty(),

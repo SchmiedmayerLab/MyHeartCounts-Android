@@ -14,6 +14,7 @@ import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
+import org.grovealliance.core.foundation.FakeLocaleProvider
 import org.grovealliance.study.FakeStudyManager
 import org.grovealliance.study.fixtures.StudyEnrollmentFixtures
 import org.grovealliance.studydefinition.StudyBundle
@@ -125,6 +126,7 @@ class MHCStudyBundleProviderImplTest {
     private fun provider() = MHCStudyBundleProviderImpl(
         studyManager = studyManager,
         variantProvider = variantProvider,
+        localeProvider = FakeLocaleProvider(),
         scope = scope.backgroundScope,
         ioDispatcher = StandardTestDispatcher(scheduler = scope.testScheduler),
         remoteSource = remoteSource,

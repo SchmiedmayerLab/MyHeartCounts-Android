@@ -7,15 +7,20 @@
 
 package edu.stanford.myheartcounts.dashboard.entry
 
+import dev.ohs.fhir.model.r4.Code
+import dev.ohs.fhir.model.r4.FhirDateTime
+import dev.ohs.fhir.model.r4.Quantity
+import dev.ohs.fhir.model.r4.Questionnaire
+import dev.ohs.fhir.model.r4.QuestionnaireResponse
 import edu.stanford.myheartcounts.dashboard.HeartScoreComponent
-import org.grovealliance.core.time.TimeProvider
-import org.hl7.fhir.r4.model.BooleanType
-import org.hl7.fhir.r4.model.CodeType
-import org.hl7.fhir.r4.model.Quantity
-import org.hl7.fhir.r4.model.Questionnaire
-import org.hl7.fhir.r4.model.QuestionnaireResponse
+import kotlinx.datetime.toJavaLocalDate
+import kotlinx.datetime.toJavaLocalDateTime
+import org.grovealliance.core.foundation.TimeProvider
 import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneOffset
 import java.util.UUID
+import dev.ohs.fhir.model.r4.Boolean as FhirBoolean
 
 /**
  * Maps a completed questionnaire response to the measurements its questionnaire marks for
@@ -51,14 +56,14 @@ class QuestionnaireMeasurementMapperImpl(
         response: QuestionnaireResponse,
         questionnaire: Questionnaire,
     ): Result<List<HeartScoreEntry>> = runCatching {
-        val answers = response.item.flatMap { it.withNested() }.groupBy { it.linkId }
-        val date = response.authored?.toInstant() ?: timeProvider.nowInstant()
+        val answers = response.item.flatMap { it.withNested() }.groupBy { it.linkId.value }
+        val date = response.authored?.value?.let(::instant) ?: timeProvider.nowInstant()
         questionnaire.item
             .flatMap { it.withNested() }
             .filter { it.marking() == MARKING_MEASUREMENT }
             .mapNotNull { item ->
                 when (item.loincCode()) {
-                    GLUCOSE_CODE -> answers.quantity(linkId = item.linkId, unit = GLUCOSE_UNIT)?.let {
+                    GLUCOSE_CODE -> answers.quantity(linkId = item.linkId.value, unit = GLUCOSE_UNIT)?.let {
                         HeartScoreEntry.Quantity(
                             id = UUID.randomUUID().toString(),
                             date = date,
@@ -77,17 +82,17 @@ class QuestionnaireMeasurementMapperImpl(
     }
 
     private fun bloodPressure(
-        panel: Questionnaire.QuestionnaireItemComponent,
-        answers: Map<String, List<QuestionnaireResponse.QuestionnaireResponseItemComponent>>,
+        panel: Questionnaire.Item,
+        answers: Map<String?, List<QuestionnaireResponse.Item>>,
         date: Instant,
     ): HeartScoreEntry.Pressure? {
         val components = panel.item
             .filter { it.marking() == MARKING_COMPONENT }
-            .associate { it.loincCode() to answers.quantity(linkId = it.linkId, unit = PRESSURE_UNIT) }
+            .associate { it.loincCode() to answers.quantity(linkId = it.linkId.value, unit = PRESSURE_UNIT) }
         val systolic = components[SYSTOLIC_CODE]
         val diastolic = components[DIASTOLIC_CODE]
         if (systolic == null && diastolic == null) return null
-        require(systolic != null && diastolic != null) { "The blood pressure panel '${panel.linkId}' is answered in part." }
+        require(systolic != null && diastolic != null) { "The blood pressure panel '${panel.linkId.value}' is answered in part." }
         return HeartScoreEntry.Pressure(
             id = UUID.randomUUID().toString(),
             date = date,
@@ -96,34 +101,42 @@ class QuestionnaireMeasurementMapperImpl(
         )
     }
 
-    private fun Map<String, List<QuestionnaireResponse.QuestionnaireResponseItemComponent>>.quantity(
-        linkId: String,
+    private fun Map<String?, List<QuestionnaireResponse.Item>>.quantity(
+        linkId: String?,
         unit: String,
     ): Double? {
         val answers = get(linkId).orEmpty().flatMap { it.answer }
         require(answers.size <= 1) { "The question '$linkId' is answered more than once." }
-        val quantity = answers.singleOrNull()?.value as? Quantity ?: return null
-        val answeredUnit = quantity.code ?: quantity.unit
+        val quantity = answers.singleOrNull()?.value?.value as? Quantity ?: return null
+        val answeredUnit = quantity.code?.value ?: quantity.unit?.value
         require(answeredUnit == unit) { "The question '$linkId' is answered in '$answeredUnit' rather than '$unit'." }
-        return quantity.value?.toDouble()
+        return quantity.value?.value?.toString()?.toDouble()
     }
 
-    private fun QuestionnaireResponse.QuestionnaireResponseItemComponent.withNested():
-        List<QuestionnaireResponse.QuestionnaireResponseItemComponent> =
+    private fun QuestionnaireResponse.Item.withNested(): List<QuestionnaireResponse.Item> =
         listOf(this) + item.flatMap { it.withNested() } + answer.flatMap { answer -> answer.item.flatMap { it.withNested() } }
 
-    private fun Questionnaire.QuestionnaireItemComponent.withNested(): List<Questionnaire.QuestionnaireItemComponent> =
+    private fun Questionnaire.Item.withNested(): List<Questionnaire.Item> =
         listOf(this) + item.flatMap { it.withNested() }
 
-    private fun Questionnaire.QuestionnaireItemComponent.marking(): String? =
-        when (val value = getExtensionByUrl(OBSERVATION_EXTRACT_URL)?.value) {
-            is BooleanType -> if (value.booleanValue()) MARKING_MEASUREMENT else null
-            is CodeType -> value.value
+    private fun Questionnaire.Item.marking(): String? =
+        when (val value = extension.firstOrNull { it.url == OBSERVATION_EXTRACT_URL }?.value?.value) {
+            is FhirBoolean -> if (value.value == true) MARKING_MEASUREMENT else null
+            is Code -> value.value
             else -> null
         }
 
-    private fun Questionnaire.QuestionnaireItemComponent.loincCode(): String? =
-        code.firstOrNull { it.system == LOINC }?.code
+    private fun Questionnaire.Item.loincCode(): String? =
+        code.firstOrNull { it.system?.value == LOINC }?.code?.value
+
+    private fun instant(value: FhirDateTime): Instant = when (value) {
+        is FhirDateTime.DateTime -> value.dateTime.toJavaLocalDateTime().toInstant(ZoneOffset.of(value.utcOffset.toString()))
+        is FhirDateTime.Date -> value.date.toJavaLocalDate().atStartOfDay(timeProvider.currentZone()).toInstant()
+        is FhirDateTime.YearMonth -> LocalDate.of(value.value.year, value.value.month.ordinal + 1, 1)
+            .atStartOfDay(timeProvider.currentZone())
+            .toInstant()
+        is FhirDateTime.Year -> LocalDate.of(value.value, 1, 1).atStartOfDay(timeProvider.currentZone()).toInstant()
+    }
 
     private companion object {
         const val OBSERVATION_EXTRACT_URL = "http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-observationExtract"

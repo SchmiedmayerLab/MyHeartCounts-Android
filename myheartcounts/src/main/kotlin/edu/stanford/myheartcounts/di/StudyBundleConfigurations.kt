@@ -31,6 +31,7 @@ fun ConfigurationBuilder.studyBundleConfigurations() {
         MHCStudyBundleProviderImpl(
             studyManager = dependency(),
             variantProvider = dependency(),
+            localeProvider = dependency(),
             scope = dependency<Concurrency>().ioCoroutineScope(),
             ioDispatcher = dependency<Concurrency>().ioDispatcher(),
             remoteSource = dependency(),

@@ -19,14 +19,16 @@ import edu.stanford.myheartcounts.standard.health.HealthAccess
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.runTest
-import org.grovealliance.core.time.FakeTimeProvider
+import org.grovealliance.core.foundation.FakeTimeProvider
 import org.grovealliance.health.HealthConnectAvailability
 import org.grovealliance.testing.concurrency.MainDispatcherRule
+import org.grovealliance.ui.DatePickerDialog
 import org.grovealliance.ui.StringResource
+import org.grovealliance.ui.TimePickerDialog
+import org.grovealliance.ui.getDialog
 import org.junit.Rule
 import org.junit.Test
 import java.time.Instant
-import java.time.LocalDateTime
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class HeartScoreEntryViewModelTest {
@@ -104,22 +106,18 @@ class HeartScoreEntryViewModelTest {
     }
 
     @Test
-    fun `a picker stays open until a date is chosen or it is dismissed`() {
+    fun `the date and time badges open their pickers over the screen`() {
         // given
-        viewModel()
+        val viewModel = viewModel()
 
         // when
-        mapper.input.actionSink.push(HeartScoreEntryAction.PickerRequested(picker = HeartScoreEntryState.Picker.Date))
-        val opened = mapper.input.state.value.picker
-        mapper.input.actionSink.push(HeartScoreEntryAction.DateChanged(value = LocalDateTime.of(2025, 10, 25, 8, 0)))
-        val afterSelection = mapper.input.state.value.picker
-        mapper.input.actionSink.push(HeartScoreEntryAction.PickerRequested(picker = HeartScoreEntryState.Picker.Time))
-        mapper.input.actionSink.push(HeartScoreEntryAction.PickerDismissed)
+        mapper.input.actionSink.push(HeartScoreEntryAction.PickerRequested(picker = HeartScoreEntryAction.Picker.Date))
+        val date = viewModel.screen.scaffold.getDialog()
+        mapper.input.actionSink.push(HeartScoreEntryAction.PickerRequested(picker = HeartScoreEntryAction.Picker.Time))
 
         // then
-        assertThat(opened).isEqualTo(HeartScoreEntryState.Picker.Date)
-        assertThat(afterSelection).isNull()
-        assertThat(mapper.input.state.value.picker).isNull()
+        assertThat(date).isInstanceOf(DatePickerDialog::class.java)
+        assertThat(viewModel.screen.scaffold.getDialog()).isInstanceOf(TimePickerDialog::class.java)
     }
 
     @Test
@@ -203,6 +201,12 @@ class HeartScoreEntryViewModelTest {
             current = input
             return HeartScoreEntryContentMapperImpl(timeProvider = time).map(input = input)
         }
+
+        override fun mapDatePicker(input: HeartScoreEntryContentInput) =
+            HeartScoreEntryContentMapperImpl(timeProvider = time).mapDatePicker(input = input)
+
+        override fun mapTimePicker(input: HeartScoreEntryContentInput) =
+            HeartScoreEntryContentMapperImpl(timeProvider = time).mapTimePicker(input = input)
     }
 
     private class FakeEntryWriter : HeartScoreEntryWriter {

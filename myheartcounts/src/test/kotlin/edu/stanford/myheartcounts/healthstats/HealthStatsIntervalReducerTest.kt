@@ -17,7 +17,7 @@ import edu.stanford.myheartcounts.healthstats.HealthStatsFixtures.fields
 import edu.stanford.myheartcounts.healthstats.HealthStatsFixtures.range
 import edu.stanford.myheartcounts.healthstats.HealthStatsFixtures.sumBucket
 import edu.stanford.myheartcounts.healthstats.HealthStatsFixtures.weightedBucket
-import org.grovealliance.core.time.FakeTimeProvider
+import org.grovealliance.core.foundation.FakeTimeProvider
 import org.grovealliance.scheduler.InstantRange
 import org.junit.Test
 import java.time.Duration

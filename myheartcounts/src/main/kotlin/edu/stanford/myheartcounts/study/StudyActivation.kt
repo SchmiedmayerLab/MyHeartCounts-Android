@@ -10,7 +10,7 @@ package edu.stanford.myheartcounts.study
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import org.grovealliance.core.time.TimeProvider
+import org.grovealliance.core.foundation.TimeProvider
 import org.grovealliance.storage.local.KeyValueStorage
 import java.time.Instant
 

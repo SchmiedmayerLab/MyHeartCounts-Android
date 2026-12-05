@@ -104,16 +104,16 @@ class FhirExchangeExporterProviderImpl(
     private fun system(rawValue: String) = IdentifierSystem.create(rawValue = rawValue).getOrThrow()
 
     private companion object {
-        const val DEPLOYMENT_ROOT = "https://myheartcounts.stanford.edu/fhir"
-        const val PARTICIPANT = "$DEPLOYMENT_ROOT/identifiers/participant"
+        const val DEPLOYMENT_ROOT = FhirExchangeIdentifiers.DEPLOYMENT_ROOT
+        const val PARTICIPANT = FhirExchangeIdentifiers.PARTICIPANT
         const val RESEARCH_STUDY = "$DEPLOYMENT_ROOT/identifiers/research-study"
         const val RESEARCH_SUBJECT = "$DEPLOYMENT_ROOT/identifiers/research-subject"
         const val REPOSITORY = "$DEPLOYMENT_ROOT/identifiers/repository"
         const val NATIVE_RECORD = "$DEPLOYMENT_ROOT/identifiers/health-connect-record"
-        const val WRITER_APPLICATION = "$DEPLOYMENT_ROOT/identifiers/android-application"
+        const val WRITER_APPLICATION = FhirExchangeIdentifiers.WRITER_APPLICATION
         const val REPOSITORY_SOURCE = "health-connect"
         const val KEY_ID_PREFIX = "s"
-        const val APPLICATION_NAME = "My Heart Counts"
-        const val OPERATING_SYSTEM = "Android"
+        const val APPLICATION_NAME = FhirExchangeIdentifiers.APPLICATION_NAME
+        const val OPERATING_SYSTEM = FhirExchangeIdentifiers.OPERATING_SYSTEM
     }
 }

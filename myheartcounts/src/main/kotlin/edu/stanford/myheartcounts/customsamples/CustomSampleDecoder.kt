@@ -10,7 +10,7 @@
 package edu.stanford.myheartcounts.customsamples
 
 import edu.stanford.myheartcounts.model.HealthUnit
-import org.grovealliance.core.time.TimeProvider
+import org.grovealliance.core.foundation.TimeProvider
 import org.grovealliance.scheduler.InstantRange
 import java.time.DateTimeException
 import java.time.Instant

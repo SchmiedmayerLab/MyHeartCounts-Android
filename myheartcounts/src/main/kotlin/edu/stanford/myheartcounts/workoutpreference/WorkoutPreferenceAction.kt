@@ -34,9 +34,4 @@ sealed interface WorkoutPreferenceAction {
      * The participant chose [time] as the notification time.
      */
     data class TimeSelected(val time: NotificationTime) : WorkoutPreferenceAction
-
-    /**
-     * The participant closed the time picker without choosing.
-     */
-    data object TimePickerDismissed : WorkoutPreferenceAction
 }

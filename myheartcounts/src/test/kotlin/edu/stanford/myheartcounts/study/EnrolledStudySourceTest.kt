@@ -10,6 +10,7 @@ package edu.stanford.myheartcounts.study
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
+import org.grovealliance.core.foundation.FakeLocaleProvider
 import org.grovealliance.foundation.fixtures.UUIDFixtures
 import org.grovealliance.study.FakeStudyManager
 import org.grovealliance.study.fixtures.StudyEnrollmentFixtures
@@ -26,6 +27,7 @@ class EnrolledStudySourceTest {
         studyManager = studyManager,
         studyBundleProvider = FakeMHCStudyBundleProvider().apply { setBundle(bundle = Result.success(bundle)) },
         variantProvider = variantProvider,
+        localeProvider = FakeLocaleProvider(),
     )
 
     @Test

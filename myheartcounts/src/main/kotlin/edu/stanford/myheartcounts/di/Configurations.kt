@@ -109,11 +109,15 @@ import edu.stanford.myheartcounts.standard.MHCEnvironmentTracker
 import edu.stanford.myheartcounts.standard.MHCQuestionnaireUploader
 import edu.stanford.myheartcounts.standard.MeasurementUnitsProvider
 import edu.stanford.myheartcounts.standard.MeasurementUnitsProviderImpl
+import edu.stanford.myheartcounts.standard.QuestionnaireResponseContextProvider
+import edu.stanford.myheartcounts.standard.QuestionnaireResponseContextProviderImpl
 import edu.stanford.myheartcounts.standard.QuestionnaireResponseUploader
 import edu.stanford.myheartcounts.standard.SignOutCleanup
 import edu.stanford.myheartcounts.standard.SignOutCleanupImpl
 import edu.stanford.myheartcounts.standard.health.DevicePowerState
 import edu.stanford.myheartcounts.standard.health.DevicePowerStateImpl
+import edu.stanford.myheartcounts.standard.health.FhirValueMapper
+import edu.stanford.myheartcounts.standard.health.FhirValueMapperImpl
 import edu.stanford.myheartcounts.standard.health.HealthAccess
 import edu.stanford.myheartcounts.standard.health.HealthAccessImpl
 import edu.stanford.myheartcounts.standard.health.HealthObservationMapper
@@ -127,6 +131,7 @@ import edu.stanford.myheartcounts.standard.health.ManagedFileUploadImpl
 import edu.stanford.myheartcounts.standard.health.exchange.HealthExchangePipeline
 import edu.stanford.myheartcounts.study.EnrolledStudySource
 import edu.stanford.myheartcounts.study.EnrolledStudySourceImpl
+import edu.stanford.myheartcounts.study.MHCLocaleProvider
 import edu.stanford.myheartcounts.study.StudyActivation
 import edu.stanford.myheartcounts.study.StudyActivationImpl
 import edu.stanford.myheartcounts.study.StudyArticleSource
@@ -146,8 +151,10 @@ import edu.stanford.myheartcounts.task.EventTileMapper
 import edu.stanford.myheartcounts.task.EventTileMapperImpl
 import edu.stanford.myheartcounts.task.MissedEventsSource
 import edu.stanford.myheartcounts.task.MissedEventsSourceImpl
-import edu.stanford.myheartcounts.task.TaskPerformer
-import edu.stanford.myheartcounts.task.TaskPerformerImpl
+import edu.stanford.myheartcounts.task.QuestionnaireRequestMapper
+import edu.stanford.myheartcounts.task.QuestionnaireRequestMapperImpl
+import edu.stanford.myheartcounts.task.QuestionnaireResponseSubmitter
+import edu.stanford.myheartcounts.task.QuestionnaireResponseSubmitterImpl
 import edu.stanford.myheartcounts.ui.ArticleMapper
 import edu.stanford.myheartcounts.ui.ArticleMapperImpl
 import edu.stanford.myheartcounts.upcoming.UpcomingTasksMapper
@@ -159,6 +166,7 @@ import edu.stanford.myheartcounts.withdrawal.WithdrawalFormSourceImpl
 import org.grovealliance.core.ConfigurationBuilder
 import org.grovealliance.core.GroveDsl
 import org.grovealliance.core.coroutines.Concurrency
+import org.grovealliance.core.foundation.LocaleProvider
 import org.grovealliance.core.lifecycle.AppLifecycle
 import org.grovealliance.storage.local.KeyValueStorageFactory
 import org.grovealliance.storage.local.KeyValueStorageType
@@ -237,8 +245,11 @@ private fun ConfigurationBuilder.firebaseConfigurations() {
     module<QuestionnaireResponseUploader> {
         MHCQuestionnaireUploader(
             firestore = dependency(),
-            appRevision = dependency(),
+            questionnaireJson = dependency(),
         )
+    }
+    factory<QuestionnaireResponseContextProvider> {
+        QuestionnaireResponseContextProviderImpl(account = dependency())
     }
     singleton {
         MHCEnvironmentTracker(
@@ -339,7 +350,8 @@ private fun ConfigurationBuilder.healthConfigurations() {
         )
     }
     singleton { HealthStagingDatabase.create(context = appContext()) }
-    singleton { HealthObservationMapper() }
+    factory<FhirValueMapper> { FhirValueMapperImpl(timeProvider = dependency()) }
+    singleton { HealthObservationMapper(fhirValueMapper = dependency()) }
     singleton<ManagedFileUpload> {
         ManagedFileUploadImpl(
             context = appContext(),
@@ -434,6 +446,7 @@ private fun ConfigurationBuilder.studyConfigurations() {
             account = dependency(),
             accountService = dependency(),
             variantProvider = dependency(),
+            localeProvider = dependency(),
             studyManager = dependency(),
             scope = dependency<Concurrency>().ioCoroutineScope(),
         )
@@ -444,10 +457,16 @@ private fun ConfigurationBuilder.studyConfigurations() {
         StudyArticleSourceImpl(studyBundleProvider = dependency())
     }
 
+    // Questionnaires are rendered in the language the study bundle serves them in.
+    factory<LocaleProvider> {
+        MHCLocaleProvider(variantProvider = dependency())
+    }
+
     factory<StudyQuestionnaireSource> {
         StudyQuestionnaireSourceImpl(
             studyBundleProvider = dependency(),
             ioDispatcher = dependency<Concurrency>().ioDispatcher(),
+            questionnaireJson = dependency(),
         )
     }
 
@@ -466,6 +485,7 @@ private fun ConfigurationBuilder.studyConfigurations() {
             studyManager = dependency(),
             studyBundleProvider = dependency(),
             variantProvider = dependency(),
+            localeProvider = dependency(),
         )
     }
 
@@ -498,7 +518,15 @@ private fun ConfigurationBuilder.taskConfigurations() {
             variantProvider = dependency(),
         )
     }
-    singleton<TaskPerformer> { TaskPerformerImpl(navigator = dependency()) }
+    factory<QuestionnaireRequestMapper> { QuestionnaireRequestMapperImpl() }
+    singleton<QuestionnaireResponseSubmitter> {
+        QuestionnaireResponseSubmitterImpl(
+            scheduler = dependency(),
+            responseUploader = dependency(),
+            measurementWriter = dependency(),
+            scope = dependency<Concurrency>().ioCoroutineScope(),
+        )
+    }
     factory<EventTileMapper> {
         EventTileMapperImpl(
             scheduleCalculator = dependency(),
@@ -516,8 +544,8 @@ private fun ConfigurationBuilder.taskConfigurations() {
         EventPerformerImpl(
             articleSource = dependency(),
             articleMapper = dependency(),
-            questionnaireSource = dependency(),
-            taskPerformer = dependency(),
+            navigator = dependency(),
+            requestMapper = dependency(),
             scheduler = dependency(),
         )
     }

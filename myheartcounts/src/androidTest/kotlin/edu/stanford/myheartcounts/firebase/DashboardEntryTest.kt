@@ -129,9 +129,9 @@ class DashboardEntryTest {
             edu.stanford.myheartcounts.study.StudyBundleFiles.Questionnaire.NICOTINE_EXPOSURE,
         )
         for (fileRef in questionnaires) {
-            val questionnaire = source.questionnaire(fileRef = fileRef).getOrThrow().questionnaire
+            val questionnaire = source.questionnaire(fileRef = fileRef).getOrThrow()
             assertThat(questionnaire.item).isNotEmpty()
-            assertThat(questionnaire.url).isNotEmpty()
+            assertThat(questionnaire.url?.value).isNotEmpty()
         }
     }
 

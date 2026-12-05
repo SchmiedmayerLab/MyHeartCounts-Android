@@ -20,6 +20,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.grovealliance.core.coroutines.runCatchingAsync
+import org.grovealliance.core.foundation.LocaleProvider
 import org.grovealliance.core.logging.groveLogger
 import org.grovealliance.study.StudyManager
 import org.grovealliance.studydefinition.FileReference
@@ -33,9 +34,11 @@ import java.io.File
  * The bundle is refreshed whenever the variant changes or a backend becomes available, as it does
  * once a new participant picks their region.
  */
+@Suppress("detekt:LongParameterList")
 class MHCStudyBundleProviderImpl(
     private val studyManager: StudyManager,
     private val variantProvider: StudyVariantProvider,
+    private val localeProvider: LocaleProvider,
     private val scope: CoroutineScope,
     private val ioDispatcher: CoroutineDispatcher,
     private val remoteSource: RemoteStudyBundleSource,
@@ -67,7 +70,7 @@ class MHCStudyBundleProviderImpl(
 
     override suspend fun resolve(fileRef: FileReference): Result<String?> = get().mapCatching { bundle ->
         withContext(ioDispatcher) {
-            bundle.resolve(fileRef = fileRef, locale = variantProvider.contentLocale())
+            bundle.resolve(fileRef = fileRef, locale = localeProvider.getCurrentLocale())
                 ?.takeIf(File::exists)
                 ?.readText()
         }

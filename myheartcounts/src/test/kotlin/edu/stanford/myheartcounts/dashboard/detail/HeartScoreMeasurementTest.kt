@@ -12,7 +12,7 @@ import edu.stanford.myheartcounts.dashboard.HeartHealthScoreCalculatorImpl
 import edu.stanford.myheartcounts.dashboard.HeartHealthScoreFixtures
 import edu.stanford.myheartcounts.dashboard.HeartScoreComponent
 import edu.stanford.myheartcounts.dashboard.HeartScoreMeasurement
-import org.grovealliance.core.time.FakeTimeProvider
+import org.grovealliance.core.foundation.FakeTimeProvider
 import org.junit.Test
 
 class HeartScoreMeasurementTest {

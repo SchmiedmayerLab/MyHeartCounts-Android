@@ -18,7 +18,7 @@ import androidx.health.connect.client.units.Length
 import androidx.health.connect.client.units.Mass
 import androidx.health.connect.client.units.Pressure
 import edu.stanford.myheartcounts.dashboard.HeartScoreComponent
-import org.grovealliance.core.time.TimeProvider
+import org.grovealliance.core.foundation.TimeProvider
 
 /**
  * Converts manual measurements to native records with stable identities for safe retries.

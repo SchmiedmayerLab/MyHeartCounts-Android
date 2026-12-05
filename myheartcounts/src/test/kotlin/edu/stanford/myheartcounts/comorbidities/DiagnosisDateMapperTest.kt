@@ -9,7 +9,7 @@ package edu.stanford.myheartcounts.comorbidities
 
 import com.google.common.truth.Truth.assertThat
 import edu.stanford.myheartcounts.MHCStrings
-import org.grovealliance.core.time.FakeTimeProvider
+import org.grovealliance.core.foundation.FakeTimeProvider
 import org.grovealliance.ui.StringResource
 import org.junit.After
 import org.junit.Before

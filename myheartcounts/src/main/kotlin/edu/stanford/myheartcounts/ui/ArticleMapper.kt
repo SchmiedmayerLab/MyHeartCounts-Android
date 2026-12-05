@@ -9,7 +9,7 @@ package edu.stanford.myheartcounts.ui
 
 import edu.stanford.myheartcounts.model.StudyVariant
 import edu.stanford.myheartcounts.study.StudyVariantProvider
-import org.grovealliance.core.time.TimeProvider
+import org.grovealliance.core.foundation.TimeProvider
 import org.grovealliance.markdown.MarkdownBlock
 import org.grovealliance.markdown.MarkdownDocument
 import org.grovealliance.ui.GroveAppBar

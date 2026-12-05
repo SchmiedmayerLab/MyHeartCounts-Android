@@ -24,7 +24,7 @@ import org.grovealliance.account.AccountKeys
 import org.grovealliance.account.FakeAccount
 import org.grovealliance.account.FakeAccountService
 import org.grovealliance.account.accountId
-import org.grovealliance.core.time.FakeTimeProvider
+import org.grovealliance.core.foundation.FakeTimeProvider
 import org.junit.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)

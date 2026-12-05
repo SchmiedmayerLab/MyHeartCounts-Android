@@ -23,9 +23,7 @@ import edu.stanford.myheartcounts.model.workout.NotificationTime
 import edu.stanford.myheartcounts.model.workout.WorkoutType
 import edu.stanford.myheartcounts.ui.AppBarTextAction
 import edu.stanford.myheartcounts.ui.TextRow
-import edu.stanford.myheartcounts.ui.ValueBadge
 import edu.stanford.myheartcounts.ui.choice.ChoiceRow
-import edu.stanford.myheartcounts.workoutpreference.ui.NotificationTimePicker
 import edu.stanford.myheartcounts.workoutpreference.ui.NotificationTimeRow
 import edu.stanford.myheartcounts.workoutpreference.ui.WorkoutPreferenceLayout
 import edu.stanford.myheartcounts.workoutpreference.ui.WorkoutPreferenceScreenMode
@@ -40,6 +38,8 @@ import org.grovealliance.ui.GroveAppBar
 import org.grovealliance.ui.GroveSectionList
 import org.grovealliance.ui.ImageResource
 import org.grovealliance.ui.StringResource
+import org.grovealliance.ui.TimePickerDialog
+import org.grovealliance.ui.ValueBadge
 import org.grovealliance.ui.groveAppBar
 import org.grovealliance.ui.groveSectionList
 import java.time.LocalTime
@@ -53,10 +53,14 @@ import java.time.format.FormatStyle
 interface WorkoutPreferenceLayoutMapper {
 
     /**
-     * The form showing [WorkoutPreferenceLayoutInput.preference] as it changes, with the time picker
-     * open while [WorkoutPreferenceLayoutInput.isTimePickerOpen].
+     * The form showing [WorkoutPreferenceLayoutInput.preference] as it changes.
      */
     fun map(input: WorkoutPreferenceLayoutInput): WorkoutPreferenceLayout
+
+    /**
+     * The clock for the notification time, opening on the current one.
+     */
+    fun mapTimePicker(input: WorkoutPreferenceLayoutInput): TimePickerDialog
 
     /**
      * The app bar: the title with a back button and, when standalone, a Save action enabled while
@@ -70,7 +74,6 @@ interface WorkoutPreferenceLayoutMapper {
  *
  * @param mode how the form is presented, which decides whether it ends with Continue
  * @param preference the preference as currently edited
- * @param isTimePickerOpen whether the time picker is open
  * @param hasChanges whether the preference differs from the one the screen was displayed with
  * @param scope the scope the form's state and its button run in
  * @param actionSink receives the form's interactions
@@ -80,7 +83,6 @@ interface WorkoutPreferenceLayoutMapper {
 data class WorkoutPreferenceLayoutInput(
     val mode: WorkoutPreferenceScreenMode,
     val preference: StateFlow<WorkoutPreference>,
-    val isTimePickerOpen: StateFlow<Boolean>,
     val hasChanges: StateFlow<Boolean>,
     val scope: CoroutineScope,
     val actionSink: ActionSink<WorkoutPreferenceAction>,
@@ -112,13 +114,6 @@ class WorkoutPreferenceLayoutMapperImpl : WorkoutPreferenceLayoutMapper {
                     input = input,
                 )
             },
-            timePicker = input.isTimePickerOpen
-                .map { isOpen -> if (isOpen) timePicker(input = input) else null }
-                .stateIn(
-                    scope = input.scope,
-                    started = SharingStarted.WhileSubscribed(),
-                    initialValue = null,
-                ),
         )
     }
 
@@ -136,15 +131,15 @@ class WorkoutPreferenceLayoutMapperImpl : WorkoutPreferenceLayoutMapper {
         }
     }
 
-    private fun timePicker(input: WorkoutPreferenceLayoutInput): NotificationTimePicker {
+    override fun mapTimePicker(input: WorkoutPreferenceLayoutInput): TimePickerDialog {
         val time = input.preference.value.notificationTime
-        return NotificationTimePicker(
-            selection = NotificationTimePicker.State(
+        return TimePickerDialog(
+            header = StringResource(MHCStrings.workout_preference_time_header),
+            selection = TimePickerDialog.Time(
                 hour = time.hour,
                 minute = time.minute,
             ),
-            confirmTitle = StringResource(MHCStrings.workout_preference_time_confirm),
-            dismissTitle = StringResource(MHCStrings.workout_preference_time_cancel),
+            minuteStep = NotificationTime.STEP_MINUTES,
             onSelect = { selected ->
                 val selectedTime = NotificationTime(
                     hour = selected.hour,
@@ -152,7 +147,6 @@ class WorkoutPreferenceLayoutMapperImpl : WorkoutPreferenceLayoutMapper {
                 )
                 input.actionSink.push(WorkoutPreferenceAction.TimeSelected(time = selectedTime))
             },
-            onDismiss = { input.actionSink.push(WorkoutPreferenceAction.TimePickerDismissed) },
         )
     }
 

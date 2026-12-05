@@ -8,19 +8,26 @@
 package edu.stanford.myheartcounts.dashboard.entry
 
 import com.google.common.truth.Truth.assertThat
+import dev.ohs.fhir.model.r4.Code
+import dev.ohs.fhir.model.r4.Coding
+import dev.ohs.fhir.model.r4.Extension
+import dev.ohs.fhir.model.r4.Quantity
+import dev.ohs.fhir.model.r4.Questionnaire
+import dev.ohs.fhir.model.r4.QuestionnaireResponse
+import dev.ohs.fhir.model.r4.Uri
+import dev.ohs.fhir.model.r4.terminologies.QuestionnaireItemType
 import edu.stanford.myheartcounts.dashboard.HeartScoreComponent
-import org.grovealliance.core.time.FakeTimeProvider
-import org.hl7.fhir.r4.model.BooleanType
-import org.hl7.fhir.r4.model.CodeType
-import org.hl7.fhir.r4.model.Coding
-import org.hl7.fhir.r4.model.Quantity
-import org.hl7.fhir.r4.model.Questionnaire
-import org.hl7.fhir.r4.model.QuestionnaireResponse
-import org.hl7.fhir.r4.model.Type
+import org.grovealliance.core.foundation.FakeTimeProvider
+import org.grovealliance.questionnaire.fixtures.DateTimeFixtures
+import org.grovealliance.questionnaire.fixtures.QuantityFixtures
+import org.grovealliance.questionnaire.fixtures.QuestionnaireFixtures
+import org.grovealliance.questionnaire.fixtures.QuestionnaireItemFixtures
+import org.grovealliance.questionnaire.fixtures.QuestionnaireResponseFixtures
+import org.grovealliance.questionnaire.fixtures.QuestionnaireResponseItemFixtures
 import org.junit.Before
 import org.junit.Test
 import java.time.Instant
-import java.util.Date
+import dev.ohs.fhir.model.r4.Boolean as FhirBoolean
 
 class QuestionnaireMeasurementMapperTest {
     private val timeProvider = FakeTimeProvider()
@@ -37,7 +44,7 @@ class QuestionnaireMeasurementMapperTest {
         val response = response(
             systolic = millimetresOfMercury(value = 120.0),
             diastolic = millimetresOfMercury(value = 80.0),
-            glucose = Quantity().setValue(95.0).setUnit("mg/dL"),
+            glucose = listOf(QuantityFixtures.create(value = 95.0, unit = "mg/dL")),
         )
 
         // when
@@ -74,7 +81,7 @@ class QuestionnaireMeasurementMapperTest {
         // given
         val response = response(
             systolic = millimetresOfMercury(value = 120.0),
-            glucose = Quantity().setValue(95.0).setUnit("mg/dL"),
+            glucose = listOf(QuantityFixtures.create(value = 95.0, unit = "mg/dL")),
         )
 
         // when
@@ -93,7 +100,7 @@ class QuestionnaireMeasurementMapperTest {
         val response = response(
             systolic = millimetresOfMercury(value = 120.0),
             diastolic = millimetresOfMercury(value = 80.0),
-            glucose = Quantity().setValue(5.3).setUnit("mmol/L"),
+            glucose = listOf(QuantityFixtures.create(value = 5.3, unit = "mmol/L")),
         )
 
         // when
@@ -109,8 +116,12 @@ class QuestionnaireMeasurementMapperTest {
     @Test
     fun `a measurement answered more than once refuses the whole response`() {
         // given
-        val response = response(glucose = Quantity().setValue(95.0).setUnit("mg/dL"))
-        response.item.single { it.linkId == GLUCOSE_LINK_ID }.addAnswer().setValue(Quantity().setValue(99.0).setUnit("mg/dL"))
+        val response = response(
+            glucose = listOf(
+                QuantityFixtures.create(value = 95.0, unit = "mg/dL"),
+                QuantityFixtures.create(value = 99.0, unit = "mg/dL"),
+            ),
+        )
 
         // when
         val result = mapper.mapEntries(
@@ -125,13 +136,11 @@ class QuestionnaireMeasurementMapperTest {
     @Test
     fun `only questions marked for extraction report measurements`() {
         // given
-        val questionnaire = questionnaire().apply {
-            item.single { it.linkId == GLUCOSE_LINK_ID }.removeExtension(OBSERVATION_EXTRACT_URL)
-        }
+        val questionnaire = questionnaire(glucoseMarking = null)
 
         // when
         val entries = mapper.mapEntries(
-            response = response(glucose = Quantity().setValue(95.0).setUnit("mg/dL")),
+            response = response(glucose = listOf(QuantityFixtures.create(value = 95.0, unit = "mg/dL"))),
             questionnaire = questionnaire,
         ).getOrThrow()
 
@@ -142,12 +151,18 @@ class QuestionnaireMeasurementMapperTest {
     @Test
     fun `a marked measurement that cannot be recorded is left out`() {
         // given
-        val questionnaire = questionnaire().apply {
-            addItem(measurement(linkId = "hdl", code = "2085-9", marking = BooleanType(true)))
-        }
-        val response = response(glucose = Quantity().setValue(95.0).setUnit("mg/dL")).apply {
-            addItem().setLinkId("hdl").addAnswer().setValue(Quantity().setValue(50.0).setUnit("mg/dL"))
-        }
+        val questionnaire = questionnaire(
+            extraItems = listOf(measurement(linkId = "hdl", code = "2085-9", marking = measured())),
+        )
+        val response = response(
+            glucose = listOf(QuantityFixtures.create(value = 95.0, unit = "mg/dL")),
+            extraItems = listOf(
+                QuestionnaireResponseItemFixtures.create(
+                    linkId = "hdl",
+                    answers = listOf(QuantityFixtures.create(value = 50.0, unit = "mg/dL")),
+                ),
+            ),
+        )
 
         // when
         val entries = mapper.mapEntries(
@@ -162,7 +177,10 @@ class QuestionnaireMeasurementMapperTest {
     @Test
     fun `a response without an authored time is dated now`() {
         // given
-        val response = response(glucose = Quantity().setValue(95.0).setUnit("mg/dL")).setAuthored(null)
+        val response = response(
+            glucose = listOf(QuantityFixtures.create(value = 95.0, unit = "mg/dL")),
+            authored = null,
+        )
 
         // when
         val entries = mapper.mapEntries(
@@ -174,38 +192,76 @@ class QuestionnaireMeasurementMapperTest {
         assertThat(entries.single().date).isEqualTo(NOW)
     }
 
-    private fun questionnaire() = Questionnaire().apply {
-        addItem(
-            measurement(linkId = PANEL_LINK_ID, code = "85354-9", marking = BooleanType(true))
-                .setType(Questionnaire.QuestionnaireItemType.GROUP)
-                .apply {
-                    addItem(measurement(linkId = SYSTOLIC_LINK_ID, code = "8480-6", marking = CodeType("component")))
-                    addItem(measurement(linkId = DIASTOLIC_LINK_ID, code = "8462-4", marking = CodeType("component")))
-                },
-        )
-        addItem(measurement(linkId = GLUCOSE_LINK_ID, code = "2339-0", marking = BooleanType(true)))
-    }
+    private fun questionnaire(
+        glucoseMarking: Extension.Value? = measured(),
+        extraItems: List<Questionnaire.Item> = emptyList(),
+    ): Questionnaire = QuestionnaireFixtures.create(
+        items = listOf(
+            measurement(
+                linkId = PANEL_LINK_ID,
+                code = "85354-9",
+                marking = measured(),
+                type = QuestionnaireItemType.Group,
+                items = listOf(
+                    measurement(linkId = SYSTOLIC_LINK_ID, code = "8480-6", marking = component()),
+                    measurement(linkId = DIASTOLIC_LINK_ID, code = "8462-4", marking = component()),
+                ),
+            ),
+            measurement(linkId = GLUCOSE_LINK_ID, code = "2339-0", marking = glucoseMarking),
+        ) + extraItems,
+    )
 
-    private fun measurement(linkId: String, code: String, marking: Type) = Questionnaire.QuestionnaireItemComponent()
-        .setLinkId(linkId)
-        .setType(Questionnaire.QuestionnaireItemType.DECIMAL)
-        .addCode(Coding().setSystem("http://loinc.org").setCode(code))
-        .apply { addExtension(OBSERVATION_EXTRACT_URL, marking) }
+    private fun measurement(
+        linkId: String,
+        code: String,
+        marking: Extension.Value?,
+        type: QuestionnaireItemType = QuestionnaireItemType.Decimal,
+        items: List<Questionnaire.Item> = emptyList(),
+    ): Questionnaire.Item = QuestionnaireItemFixtures.create(
+        linkId = linkId,
+        type = type,
+        codes = listOf(
+            Coding(
+                system = Uri(value = "http://loinc.org"),
+                code = Code(value = code),
+            ),
+        ),
+        extensions = listOfNotNull(
+            marking?.let {
+                Extension(
+                    url = OBSERVATION_EXTRACT_URL,
+                    `value` = it,
+                )
+            },
+        ),
+        items = items,
+    )
+
+    private fun measured(): Extension.Value = Extension.Value.Boolean(FhirBoolean(value = true))
+
+    private fun component(): Extension.Value = Extension.Value.Code(Code(value = "component"))
 
     private fun response(
         systolic: Quantity? = null,
         diastolic: Quantity? = null,
-        glucose: Quantity? = null,
-    ) = QuestionnaireResponse().apply {
-        setAuthored(Date.from(AUTHORED))
-        addItem().setLinkId(PANEL_LINK_ID).apply {
-            addItem().setLinkId(SYSTOLIC_LINK_ID).apply { systolic?.let { addAnswer().setValue(it) } }
-            addItem().setLinkId(DIASTOLIC_LINK_ID).apply { diastolic?.let { addAnswer().setValue(it) } }
-        }
-        addItem().setLinkId(GLUCOSE_LINK_ID).apply { glucose?.let { addAnswer().setValue(it) } }
-    }
+        glucose: List<Quantity> = emptyList(),
+        extraItems: List<QuestionnaireResponse.Item> = emptyList(),
+        authored: Instant? = AUTHORED,
+    ): QuestionnaireResponse = QuestionnaireResponseFixtures.create(
+        authored = authored?.let { DateTimeFixtures.create(value = it.toString()) },
+        items = listOf(
+            QuestionnaireResponseItemFixtures.create(
+                linkId = PANEL_LINK_ID,
+                items = listOf(
+                    QuestionnaireResponseItemFixtures.create(linkId = SYSTOLIC_LINK_ID, answers = listOfNotNull(systolic)),
+                    QuestionnaireResponseItemFixtures.create(linkId = DIASTOLIC_LINK_ID, answers = listOfNotNull(diastolic)),
+                ),
+            ),
+            QuestionnaireResponseItemFixtures.create(linkId = GLUCOSE_LINK_ID, answers = glucose),
+        ) + extraItems,
+    )
 
-    private fun millimetresOfMercury(value: Double): Quantity = Quantity().setValue(value).setUnit("mm[Hg]")
+    private fun millimetresOfMercury(value: Double): Quantity = QuantityFixtures.create(value = value, unit = "mm[Hg]")
 
     private companion object {
         const val OBSERVATION_EXTRACT_URL = "http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-observationExtract"

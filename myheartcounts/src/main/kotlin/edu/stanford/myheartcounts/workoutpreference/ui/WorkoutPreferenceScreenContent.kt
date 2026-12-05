@@ -12,13 +12,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import edu.stanford.myheartcounts.ui.TextRow
-import edu.stanford.myheartcounts.ui.ValueBadge
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.grovealliance.ui.ComposableContent
 import org.grovealliance.ui.DisplayedEffect
 import org.grovealliance.ui.GroveScaffold
 import org.grovealliance.ui.GroveScaffoldState
 import org.grovealliance.ui.StringResource
+import org.grovealliance.ui.ValueBadge
 import org.grovealliance.ui.groveAppBar
 import org.grovealliance.ui.groveSectionList
 import org.grovealliance.ui.theme.GroveTheme
@@ -85,7 +85,6 @@ private class WorkoutPreferenceScreenContentPreviewProvider : PreviewParameterPr
                     }
                 },
             ),
-            timePicker = MutableStateFlow(null),
         ),
         onOpened = {},
     )

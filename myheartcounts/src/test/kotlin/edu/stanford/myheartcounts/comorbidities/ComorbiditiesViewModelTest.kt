@@ -14,7 +14,7 @@ import edu.stanford.myheartcounts.navigation.FakeNavigator
 import edu.stanford.myheartcounts.ui.choice.ChoiceRow
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import org.grovealliance.core.time.FakeTimeProvider
+import org.grovealliance.core.foundation.FakeTimeProvider
 import org.grovealliance.testing.concurrency.MainDispatcherRule
 import org.grovealliance.ui.StringResource
 import org.junit.Before

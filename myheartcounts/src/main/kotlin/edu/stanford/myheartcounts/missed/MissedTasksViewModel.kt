@@ -23,8 +23,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import org.grovealliance.core.coroutines.runCatchingAsync
+import org.grovealliance.core.foundation.TimeProvider
 import org.grovealliance.core.logging.groveLogger
-import org.grovealliance.core.time.TimeProvider
 import org.grovealliance.ui.ActionSource
 import org.grovealliance.ui.AsyncTextButton
 import org.grovealliance.ui.GroveErrorLayout

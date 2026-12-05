@@ -11,7 +11,7 @@ import edu.stanford.myheartcounts.task.todayRanges
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flatMapLatest
-import org.grovealliance.core.time.TimeProvider
+import org.grovealliance.core.foundation.TimeProvider
 import org.grovealliance.scheduler.Event
 import org.grovealliance.scheduler.InstantRange
 import org.grovealliance.scheduler.Scheduler

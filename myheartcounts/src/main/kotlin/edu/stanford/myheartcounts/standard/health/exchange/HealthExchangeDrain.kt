@@ -14,7 +14,7 @@ import edu.stanford.myheartcounts.firebase.mhcFirebaseLogger
 import edu.stanford.myheartcounts.standard.health.HealthUploadCategory
 import edu.stanford.myheartcounts.standard.health.ManagedFileUpload
 import org.grovealliance.core.coroutines.runCatchingAsync
-import org.grovealliance.core.time.TimeProvider
+import org.grovealliance.core.foundation.TimeProvider
 import org.grovealliance.fhir.contract.ExchangeGraph
 import org.grovealliance.fhir.contract.ExchangeRecord
 import java.security.MessageDigest

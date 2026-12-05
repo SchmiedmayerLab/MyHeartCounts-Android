@@ -20,6 +20,7 @@ import org.grovealliance.account.AccountService
 import org.grovealliance.account.isAnonymousUser
 import org.grovealliance.account.isIncomplete
 import org.grovealliance.core.Module
+import org.grovealliance.core.foundation.LocaleProvider
 import org.grovealliance.core.logging.groveLogger
 import org.grovealliance.study.StudyManager
 
@@ -35,6 +36,7 @@ class StudyVariantSynchronizer(
     private val account: Account,
     private val accountService: AccountService,
     private val variantProvider: StudyVariantProvider,
+    private val localeProvider: LocaleProvider,
     private val studyManager: StudyManager,
     private val scope: CoroutineScope,
 ) : Module {
@@ -44,7 +46,7 @@ class StudyVariantSynchronizer(
     override fun configure() {
         scope.launch {
             variantProvider.variant.collect {
-                studyManager.updatePreferredLocale(locale = variantProvider.contentLocale())
+                studyManager.updatePreferredLocale(locale = localeProvider.getCurrentLocale())
             }
         }
         scope.launch {

@@ -12,11 +12,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import edu.stanford.myheartcounts.MHCStrings
 import edu.stanford.myheartcounts.ui.AppBarTextAction
-import edu.stanford.myheartcounts.ui.ValueBadge
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.grovealliance.testing.screenshot.ScreenshotTest
 import org.grovealliance.ui.GroveScaffoldState
 import org.grovealliance.ui.StringResource
+import org.grovealliance.ui.ValueBadge
 import org.grovealliance.ui.groveAppBar
 import org.junit.Test
 
@@ -241,16 +241,6 @@ class HeartScoreEntryScreenContentScreenshotTest : ScreenshotTest() {
                         onClick = {},
                     ),
                 ),
-                picker = MutableStateFlow(null),
-                dialog = EntryDateRow.DialogLabels(
-                    title = StringResource(MHCStrings.heart_entry_time),
-                    confirm = StringResource(MHCStrings.heart_entry_confirm),
-                    cancel = StringResource(MHCStrings.heart_entry_cancel),
-                ),
-                isSelectableDate = { true },
-                onDateSelected = {},
-                onTimeSelected = { _, _ -> },
-                onPickerDismissed = {},
             ),
             panels = panels,
             selectedPanel = MutableStateFlow(selectedPanel),

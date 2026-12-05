@@ -18,7 +18,7 @@ import androidx.compose.material.icons.filled.DirectionsWalk
 import androidx.compose.material.icons.filled.MonitorHeart
 import edu.stanford.myheartcounts.MHCPlurals
 import edu.stanford.myheartcounts.MHCStrings
-import org.grovealliance.core.time.TimeProvider
+import org.grovealliance.core.foundation.TimeProvider
 import org.grovealliance.scheduler.Event
 import org.grovealliance.scheduler.ScheduleCalculator
 import org.grovealliance.scheduler.ScheduleDuration

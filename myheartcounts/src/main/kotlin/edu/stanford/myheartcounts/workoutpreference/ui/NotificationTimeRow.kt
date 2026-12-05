@@ -20,11 +20,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import edu.stanford.myheartcounts.ui.ValueBadge
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import org.grovealliance.ui.ComposableContent
 import org.grovealliance.ui.StringResource
+import org.grovealliance.ui.ValueBadge
 import org.grovealliance.ui.theme.Colors
 import org.grovealliance.ui.theme.GroveTheme
 import org.grovealliance.ui.theme.Spacings

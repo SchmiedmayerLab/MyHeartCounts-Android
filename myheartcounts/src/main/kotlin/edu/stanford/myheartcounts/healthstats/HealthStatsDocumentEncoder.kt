@@ -9,7 +9,7 @@ package edu.stanford.myheartcounts.healthstats
 
 import edu.stanford.myheartcounts.firebase.FirebaseSchema.StatsDocument
 import edu.stanford.myheartcounts.firebase.FirebaseSchema.StatsEntry
-import org.grovealliance.core.time.TimeProvider
+import org.grovealliance.core.foundation.TimeProvider
 import java.time.Instant
 import java.time.format.DateTimeFormatter
 

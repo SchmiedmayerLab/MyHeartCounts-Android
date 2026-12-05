@@ -18,7 +18,6 @@ import androidx.compose.material.icons.filled.SportsGymnastics
 import edu.stanford.myheartcounts.MHCStrings
 import edu.stanford.myheartcounts.ui.AppBarTextAction
 import edu.stanford.myheartcounts.ui.TextRow
-import edu.stanford.myheartcounts.ui.ValueBadge
 import edu.stanford.myheartcounts.ui.choice.ChoiceRow
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.grovealliance.testing.screenshot.ScreenshotTest
@@ -26,6 +25,7 @@ import org.grovealliance.ui.AsyncTextButton
 import org.grovealliance.ui.GroveScaffoldState
 import org.grovealliance.ui.ImageResource
 import org.grovealliance.ui.StringResource
+import org.grovealliance.ui.ValueBadge
 import org.grovealliance.ui.groveAppBar
 import org.grovealliance.ui.groveSectionList
 import org.junit.Test
@@ -92,7 +92,6 @@ class WorkoutPreferenceScreenContentScreenshotTest : ScreenshotTest() {
                 continueButton = continueButton,
             ),
         ),
-        timePicker = MutableStateFlow(null),
     )
     private val base = WorkoutPreferenceScreenContent(
         scaffoldState = GroveScaffoldState(

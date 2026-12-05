@@ -13,6 +13,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.flow.StateFlow
+import org.grovealliance.ui.AnimatedContent
 import org.grovealliance.ui.ComposableContent
 import org.grovealliance.ui.GroveScaffold
 import org.grovealliance.ui.GroveScaffoldState
@@ -28,7 +29,7 @@ data class HomeScreenContent(
     override fun Content(modifier: Modifier) {
         GroveScaffold(state = scaffoldState) {
             val layoutState by state.collectAsStateWithLifecycle()
-            layoutState.layout.Content(modifier = modifier.fillMaxSize())
+            layoutState.layout.AnimatedContent(modifier = modifier.fillMaxSize())
         }
     }
 }

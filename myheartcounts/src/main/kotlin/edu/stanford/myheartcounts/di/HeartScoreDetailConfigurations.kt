@@ -97,8 +97,7 @@ private fun ConfigurationBuilder.heartScoreEntryConfigurations() {
     factory<HeartScoreDataEntry> {
         HeartScoreDataEntryImpl(
             navigator = dependency(),
-            questionnaires = dependency(),
-            taskPerformer = dependency(),
+            requestMapper = dependency(),
         )
     }
     singleton<CustomSampleUploader> {
@@ -107,6 +106,7 @@ private fun ConfigurationBuilder.heartScoreEntryConfigurations() {
             appRevision = dependency(),
             studyManager = dependency(),
             timeProvider = dependency(),
+            fhirValueMapper = dependency(),
         )
     }
     factory { HeartScoreRecordMapper(timeProvider = dependency()) }

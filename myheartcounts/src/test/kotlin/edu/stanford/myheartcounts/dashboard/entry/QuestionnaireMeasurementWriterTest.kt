@@ -8,10 +8,12 @@
 package edu.stanford.myheartcounts.dashboard.entry
 
 import com.google.common.truth.Truth.assertThat
+import dev.ohs.fhir.model.r4.Questionnaire
+import dev.ohs.fhir.model.r4.QuestionnaireResponse
 import edu.stanford.myheartcounts.dashboard.HeartScoreComponent
 import kotlinx.coroutines.test.runTest
-import org.hl7.fhir.r4.model.Questionnaire
-import org.hl7.fhir.r4.model.QuestionnaireResponse
+import org.grovealliance.questionnaire.fixtures.QuestionnaireFixtures
+import org.grovealliance.questionnaire.fixtures.QuestionnaireResponseFixtures
 import org.junit.Test
 import java.time.Instant
 
@@ -30,8 +32,8 @@ class QuestionnaireMeasurementWriterTest {
 
         // when
         val result = writer.save(
-            response = QuestionnaireResponse(),
-            questionnaire = Questionnaire(),
+            response = QuestionnaireResponseFixtures.create(),
+            questionnaire = QuestionnaireFixtures.create(),
         )
 
         // then
@@ -46,8 +48,8 @@ class QuestionnaireMeasurementWriterTest {
 
         // when
         val result = writer.save(
-            response = QuestionnaireResponse(),
-            questionnaire = Questionnaire(),
+            response = QuestionnaireResponseFixtures.create(),
+            questionnaire = QuestionnaireFixtures.create(),
         )
 
         // then
@@ -63,8 +65,8 @@ class QuestionnaireMeasurementWriterTest {
 
         // when
         val result = writer.save(
-            response = QuestionnaireResponse(),
-            questionnaire = Questionnaire(),
+            response = QuestionnaireResponseFixtures.create(),
+            questionnaire = QuestionnaireFixtures.create(),
         )
 
         // then

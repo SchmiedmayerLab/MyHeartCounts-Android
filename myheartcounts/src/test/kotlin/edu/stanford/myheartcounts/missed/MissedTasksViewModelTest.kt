@@ -16,7 +16,7 @@ import edu.stanford.myheartcounts.task.TaskListScreenState
 import edu.stanford.myheartcounts.task.ui.TaskListLayout
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.runTest
-import org.grovealliance.core.time.FakeTimeProvider
+import org.grovealliance.core.foundation.FakeTimeProvider
 import org.grovealliance.scheduler.Event
 import org.grovealliance.scheduler.FakeScheduleCalculator
 import org.grovealliance.scheduler.Schedule

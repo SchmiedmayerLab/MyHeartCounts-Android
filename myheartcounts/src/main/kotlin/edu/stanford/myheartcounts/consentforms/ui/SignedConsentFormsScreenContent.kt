@@ -17,6 +17,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import edu.stanford.myheartcounts.consentforms.SignedConsentFormsScreenState
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import org.grovealliance.ui.AnimatedContent
 import org.grovealliance.ui.AsyncTextButton
 import org.grovealliance.ui.CardRow
 import org.grovealliance.ui.ComposableContent
@@ -41,7 +42,7 @@ data class SignedConsentFormsScreenContent(
     override fun Content(modifier: Modifier) {
         val state by state.collectAsStateWithLifecycle()
         GroveScaffold(state = scaffoldState) {
-            state.layout.Content(modifier = modifier.fillMaxSize())
+            state.layout.AnimatedContent(modifier = modifier.fillMaxSize())
         }
     }
 }

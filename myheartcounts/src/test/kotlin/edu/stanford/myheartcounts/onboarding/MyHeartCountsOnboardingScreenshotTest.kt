@@ -33,7 +33,7 @@ import org.grovealliance.onboarding.OnboardingTitle
 import org.grovealliance.testing.screenshot.ScreenshotTest
 import org.grovealliance.ui.AsyncTextButton
 import org.grovealliance.ui.ComposableContent
-import org.grovealliance.ui.GroveSectionsBuilderScope
+import org.grovealliance.ui.GroveSectionListBuilderScope
 import org.grovealliance.ui.ImageResource
 import org.grovealliance.ui.StaticGroveScaffold
 import org.grovealliance.ui.StringResource
@@ -327,7 +327,7 @@ class MyHeartCountsOnboardingScreenshotTest : ScreenshotTest() {
         declineLabel = StringResource(MHCStrings.answer_false),
     )
 
-    private fun GroveSectionsBuilderScope.rowSection(
+    private fun GroveSectionListBuilderScope.rowSection(
         key: String,
         @StringRes title: Int?,
         content: ComposableContent,
@@ -338,7 +338,7 @@ class MyHeartCountsOnboardingScreenshotTest : ScreenshotTest() {
         }
     }
 
-    private fun GroveSectionsBuilderScope.buttonSection(
+    private fun GroveSectionListBuilderScope.buttonSection(
         key: String,
         @StringRes title: Int,
     ) {

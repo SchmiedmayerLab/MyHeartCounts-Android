@@ -8,8 +8,8 @@
 package edu.stanford.myheartcounts.standard.consent
 
 import edu.stanford.myheartcounts.study.MHCStudyBundleProvider
-import edu.stanford.myheartcounts.study.StudyVariantProvider
 import org.grovealliance.core.Module
+import org.grovealliance.core.foundation.LocaleProvider
 import org.grovealliance.markdown.MarkdownDocument
 
 /**
@@ -23,7 +23,7 @@ class MHCConsentDocumentProvider(
 ) : Module {
 
     /**
-     * The consent markdown in the [StudyVariantProvider.contentLocale], as Grove's consent
+     * The consent markdown in the [LocaleProvider.getCurrentLocale], as Grove's consent
      * configuration consumes it.
      *
      * @throws IllegalArgumentException if the study bundle carries no consent document.

@@ -23,12 +23,12 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import edu.stanford.myheartcounts.ui.ValueBadge
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import org.grovealliance.ui.ComposableContent
 import org.grovealliance.ui.GroveCard
 import org.grovealliance.ui.StringResource
+import org.grovealliance.ui.ValueBadge
 import org.grovealliance.ui.theme.Colors
 import org.grovealliance.ui.theme.GroveTheme
 import org.grovealliance.ui.theme.Spacings
@@ -122,16 +122,6 @@ private class EntryFormLayoutPreviewProvider : PreviewParameterProvider<EntryFor
                     onClick = {},
                 ),
             ),
-            picker = MutableStateFlow(null),
-            dialog = EntryDateRow.DialogLabels(
-                title = StringResource("Time"),
-                confirm = StringResource("OK"),
-                cancel = StringResource("Cancel"),
-            ),
-            isSelectableDate = { true },
-            onDateSelected = {},
-            onTimeSelected = { _, _ -> },
-            onPickerDismissed = {},
         ),
         panels = listOf(
             EntryFieldGroup(

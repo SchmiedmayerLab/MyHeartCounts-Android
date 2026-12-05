@@ -23,8 +23,8 @@ import kotlinx.coroutines.launch
 import org.grovealliance.account.Account
 import org.grovealliance.account.AccountDetails
 import org.grovealliance.account.AccountModifications
+import org.grovealliance.core.foundation.TimeProvider
 import org.grovealliance.core.lifecycle.AppLifecycle
-import org.grovealliance.core.time.TimeProvider
 import java.util.Locale
 import java.util.TimeZone
 

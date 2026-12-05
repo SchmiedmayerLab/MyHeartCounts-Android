@@ -11,7 +11,7 @@ import androidx.annotation.StringRes
 import edu.stanford.myheartcounts.MHCStrings
 import edu.stanford.myheartcounts.dashboard.HeartHealthQueryRanges
 import kotlinx.coroutines.flow.Flow
-import org.grovealliance.core.time.TimeProvider
+import org.grovealliance.core.foundation.TimeProvider
 import org.grovealliance.scheduler.InstantRange
 import java.time.temporal.ChronoUnit
 

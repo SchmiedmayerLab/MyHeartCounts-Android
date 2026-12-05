@@ -9,9 +9,10 @@ package edu.stanford.myheartcounts.demographics
 
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.SelectableDates
 import androidx.compose.ui.text.input.KeyboardType
 import edu.stanford.myheartcounts.MHCStrings
-import edu.stanford.myheartcounts.demographics.ui.DemographicsDatePicker
 import edu.stanford.myheartcounts.demographics.ui.DemographicsEntrySheet
 import edu.stanford.myheartcounts.demographics.ui.DemographicsLayout
 import edu.stanford.myheartcounts.demographics.ui.DemographicsMenu
@@ -21,13 +22,16 @@ import edu.stanford.myheartcounts.model.demographics.MHCGenderIdentity
 import edu.stanford.myheartcounts.standard.MeasurementUnits
 import edu.stanford.myheartcounts.standard.MeasurementUnitsProvider
 import kotlinx.coroutines.flow.StateFlow
-import org.grovealliance.core.time.TimeProvider
+import org.grovealliance.core.foundation.TimeProvider
 import org.grovealliance.ui.ActionSink
+import org.grovealliance.ui.DatePickerDialog
 import org.grovealliance.ui.GroveAppBar
 import org.grovealliance.ui.GroveIconButton
 import org.grovealliance.ui.ImageResource
 import org.grovealliance.ui.StringResource
 import org.grovealliance.ui.groveAppBar
+import java.time.Instant
+import java.time.ZoneOffset
 
 /**
  * Builds what opens from a question of the [DemographicsLayout] to answer it: menus, the date
@@ -54,7 +58,7 @@ interface DemographicsPickerMapper {
     /**
      * Maps the date of birth picker, allowing no date after today.
      */
-    fun mapDateOfBirthPicker(input: DemographicsLayoutInput): DemographicsDatePicker
+    fun mapDateOfBirthPicker(input: DemographicsLayoutInput): DatePickerDialog
 
     /**
      * Maps the current answer to [entry] into the texts the fields of the sheet typing it in start
@@ -122,14 +126,24 @@ class DemographicsPickerMapperImpl(
         actionSink = input.actionSink,
     )
 
-    override fun mapDateOfBirthPicker(input: DemographicsLayoutInput) = DemographicsDatePicker(
-        selection = input.response.value.dateOfBirth,
-        latest = timeProvider.nowLocalDate(),
-        confirmTitle = StringResource(MHCStrings.demographics_date_picker_confirm),
-        dismissTitle = StringResource(MHCStrings.demographics_date_picker_dismiss),
-        onSelect = { input.actionSink.push(DemographicsAction.DateOfBirthChanged(value = it)) },
-        onDismiss = { input.actionSink.push(DemographicsAction.DatePickerDismissed) },
-    )
+    @OptIn(ExperimentalMaterial3Api::class)
+    override fun mapDateOfBirthPicker(input: DemographicsLayoutInput): DatePickerDialog {
+        val selection = input.response.value.dateOfBirth
+        val today = timeProvider.nowLocalDate()
+        return DatePickerDialog(
+            selection = selection,
+            displayedMonth = selection ?: today,
+            selectableDates = object : SelectableDates {
+                override fun isSelectableDate(utcTimeMillis: Long): Boolean =
+                    Instant.ofEpochMilli(utcTimeMillis).atZone(ZoneOffset.UTC).toLocalDate() <= today
+
+                override fun isSelectableYear(year: Int): Boolean = year <= today.year
+            },
+            confirmTitle = StringResource(MHCStrings.demographics_date_picker_confirm),
+            dismissTitle = StringResource(MHCStrings.demographics_date_picker_dismiss),
+            onSelect = { input.actionSink.push(DemographicsAction.DateOfBirthChanged(value = it)) },
+        )
+    }
 
     override fun mapEntryText(entry: DemographicsEntry, input: DemographicsLayoutInput): List<String> {
         val response = input.response.value

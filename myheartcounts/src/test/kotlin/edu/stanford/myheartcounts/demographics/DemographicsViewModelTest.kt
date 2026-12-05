@@ -28,10 +28,12 @@ import edu.stanford.myheartcounts.standard.MeasurementUnits
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import org.grovealliance.core.time.FakeTimeProvider
+import org.grovealliance.core.foundation.FakeTimeProvider
 import org.grovealliance.testing.concurrency.MainDispatcherRule
+import org.grovealliance.ui.DatePickerDialog
 import org.grovealliance.ui.GroveAppBar
 import org.grovealliance.ui.StringResource
+import org.grovealliance.ui.getDialog
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -118,11 +120,10 @@ class DemographicsViewModelTest {
         viewModel.screen.layout.row(field = DemographicsField.DateOfBirth).onClick()
 
         // when
-        viewModel.screen.layout.datePicker.value?.onSelect(LocalDate.of(1980, 5, 17))
+        (viewModel.screen.layout.scaffoldState.getDialog() as DatePickerDialog).onSelect(LocalDate.of(1980, 5, 17))
 
         // then
         assertThat(editor.state.value.response.dateOfBirth).isEqualTo(LocalDate.of(1980, 5, 17))
-        assertThat(viewModel.screen.layout.datePicker.value).isNull()
     }
 
     @Test

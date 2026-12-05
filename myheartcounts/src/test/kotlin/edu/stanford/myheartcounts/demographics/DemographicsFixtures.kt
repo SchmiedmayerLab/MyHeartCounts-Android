@@ -8,7 +8,6 @@
 package edu.stanford.myheartcounts.demographics
 
 import edu.stanford.myheartcounts.comorbidities.ComorbiditiesConditionsProviderImpl
-import edu.stanford.myheartcounts.demographics.ui.DemographicsDatePicker
 import edu.stanford.myheartcounts.demographics.ui.DemographicsMenu
 import edu.stanford.myheartcounts.model.demographics.BiologicalSex
 import edu.stanford.myheartcounts.model.demographics.BloodType
@@ -151,14 +150,12 @@ object DemographicsLayoutInputFixtures {
         response: StateFlow<DemographicsResponse> = MutableStateFlow(DemographicsResponseFixtures.create()),
         completion: StateFlow<Map<DemographicsField, DemographicsCompletion>> = MutableStateFlow(emptyMap()),
         menu: StateFlow<DemographicsMenu?> = MutableStateFlow(null),
-        datePicker: StateFlow<DemographicsDatePicker?> = MutableStateFlow(null),
         monthYearPicker: StateFlow<MonthYearPicker?> = MutableStateFlow(null),
     ) = DemographicsLayoutInput(
         region = region,
         response = response,
         completion = completion,
         menu = menu,
-        datePicker = datePicker,
         monthYearPicker = monthYearPicker,
         scaffoldState = GroveScaffoldState(),
         scope = scope,

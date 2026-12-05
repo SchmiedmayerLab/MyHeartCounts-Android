@@ -7,28 +7,43 @@
 
 package edu.stanford.myheartcounts.dashboard.entry
 
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.SelectableDates
 import androidx.compose.ui.text.input.KeyboardType
 import edu.stanford.myheartcounts.MHCStrings
 import edu.stanford.myheartcounts.dashboard.HeartScoreComponent
 import edu.stanford.myheartcounts.ui.AppBarTextAction
-import edu.stanford.myheartcounts.ui.ValueBadge
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
-import org.grovealliance.core.time.TimeProvider
+import org.grovealliance.core.foundation.TimeProvider
 import org.grovealliance.ui.ActionSink
+import org.grovealliance.ui.DatePickerDialog
 import org.grovealliance.ui.GroveAppBar
 import org.grovealliance.ui.StringResource
+import org.grovealliance.ui.TimePickerDialog
+import org.grovealliance.ui.ValueBadge
 import org.grovealliance.ui.groveAppBar
 import java.text.NumberFormat
+import java.time.Instant
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 
 interface HeartScoreEntryContentMapper {
     fun map(input: HeartScoreEntryContentInput): HeartScoreEntryMappedLayout
+
+    /**
+     * The calendar for the measurement's date, offering no day after today.
+     */
+    fun mapDatePicker(input: HeartScoreEntryContentInput): DatePickerDialog
+
+    /**
+     * The clock for the measurement's time of day.
+     */
+    fun mapTimePicker(input: HeartScoreEntryContentInput): TimePickerDialog
 }
 
 /**
@@ -121,43 +136,52 @@ class HeartScoreEntryContentMapperImpl(
             date = input.display {
                 ValueBadge(
                     text = StringResource(dateFormat.format(it.form.date)),
-                    onClick = { input.actionSink.push(HeartScoreEntryAction.PickerRequested(picker = HeartScoreEntryState.Picker.Date)) },
+                    onClick = { input.actionSink.push(HeartScoreEntryAction.PickerRequested(picker = HeartScoreEntryAction.Picker.Date)) },
                 )
             },
             time = input.display {
                 ValueBadge(
                     text = StringResource(timeFormat.format(it.form.date)),
-                    onClick = { input.actionSink.push(HeartScoreEntryAction.PickerRequested(picker = HeartScoreEntryState.Picker.Time)) },
+                    onClick = { input.actionSink.push(HeartScoreEntryAction.PickerRequested(picker = HeartScoreEntryAction.Picker.Time)) },
                 )
             },
-            picker = input.display { state ->
-                when (state.picker) {
-                    HeartScoreEntryState.Picker.Date -> EntryDateRow.Picker.Date
-                    HeartScoreEntryState.Picker.Time -> EntryDateRow.Picker.Time(
-                        hour = state.form.date.hour,
-                        minute = state.form.date.minute,
-                    )
-                    null -> null
-                }
+        )
+    }
+
+    @OptIn(ExperimentalMaterial3Api::class)
+    override fun mapDatePicker(input: HeartScoreEntryContentInput): DatePickerDialog {
+        val date = input.state.value.form.date.toLocalDate()
+        val today = timeProvider.nowLocalDate()
+        return DatePickerDialog(
+            selection = date,
+            displayedMonth = date,
+            selectableDates = object : SelectableDates {
+                override fun isSelectableDate(utcTimeMillis: Long): Boolean =
+                    Instant.ofEpochMilli(utcTimeMillis).atZone(ZoneOffset.UTC).toLocalDate() <= today
+
+                override fun isSelectableYear(year: Int): Boolean = year <= today.year
             },
-            dialog = EntryDateRow.DialogLabels(
-                title = StringResource(MHCStrings.heart_entry_time),
-                confirm = StringResource(MHCStrings.heart_entry_confirm),
-                cancel = StringResource(MHCStrings.heart_entry_cancel),
+            confirmTitle = StringResource(MHCStrings.heart_entry_confirm),
+            dismissTitle = StringResource(MHCStrings.heart_entry_cancel),
+            onSelect = { picked ->
+                val changed = picked.atTime(input.state.value.form.date.toLocalTime())
+                input.actionSink.push(HeartScoreEntryAction.DateChanged(value = changed))
+            },
+        )
+    }
+
+    override fun mapTimePicker(input: HeartScoreEntryContentInput): TimePickerDialog {
+        val date = input.state.value.form.date
+        return TimePickerDialog(
+            header = StringResource(MHCStrings.heart_entry_time_header),
+            selection = TimePickerDialog.Time(
+                hour = date.hour,
+                minute = date.minute,
             ),
-            isSelectableDate = { it.atZone(ZoneOffset.UTC).toLocalDate() <= timeProvider.nowLocalDate() },
-            onDateSelected = {
-                val date = it.atZone(ZoneOffset.UTC).toLocalDate().atTime(input.state.value.form.date.toLocalTime())
-                input.actionSink.push(HeartScoreEntryAction.DateChanged(value = date))
+            onSelect = { time ->
+                val changed = input.state.value.form.date.withHour(time.hour).withMinute(time.minute)
+                input.actionSink.push(HeartScoreEntryAction.DateChanged(value = changed))
             },
-            onTimeSelected = { hour, minute ->
-                input.actionSink.push(
-                    HeartScoreEntryAction.DateChanged(
-                        value = input.state.value.form.date.withHour(hour).withMinute(minute),
-                    ),
-                )
-            },
-            onPickerDismissed = { input.actionSink.push(HeartScoreEntryAction.PickerDismissed) },
         )
     }
 

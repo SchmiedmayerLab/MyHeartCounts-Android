@@ -8,7 +8,7 @@
 package edu.stanford.myheartcounts.dashboard
 
 import edu.stanford.myheartcounts.MHCStrings
-import org.grovealliance.core.time.TimeProvider
+import org.grovealliance.core.foundation.TimeProvider
 import org.grovealliance.ui.StringResource
 import java.time.Instant
 import java.time.format.DateTimeFormatter

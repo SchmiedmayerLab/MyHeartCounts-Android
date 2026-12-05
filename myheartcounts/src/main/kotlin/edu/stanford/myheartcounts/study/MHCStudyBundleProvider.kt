@@ -8,6 +8,7 @@
 package edu.stanford.myheartcounts.study
 
 import org.grovealliance.core.Module
+import org.grovealliance.core.foundation.LocaleProvider
 import org.grovealliance.studydefinition.FileReference
 import org.grovealliance.studydefinition.StudyBundle
 
@@ -33,7 +34,7 @@ interface MHCStudyBundleProvider : Module {
 
     /**
      * The text of the file [fileRef] refers to in the current variant's study bundle, localized for
-     * the [StudyVariantProvider.contentLocale], or null when the bundle has no such file.
+     * the [LocaleProvider.getCurrentLocale], or null when the bundle has no such file.
      */
     suspend fun resolve(fileRef: FileReference): Result<String?>
 

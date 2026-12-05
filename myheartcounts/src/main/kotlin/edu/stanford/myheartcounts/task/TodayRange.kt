@@ -10,7 +10,7 @@ package edu.stanford.myheartcounts.task
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
-import org.grovealliance.core.time.TimeProvider
+import org.grovealliance.core.foundation.TimeProvider
 import org.grovealliance.scheduler.InstantRange
 import java.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
