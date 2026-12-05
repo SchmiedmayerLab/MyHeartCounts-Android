@@ -168,20 +168,6 @@ class DemographicsPickerMapperTest {
     }
 
     @Test
-    fun `in the UK system height stays in centimetres and weight is typed in pounds`() {
-        // given
-        unitsProvider.setUnits(units = MeasurementUnits.UK)
-
-        // when
-        val height = entrySheet(entry = DemographicsEntry.Height)
-        val weight = entrySheet(entry = DemographicsEntry.Weight)
-
-        // then
-        assertThat(height.fields.single().unit).isEqualTo(StringResource(MHCStrings.demographics_unit_cm))
-        assertThat(weight.fields.single().unit).isEqualTo(StringResource(MHCStrings.demographics_unit_lb))
-    }
-
-    @Test
     fun `a height sheet in the US system starts from the answer in feet and inches`() {
         // given
         unitsProvider.setUnits(units = MeasurementUnits.US)

@@ -18,6 +18,7 @@ import edu.stanford.myheartcounts.demographics.ui.DemographicsChoiceSheet
 import edu.stanford.myheartcounts.model.demographics.Comorbidities
 import edu.stanford.myheartcounts.model.demographics.EducationStatusUK
 import edu.stanford.myheartcounts.model.demographics.EducationStatusUS
+import edu.stanford.myheartcounts.model.demographics.EthnicityUK
 import edu.stanford.myheartcounts.model.demographics.HouseholdIncomeUK
 import edu.stanford.myheartcounts.model.demographics.HouseholdIncomeUS
 import edu.stanford.myheartcounts.model.demographics.LatinoStatusOption
@@ -37,7 +38,8 @@ import org.grovealliance.ui.StringResource
 interface DemographicsChoiceSheetMapper {
 
     /**
-     * Maps the race / ethnicity sheet, allowing several answers or declining to state.
+     * Maps the race / ethnicity sheet of the participant's region: several races or declining to
+     * state on the US form, one ethnic group on the UK form.
      */
     fun mapRaceEthnicitySheet(input: DemographicsLayoutInput): DemographicsChoiceSheet
 
@@ -102,28 +104,40 @@ class DemographicsChoiceSheetMapperImpl(
     private val diagnosisDateMapper: DiagnosisDateMapper,
 ) : DemographicsChoiceSheetMapper {
 
-    override fun mapRaceEthnicitySheet(input: DemographicsLayoutInput): DemographicsChoiceSheet {
-        val choices = groupMapper.mapChoices(field = DemographicsField.RaceEthnicity) { RaceEthnicity(rawValue = it.toLong()) }
-        val (declined, races) = choices.partition { it.value == RaceEthnicity.PREFER_NOT_TO_STATE }
-        return groupMapper.mapSheet(
-            title = StringResource(MHCStrings.demographics_field_raceethnicity),
-            groups = listOf(
-                Group(
-                    choices = races,
-                    footer = StringResource(MHCStrings.demographics_race_footer),
-                ),
-                Group(choices = declined),
-            ),
-            isSelected = { response, race -> response.raceEthnicity?.contains(race) == true },
-            change = { response, race ->
-                DemographicsAction.RaceEthnicityChanged(
-                    value = rules.toggled(
-                        current = response.raceEthnicity,
-                        race = race,
+    override fun mapRaceEthnicitySheet(input: DemographicsLayoutInput): DemographicsChoiceSheet = when (input.region) {
+        DemographicsRegion.US -> {
+            val choices = groupMapper.mapChoices(field = DemographicsField.RaceEthnicity) { RaceEthnicity(rawValue = it.toLong()) }
+            val (declined, races) = choices.partition { it.value == RaceEthnicity.PREFER_NOT_TO_STATE }
+            groupMapper.mapSheet(
+                title = StringResource(MHCStrings.demographics_field_raceethnicity),
+                groups = listOf(
+                    Group(
+                        choices = races,
+                        footer = StringResource(MHCStrings.demographics_race_footer),
                     ),
-                )
+                    Group(choices = declined),
+                ),
+                isSelected = { response, race -> response.raceEthnicity?.contains(race) == true },
+                change = { response, race ->
+                    DemographicsAction.RaceEthnicityChanged(
+                        value = rules.toggled(
+                            current = response.raceEthnicity,
+                            race = race,
+                        ),
+                    )
+                },
+                closesOnSelect = false,
+                input = input,
+            )
+        }
+        DemographicsRegion.UK -> groupMapper.mapDeclinableSheet(
+            title = StringResource(MHCStrings.demographics_field_ukethnicity),
+            choices = groupMapper.mapChoices(field = DemographicsField.UKEthnicity) { id ->
+                EthnicityUK.entries.firstOrNull { optionIdMapper.mapId(value = it) == id }
             },
-            closesOnSelect = false,
+            declined = EthnicityUK.PREFER_NOT_TO_SAY,
+            current = { it.ethnicityUK },
+            change = { DemographicsAction.UKEthnicityChanged(value = it) },
             input = input,
         )
     }

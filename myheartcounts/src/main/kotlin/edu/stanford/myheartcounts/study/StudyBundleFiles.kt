@@ -21,6 +21,7 @@ object StudyBundleFiles {
     object Consent {
         val PARTICIPANT_INFORMATION = markdown(category = FileReference.Category.consent, filename = "ParticipantInformation")
         val PRIVACY_NOTICE = markdown(category = FileReference.Category.consent, filename = "PrivacyNotice")
+        val WITHDRAWAL_FORM = markdown(category = FileReference.Category.consent, filename = "Withdrawal")
     }
 
     /**

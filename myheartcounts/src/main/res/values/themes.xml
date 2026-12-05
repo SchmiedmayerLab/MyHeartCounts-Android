@@ -16,6 +16,10 @@ SPDX-License-Identifier: MIT
     -->
     <style name="Theme.MyHeartCounts" parent="Theme.Grove.CardinalRed">
         <item name="questionnaire_theme">@style/Theme.Grove.Questionnaire</item>
+        <item name="materialTimePickerTheme">@style/ThemeOverlay.Grove.Questionnaire.TimePicker</item>
+        <item name="materialCalendarTheme">@style/ThemeOverlay.Grove.Questionnaire.Calendar</item>
+        <item name="materialCalendarFullscreenTheme">@style/ThemeOverlay.Grove.Questionnaire.Calendar.Fullscreen</item>
+        <item name="materialAlertDialogTheme">@style/ThemeOverlay.Grove.Questionnaire.AlertDialog</item>
         <item name="viewInflaterClass">com.google.android.material.theme.MaterialComponentsViewInflater</item>
     </style>
 </resources>

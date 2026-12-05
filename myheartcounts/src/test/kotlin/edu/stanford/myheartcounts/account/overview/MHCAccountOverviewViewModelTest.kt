@@ -29,6 +29,7 @@ import edu.stanford.myheartcounts.study.EnrolledStudyFixtures
 import edu.stanford.myheartcounts.study.FakeEnrolledStudySource
 import edu.stanford.myheartcounts.ui.ExternalLink
 import edu.stanford.myheartcounts.ui.ToggleRow
+import edu.stanford.myheartcounts.withdrawal.FakeWithdrawalFormSource
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
@@ -54,6 +55,7 @@ class MHCAccountOverviewViewModelTest {
     val mainDispatcherRule = MainDispatcherRule(testDispatcher = dispatcher)
     private val navigator = FakeNavigator()
     private val studyWithdrawal = FakeStudyWithdrawal()
+    private val withdrawalFormSource = FakeWithdrawalFormSource()
     private val postTrialNudges = FakePostTrialNudges()
     private val feedback = FakeFeedback()
     private val kittenMode = FakeKittenMode()
@@ -227,6 +229,37 @@ class MHCAccountOverviewViewModelTest {
         // then
         assertThat(studyWithdrawal.withdrawCount).isEqualTo(1)
         assertThat(viewModel.withdrawSection().state.value).isEqualTo(WithdrawalState.Idle)
+    }
+
+    @Test
+    fun `asks to sign the withdrawal form when the study has one instead of withdrawing`() {
+        // given
+        withdrawalFormSource.setWithdrawalForm(result = Result.success("# Study Withdrawal Form"))
+        val viewModel = viewModel()
+        viewModel.withdrawSection().onWithdrawSelected()
+
+        // when
+        viewModel.withdrawSection().confirm()
+
+        // then
+        assertThat(navigator.pushedEvents).contains(NavigationEvent.NavigateTo(route = MHCRoute.WithdrawalForm))
+        assertThat(studyWithdrawal.withdrawCount).isEqualTo(0)
+        assertThat(viewModel.withdrawSection().state.value).isEqualTo(WithdrawalState.Idle)
+    }
+
+    @Test
+    fun `reports a failed withdrawal when the withdrawal form cannot be read`() {
+        // given
+        withdrawalFormSource.setWithdrawalForm(result = Result.failure(IllegalStateException("unreadable")))
+        val viewModel = viewModel()
+        viewModel.withdrawSection().onWithdrawSelected()
+
+        // when
+        viewModel.withdrawSection().confirm()
+
+        // then
+        assertThat(studyWithdrawal.withdrawCount).isEqualTo(0)
+        assertThat(viewModel.withdrawSection().state.value).isEqualTo(WithdrawalState.Failed)
     }
 
     @Test
@@ -526,6 +559,7 @@ class MHCAccountOverviewViewModelTest {
     private fun viewModel() = MHCAccountOverviewViewModel(
         navigator = navigator,
         studyWithdrawal = studyWithdrawal,
+        withdrawalFormSource = withdrawalFormSource,
         postTrialNudges = postTrialNudges,
         feedback = feedback,
         kittenMode = kittenMode,

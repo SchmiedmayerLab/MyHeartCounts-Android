@@ -50,38 +50,40 @@ private class DemographicsScreenContentPreviewProvider : PreviewParameterProvide
             title(StringResource("Demographics"))
         },
         layout = DemographicsLayout(
-            sections = groveSectionList {
-                section(key = "health-import") {
-                    content(
-                        key = "health-import",
-                        content = HealthImportCard(
-                            title = StringResource("Read from Health Connect"),
-                            description = StringResource("Use this option to fill in your answers from Health Connect."),
-                            onClick = {},
-                        ),
-                    )
-                }
-                section(key = "personal") {
-                    card(key = "questions") {
-                        row(
-                            key = "date-of-birth",
-                            content = DemographicsLayout.Row(
-                                field = DemographicsField.DateOfBirth,
-                                label = StringResource("Date of Birth"),
-                                value = MutableStateFlow(
-                                    DemographicsLayout.Value(
-                                        text = StringResource("Jun 15, 1990"),
-                                        isOptional = false,
-                                    ),
-                                ),
-                                menu = MutableStateFlow(null),
-                                accessory = DemographicsLayout.Accessory.None,
+            sections = MutableStateFlow(
+                groveSectionList {
+                    section(key = "health-import") {
+                        content(
+                            key = "health-import",
+                            content = HealthImportCard(
+                                title = StringResource("Read from Health Connect"),
+                                description = StringResource("Use this option to fill in your answers from Health Connect."),
                                 onClick = {},
                             ),
                         )
                     }
-                }
-            },
+                    section(key = "personal") {
+                        card(key = "questions") {
+                            row(
+                                key = "date-of-birth",
+                                content = DemographicsLayout.Row(
+                                    field = DemographicsField.DateOfBirth,
+                                    label = StringResource("Date of Birth"),
+                                    value = MutableStateFlow(
+                                        DemographicsLayout.Value(
+                                            text = StringResource("Jun 15, 1990"),
+                                            isOptional = false,
+                                        ),
+                                    ),
+                                    menu = MutableStateFlow(null),
+                                    accessory = DemographicsLayout.Accessory.None,
+                                    onClick = {},
+                                ),
+                            )
+                        }
+                    }
+                },
+            ),
             datePicker = MutableStateFlow(null),
             scaffoldState = GroveScaffoldState(),
         ),

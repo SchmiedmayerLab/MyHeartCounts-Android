@@ -9,9 +9,11 @@ package edu.stanford.myheartcounts.demographics
 
 import edu.stanford.myheartcounts.account.BiologicalSexAtBirthKey
 import edu.stanford.myheartcounts.account.BloodTypeKey
+import edu.stanford.myheartcounts.account.ChiNumberKey
 import edu.stanford.myheartcounts.account.ComorbiditiesKey
 import edu.stanford.myheartcounts.account.EducationUKKey
 import edu.stanford.myheartcounts.account.EducationUSKey
+import edu.stanford.myheartcounts.account.EthnicityUKKey
 import edu.stanford.myheartcounts.account.HeightInCmKey
 import edu.stanford.myheartcounts.account.HouseholdIncomeUKKey
 import edu.stanford.myheartcounts.account.HouseholdIncomeUSKey
@@ -21,6 +23,7 @@ import edu.stanford.myheartcounts.account.NhsNumberKey
 import edu.stanford.myheartcounts.account.RaceEthnicityKey
 import edu.stanford.myheartcounts.account.ReferralSourceKey
 import edu.stanford.myheartcounts.account.StageOfChangeKey
+import edu.stanford.myheartcounts.account.UkPostcodeKey
 import edu.stanford.myheartcounts.account.UkRegionKey
 import edu.stanford.myheartcounts.account.UsRegionKey
 import edu.stanford.myheartcounts.account.WeightInKgKey
@@ -125,6 +128,12 @@ class DemographicsCodecImpl(
             set = { response, value -> response.copy(latinoStatus = value) },
         ),
         Binding(
+            field = DemographicsField.UKEthnicity,
+            key = EthnicityUKKey::class,
+            get = { it.ethnicityUK },
+            set = { response, value -> response.copy(ethnicityUK = value) },
+        ),
+        Binding(
             field = DemographicsField.Comorbidities,
             key = ComorbiditiesKey::class,
             get = { it.comorbidities },
@@ -141,6 +150,12 @@ class DemographicsCodecImpl(
             key = UkRegionKey::class,
             get = { it.ukRegion },
             set = { response, value -> response.copy(ukRegion = value) },
+        ),
+        Binding(
+            field = DemographicsField.UKPostcode,
+            key = UkPostcodeKey::class,
+            get = { it.ukPostcode },
+            set = { response, value -> response.copy(ukPostcode = value) },
         ),
         Binding(
             field = DemographicsField.USEducation,
@@ -171,6 +186,12 @@ class DemographicsCodecImpl(
             key = NhsNumberKey::class,
             get = { it.nhsNumber },
             set = { response, value -> response.copy(nhsNumber = value) },
+        ),
+        Binding(
+            field = DemographicsField.CHINumber,
+            key = ChiNumberKey::class,
+            get = { it.chiNumber },
+            set = { response, value -> response.copy(chiNumber = value) },
         ),
         Binding(
             field = DemographicsField.StageOfChange,

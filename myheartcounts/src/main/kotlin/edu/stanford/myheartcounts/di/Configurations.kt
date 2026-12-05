@@ -154,6 +154,8 @@ import edu.stanford.myheartcounts.upcoming.UpcomingTasksMapper
 import edu.stanford.myheartcounts.upcoming.UpcomingTasksMapperImpl
 import edu.stanford.myheartcounts.upcoming.UpcomingTasksSource
 import edu.stanford.myheartcounts.upcoming.UpcomingTasksSourceImpl
+import edu.stanford.myheartcounts.withdrawal.WithdrawalFormSource
+import edu.stanford.myheartcounts.withdrawal.WithdrawalFormSourceImpl
 import org.grovealliance.core.ConfigurationBuilder
 import org.grovealliance.core.GroveDsl
 import org.grovealliance.core.coroutines.Concurrency
@@ -484,6 +486,10 @@ private fun ConfigurationBuilder.taskConfigurations() {
             studyBundleProvider = dependency(),
             variantProvider = dependency(),
         )
+    }
+
+    factory<WithdrawalFormSource> {
+        WithdrawalFormSourceImpl(studyBundleProvider = dependency())
     }
 
     factory<ArticleMapper> {

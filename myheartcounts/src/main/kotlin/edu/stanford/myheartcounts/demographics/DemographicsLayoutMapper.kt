@@ -19,6 +19,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import org.grovealliance.ui.ActionSink
@@ -83,8 +84,7 @@ class DemographicsLayoutMapperImpl(
         scaffoldState = input.scaffoldState,
     )
 
-    private fun sections(input: DemographicsLayoutInput): GroveSectionList {
-        val fields = rules.fields(region = input.region)
+    private fun sections(input: DemographicsLayoutInput): StateFlow<GroveSectionList> {
         val questions = listOf(
             "personal" to personal(input = input),
             "body" to body(input = input),
@@ -96,7 +96,8 @@ class DemographicsLayoutMapperImpl(
             "activity" to activity(input = input),
             "referral" to referral(input = input),
         )
-        return groveSectionList {
+
+        fun sectionList(fields: List<DemographicsField>) = groveSectionList {
             section(key = HEALTH_IMPORT_KEY) {
                 content(
                     key = HEALTH_IMPORT_KEY,
@@ -120,6 +121,26 @@ class DemographicsLayoutMapperImpl(
                 }
             }
         }
+
+        return input.response
+            .map { response ->
+                rules.fields(
+                    region = input.region,
+                    response = response,
+                )
+            }
+            .distinctUntilChanged()
+            .map { fields -> sectionList(fields = fields) }
+            .stateIn(
+                scope = input.scope,
+                started = SharingStarted.Eagerly,
+                initialValue = sectionList(
+                    fields = rules.fields(
+                        region = input.region,
+                        response = input.response.value,
+                    ),
+                ),
+            )
     }
 
     private fun personal(input: DemographicsLayoutInput) = listOf(
@@ -190,6 +211,21 @@ class DemographicsLayoutMapperImpl(
                 }
             },
             label = StringResource(MHCStrings.demographics_label_latino_status),
+            unanswered = MHCStrings.demographics_value_not_set,
+            accessory = DemographicsLayout.Accessory.Disclosure,
+            input = input,
+        ),
+        row(
+            field = DemographicsField.UKEthnicity,
+            answer = { response ->
+                response.ethnicityUK?.let {
+                    optionText(
+                        field = DemographicsField.UKEthnicity,
+                        id = optionIdMapper.mapId(value = it),
+                    )
+                }
+            },
+            label = StringResource(MHCStrings.demographics_field_ukethnicity),
             unanswered = MHCStrings.demographics_value_not_set,
             accessory = DemographicsLayout.Accessory.Disclosure,
             input = input,
@@ -289,6 +325,16 @@ class DemographicsLayoutMapperImpl(
             input = input,
         ),
         row(
+            field = DemographicsField.UKPostcode,
+            answer = { response ->
+                response.ukPostcode?.stringValue?.takeIf { it.isNotEmpty() }?.let { StringResource(it) }
+            },
+            label = StringResource(MHCStrings.demographics_field_ukpostcode),
+            unanswered = MHCStrings.demographics_value_not_set,
+            accessory = DemographicsLayout.Accessory.None,
+            input = input,
+        ),
+        row(
             field = DemographicsField.UKEducation,
             answer = { response ->
                 response.educationUK?.let {
@@ -327,6 +373,16 @@ class DemographicsLayoutMapperImpl(
                 response.nhsNumber?.stringValue?.takeIf { it.isNotEmpty() }?.let { StringResource(it) }
             },
             label = StringResource(MHCStrings.demographics_field_nhsnumber),
+            unanswered = MHCStrings.demographics_value_not_set,
+            accessory = DemographicsLayout.Accessory.None,
+            input = input,
+        ),
+        row(
+            field = DemographicsField.CHINumber,
+            answer = { response ->
+                response.chiNumber?.stringValue?.takeIf { it.isNotEmpty() }?.let { StringResource(it) }
+            },
+            label = StringResource(MHCStrings.demographics_field_chinumber),
             unanswered = MHCStrings.demographics_value_not_set,
             accessory = DemographicsLayout.Accessory.None,
             input = input,

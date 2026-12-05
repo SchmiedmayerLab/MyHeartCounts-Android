@@ -26,6 +26,7 @@ import edu.stanford.myheartcounts.standard.health.HealthUploadCategory
 import edu.stanford.myheartcounts.standard.health.ManagedFileUpload
 import edu.stanford.myheartcounts.study.EnrolledStudy
 import edu.stanford.myheartcounts.study.EnrolledStudySource
+import edu.stanford.myheartcounts.withdrawal.WithdrawalFormSource
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -52,6 +53,7 @@ import kotlin.time.Duration.Companion.milliseconds
 class MHCAccountOverviewViewModel(
     private val navigator: Navigator,
     private val studyWithdrawal: StudyWithdrawal,
+    private val withdrawalFormSource: WithdrawalFormSource,
     private val postTrialNudges: PostTrialNudges,
     private val feedback: MHCFeedback,
     private val kittenMode: KittenMode,
@@ -101,7 +103,7 @@ class MHCAccountOverviewViewModel(
         when (action) {
             is MHCAccountOverviewAction.PageSelected -> navigator.push(event = NavigationEvent.NavigateTo(route = action.route))
             MHCAccountOverviewAction.WithdrawSelected -> withdrawalState.value = WithdrawalState.Confirming
-            MHCAccountOverviewAction.WithdrawConfirmed -> withdraw()
+            MHCAccountOverviewAction.WithdrawConfirmed -> startWithdrawal()
             MHCAccountOverviewAction.WithdrawDialogDismissed -> withdrawalState.value = WithdrawalState.Idle
             is MHCAccountOverviewAction.PostTrialNudgesChanged -> changePostTrialNudges(isOptedIn = action.isOptedIn)
             MHCAccountOverviewAction.PrivacyPolicySelected ->
@@ -173,6 +175,29 @@ class MHCAccountOverviewViewModel(
                     logger.e(throwable) { "Updating the post-trial nudges opt-in failed." }
                     postTrialNudgesOptIn.value = previous
                     scaffoldState.showErrorToast(message = StringResource(MHCStrings.account_post_trial_nudges_error))
+                }
+        }
+    }
+
+    /**
+     * Asks the participant to sign the study's withdrawal form when it has one, and otherwise
+     * withdraws them right away.
+     */
+    private fun startWithdrawal() {
+        withdrawalState.value = WithdrawalState.Withdrawing
+        viewModelScope.launch {
+            withdrawalFormSource.withdrawalForm()
+                .onSuccess { form ->
+                    if (form == null) {
+                        withdraw()
+                    } else {
+                        withdrawalState.value = WithdrawalState.Idle
+                        navigator.push(event = NavigationEvent.NavigateTo(route = MHCRoute.WithdrawalForm))
+                    }
+                }
+                .onFailure { throwable ->
+                    logger.e(throwable) { "Reading the withdrawal form failed." }
+                    withdrawalState.value = WithdrawalState.Failed
                 }
         }
     }

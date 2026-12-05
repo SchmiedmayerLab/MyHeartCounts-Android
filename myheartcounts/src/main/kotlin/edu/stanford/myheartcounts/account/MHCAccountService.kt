@@ -10,6 +10,7 @@ package edu.stanford.myheartcounts.account
 import edu.stanford.myheartcounts.firebase.mhcFirebaseLogger
 import edu.stanford.myheartcounts.standard.MHCStandard
 import org.grovealliance.account.AccountService
+import org.grovealliance.account.firebase.FirebaseAccountService
 import org.grovealliance.core.ApplicationModule
 import org.grovealliance.core.coroutines.runCatchingAsync
 import org.grovealliance.core.requireDependency
@@ -28,9 +29,9 @@ import org.grovealliance.core.requireDependency
  * propagated, because they must not leave a participant unable to sign out.
  */
 class MHCAccountService(
-    private val wrapped: AccountService,
+    private val wrapped: FirebaseAccountService,
     private val willSignOut: suspend () -> Unit,
-) : AccountService by wrapped {
+) : FirebaseAccountService by wrapped {
 
     private val logger by mhcFirebaseLogger()
 
@@ -58,7 +59,7 @@ class MHCAccountService(
          * Grove holds it on the configuration rather than in the dependency graph — the same route
          * Grove's own `HealthClient` takes. It is resolved only when a sign-out actually happens.
          */
-        fun wrapping(wrapped: AccountService): AccountService = MHCAccountService(
+        fun wrapping(wrapped: FirebaseAccountService): AccountService = MHCAccountService(
             wrapped = wrapped,
             willSignOut = {
                 (requireDependency<ApplicationModule>().standard as? MHCStandard)?.willSignOut()

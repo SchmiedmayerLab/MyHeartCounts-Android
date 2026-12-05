@@ -15,6 +15,7 @@ import edu.stanford.myheartcounts.model.demographics.BloodType
 import edu.stanford.myheartcounts.model.demographics.Comorbidities
 import edu.stanford.myheartcounts.model.demographics.NHSNumber
 import edu.stanford.myheartcounts.model.demographics.StageOfChangeOption
+import edu.stanford.myheartcounts.model.demographics.UKPostcode
 import edu.stanford.myheartcounts.model.demographics.UKRegion
 import edu.stanford.myheartcounts.standard.FakeMeasurementUnitsProvider
 import edu.stanford.myheartcounts.standard.MeasurementUnits
@@ -65,7 +66,7 @@ class DemographicsLayoutMapperTest {
     }
 
     @Test
-    fun `the UK form asks for the UK background and the NHS number instead`() {
+    fun `the UK form asks for the UK ethnicity, background and the NHS number instead`() {
         // when
         val layout = mapper.map(input = input(region = DemographicsRegion.UK))
 
@@ -78,13 +79,46 @@ class DemographicsLayoutMapperTest {
                 DemographicsField.BloodType,
             ),
             listOf(DemographicsField.Height, DemographicsField.Weight),
-            listOf(DemographicsField.RaceEthnicity),
+            listOf(DemographicsField.UKEthnicity),
             listOf(DemographicsField.Comorbidities),
-            listOf(DemographicsField.UKRegion, DemographicsField.UKEducation, DemographicsField.UKIncome),
+            listOf(
+                DemographicsField.UKRegion,
+                DemographicsField.UKPostcode,
+                DemographicsField.UKEducation,
+                DemographicsField.UKIncome,
+            ),
             listOf(DemographicsField.NHSNumber),
             listOf(DemographicsField.StageOfChange),
             listOf(DemographicsField.ReferralSource),
         ).inOrder()
+    }
+
+    @Test
+    fun `choosing a region in Scotland asks for the CHI number instead of the NHS number`() {
+        // given
+        val layout = mapper.map(input = input(region = DemographicsRegion.UK))
+
+        // when
+        response.value = DemographicsResponse.empty.copy(
+            ukRegion = UKRegion.Scotland(county = UKRegion.County(name = "Fife")),
+        )
+
+        // then
+        val fields = layout.questionSections().flatten().map { it.field }
+        assertThat(fields).contains(DemographicsField.CHINumber)
+        assertThat(fields).doesNotContain(DemographicsField.NHSNumber)
+    }
+
+    @Test
+    fun `the postcode shows as stored`() {
+        // given
+        response.value = DemographicsResponse.empty.copy(ukPostcode = UKPostcode(stringValue = "SW1A 1AA"))
+
+        // when
+        val row = mapper.map(input = input(region = DemographicsRegion.UK)).row(field = DemographicsField.UKPostcode)
+
+        // then
+        assertThat(row.value.value.text).isEqualTo(StringResource("SW1A 1AA"))
     }
 
     @Test

@@ -40,7 +40,7 @@ class MeasurementUnitsProviderTest {
     }
 
     @Test
-    fun `a UK locale uses centimetres and pounds`() {
+    fun `a UK locale uses centimetres and kilograms`() {
         // given
         Locale.setDefault(Locale.forLanguageTag("en-GB"))
 
@@ -48,7 +48,7 @@ class MeasurementUnitsProviderTest {
         val units = provider.currentUnits
 
         // then
-        assertThat(units).isEqualTo(MeasurementUnits.UK)
+        assertThat(units).isEqualTo(MeasurementUnits.METRIC)
     }
 
     @Test

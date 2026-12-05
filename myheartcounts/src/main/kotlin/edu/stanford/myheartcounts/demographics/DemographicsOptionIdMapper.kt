@@ -9,6 +9,7 @@ package edu.stanford.myheartcounts.demographics
 
 import edu.stanford.myheartcounts.model.demographics.EducationStatusUK
 import edu.stanford.myheartcounts.model.demographics.EducationStatusUS
+import edu.stanford.myheartcounts.model.demographics.EthnicityUK
 import edu.stanford.myheartcounts.model.demographics.HouseholdIncomeUK
 import edu.stanford.myheartcounts.model.demographics.HouseholdIncomeUS
 import edu.stanford.myheartcounts.model.demographics.LatinoStatusOption
@@ -25,6 +26,11 @@ interface DemographicsOptionIdMapper {
      * The id of the Hispanic / Latino answer [value].
      */
     fun mapId(value: LatinoStatusOption): String
+
+    /**
+     * The id of the UK ethnic group answer [value].
+     */
+    fun mapId(value: EthnicityUK): String
 
     /**
      * The id of the household income answer [value].
@@ -73,6 +79,8 @@ interface DemographicsOptionIdMapper {
 class DemographicsOptionIdMapperImpl : DemographicsOptionIdMapper {
 
     override fun mapId(value: LatinoStatusOption): String = value.rawValue.toString()
+
+    override fun mapId(value: EthnicityUK): String = EthnicityUK.serializer().descriptor.getElementName(value.ordinal)
 
     override fun mapId(value: HouseholdIncomeUS): String = value.rawValue.toString()
 

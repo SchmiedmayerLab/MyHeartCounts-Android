@@ -35,10 +35,8 @@ enum class EducationStatusUS {
 enum class EducationStatusUK {
     @SerialName("notSet") NOT_SET,
     @SerialName("preferNotToState") PREFER_NOT_TO_STATE,
-    @SerialName("didNotAttendSchool") DID_NOT_ATTEND_SCHOOL,
     @SerialName("highSchool") HIGH_SCHOOL,
-    @SerialName("vocationalTraining") VOCATIONAL_TRAINING,
-    @SerialName("someCollege") SOME_COLLEGE,
+    @SerialName("undergraduate") UNDERGRADUATE,
     @SerialName("master") MASTER,
     @SerialName("doctoralDegree") DOCTORAL_DEGREE,
 }

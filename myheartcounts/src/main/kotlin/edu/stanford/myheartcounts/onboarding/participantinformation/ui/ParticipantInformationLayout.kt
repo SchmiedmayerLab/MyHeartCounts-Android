@@ -47,15 +47,12 @@ data class ParticipantInformationLayout(
     @Composable
     override fun Content(modifier: Modifier) {
         val documents by documents.collectAsStateWithLifecycle()
-        Column(
-            modifier = modifier
-                .fillMaxSize()
-                .padding(Spacings.medium),
-        ) {
+        Column(modifier = modifier.fillMaxSize()) {
             Column(
                 modifier = Modifier
                     .weight(1f)
-                    .verticalScroll(rememberScrollState()),
+                    .verticalScroll(rememberScrollState())
+                    .padding(Spacings.medium),
                 verticalArrangement = Arrangement.spacedBy(Spacings.medium),
             ) {
                 header.Content()
@@ -63,7 +60,11 @@ data class ParticipantInformationLayout(
                     document.blocks.forEach { block -> MarkdownBlockView(block = block) }
                 }
             }
-            footer.Content()
+            footer.Content(
+                modifier = Modifier
+                    .padding(horizontal = Spacings.medium)
+                    .padding(bottom = Spacings.medium),
+            )
         }
     }
 }

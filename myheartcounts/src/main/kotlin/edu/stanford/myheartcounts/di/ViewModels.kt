@@ -27,6 +27,7 @@ import edu.stanford.myheartcounts.stats.ParticipationStatsViewModel
 import edu.stanford.myheartcounts.study.StudyViewModel
 import edu.stanford.myheartcounts.task.PerformTaskViewModel
 import edu.stanford.myheartcounts.upcoming.UpcomingTasksViewModel
+import edu.stanford.myheartcounts.withdrawal.WithdrawalFormViewModel
 import edu.stanford.myheartcounts.workoutpreference.WorkoutPreferenceViewModel
 import org.grovealliance.core.ConfigurationBuilder
 import org.grovealliance.core.GroveDsl
@@ -71,6 +72,7 @@ fun ConfigurationBuilder.appViewModels() {
         MHCAccountOverviewViewModel(
             navigator = dependency(),
             studyWithdrawal = dependency(),
+            withdrawalFormSource = dependency(),
             postTrialNudges = dependency(),
             feedback = dependency(),
             kittenMode = dependency(),
@@ -80,15 +82,30 @@ fun ConfigurationBuilder.appViewModels() {
             mapper = dependency(),
         )
     }
+    accountOverviewViewModels()
+    participantDataViewModels()
+    studyViewModels()
+    dashboardViewModels()
+}
+
+/**
+ * Registers the view models of the pages the account overview opens.
+ */
+private fun ConfigurationBuilder.accountOverviewViewModels() {
     viewModel {
         PrivacyPolicyViewModel(
             source = dependency(),
             navigator = dependency(),
         )
     }
-    participantDataViewModels()
-    studyViewModels()
-    dashboardViewModels()
+    viewModel {
+        WithdrawalFormViewModel(
+            source = dependency(),
+            consentHandler = dependency(),
+            studyWithdrawal = dependency(),
+            navigator = dependency(),
+        )
+    }
 }
 
 /**

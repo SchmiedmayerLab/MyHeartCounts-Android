@@ -64,8 +64,10 @@ object FirebaseSchema {
         const val STAGE_OF_CHANGE = "stageOfChange"
         const val UK_REGION = "ukRegion"
         const val RACE_ETHNICITY = "raceEthnicity"
+        const val ETHNICITY_UK = "ethnicityUK"
         const val COMORBIDITIES = "comorbidities"
         const val NHS_NUMBER = "nhsNumber"
+        const val CHI_NUMBER = "chiNumber"
         const val REFERRAL_SOURCE = "referralSource"
     }
 

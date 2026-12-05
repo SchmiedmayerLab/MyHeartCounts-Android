@@ -10,9 +10,11 @@ package edu.stanford.myheartcounts.account
 import edu.stanford.myheartcounts.firebase.FirebaseSchema
 import edu.stanford.myheartcounts.model.demographics.BiologicalSex
 import edu.stanford.myheartcounts.model.demographics.BloodType
+import edu.stanford.myheartcounts.model.demographics.CHINumber
 import edu.stanford.myheartcounts.model.demographics.Comorbidities
 import edu.stanford.myheartcounts.model.demographics.EducationStatusUK
 import edu.stanford.myheartcounts.model.demographics.EducationStatusUS
+import edu.stanford.myheartcounts.model.demographics.EthnicityUK
 import edu.stanford.myheartcounts.model.demographics.HouseholdIncomeUK
 import edu.stanford.myheartcounts.model.demographics.HouseholdIncomeUS
 import edu.stanford.myheartcounts.model.demographics.LatinoStatusOption
@@ -20,6 +22,7 @@ import edu.stanford.myheartcounts.model.demographics.MHCGenderIdentity
 import edu.stanford.myheartcounts.model.demographics.NHSNumber
 import edu.stanford.myheartcounts.model.demographics.RaceEthnicity
 import edu.stanford.myheartcounts.model.demographics.StageOfChangeOption
+import edu.stanford.myheartcounts.model.demographics.UKPostcode
 import edu.stanford.myheartcounts.model.demographics.UKRegion
 import edu.stanford.myheartcounts.model.demographics.USRegion
 import kotlinx.serialization.builtins.serializer
@@ -44,17 +47,13 @@ data object UsZipCodePrefixKey : ManualAccountKey<String>(
 )
 
 /**
- * First half of the user's UK postcode.
- *
- * The identifier is `ukPostcode` rather than `ukPostcodePrefix`, because the participant document
- * is shared and that identifier is fixed; only the Kotlin name says that just the prefix is
- * collected.
+ * The user's full UK postcode.
  */
-data object UkPostcodePrefixKey : ManualAccountKey<String>(
+data object UkPostcodeKey : ManualAccountKey<UKPostcode>(
     identifier = FirebaseSchema.User.UK_POSTCODE,
-    serializer = String.serializer(),
-    initialValue = InitialValue.string,
-    valueType = String::class,
+    serializer = UKPostcode.serializer(),
+    initialValue = InitialValue.empty(UKPostcode("")),
+    valueType = UKPostcode::class,
 )
 
 /**
@@ -210,6 +209,16 @@ data object RaceEthnicityKey : ManualAccountKey<RaceEthnicity>(
 )
 
 /**
+ * The user's ethnic group (UK only).
+ */
+data object EthnicityUKKey : ManualAccountKey<EthnicityUK>(
+    identifier = FirebaseSchema.User.ETHNICITY_UK,
+    serializer = EthnicityUK.serializer(),
+    initialValue = InitialValue.empty(EthnicityUK.NOT_SET),
+    valueType = EthnicityUK::class,
+)
+
+/**
  * The user's selected comorbidities.
  */
 data object ComorbiditiesKey : ManualAccountKey<Comorbidities>(
@@ -230,6 +239,16 @@ data object NhsNumberKey : ManualAccountKey<NHSNumber>(
 )
 
 /**
+ * The user's CHI number (Scotland only).
+ */
+data object ChiNumberKey : ManualAccountKey<CHINumber>(
+    identifier = FirebaseSchema.User.CHI_NUMBER,
+    serializer = CHINumber.serializer(),
+    initialValue = InitialValue.empty(CHINumber("")),
+    valueType = CHINumber::class,
+)
+
+/**
  * How the participant heard about the study.
  *
  * The value is the identifier of one of the referral options, a plain string. No screen offers the
@@ -246,7 +265,7 @@ data object ReferralSourceKey : ManualAccountKey<String>(
 // AccountKeys access
 
 val AccountKeys.usZipCodePrefix get() = UsZipCodePrefixKey
-val AccountKeys.ukPostcodePrefix get() = UkPostcodePrefixKey
+val AccountKeys.ukPostcode get() = UkPostcodeKey
 val AccountKeys.heightInCm get() = HeightInCmKey
 val AccountKeys.weightInKg get() = WeightInKgKey
 val AccountKeys.futureStudies get() = FutureStudiesKey
@@ -262,14 +281,16 @@ val AccountKeys.bloodType get() = BloodTypeKey
 val AccountKeys.stageOfChange get() = StageOfChangeKey
 val AccountKeys.ukRegion get() = UkRegionKey
 val AccountKeys.raceEthnicity get() = RaceEthnicityKey
+val AccountKeys.ethnicityUK get() = EthnicityUKKey
 val AccountKeys.comorbidities get() = ComorbiditiesKey
 val AccountKeys.nhsNumber get() = NhsNumberKey
+val AccountKeys.chiNumber get() = ChiNumberKey
 val AccountKeys.referralSource get() = ReferralSourceKey
 
 // AccountDetails access
 
 val AccountDetails.usZipCodePrefix: String? get() = this[UsZipCodePrefixKey::class]
-val AccountDetails.ukPostcodePrefix: String? get() = this[UkPostcodePrefixKey::class]
+val AccountDetails.ukPostcode: UKPostcode? get() = this[UkPostcodeKey::class]
 val AccountDetails.heightInCm: Double? get() = this[HeightInCmKey::class]
 val AccountDetails.weightInKg: Double? get() = this[WeightInKgKey::class]
 val AccountDetails.futureStudies: Boolean? get() = this[FutureStudiesKey::class]
@@ -285,6 +306,8 @@ val AccountDetails.bloodType: BloodType? get() = this[BloodTypeKey::class]
 val AccountDetails.stageOfChange: StageOfChangeOption? get() = this[StageOfChangeKey::class]
 val AccountDetails.ukRegion: UKRegion? get() = this[UkRegionKey::class]
 val AccountDetails.raceEthnicity: RaceEthnicity? get() = this[RaceEthnicityKey::class]
+val AccountDetails.ethnicityUK: EthnicityUK? get() = this[EthnicityUKKey::class]
 val AccountDetails.comorbidities: Comorbidities? get() = this[ComorbiditiesKey::class]
 val AccountDetails.nhsNumber: NHSNumber? get() = this[NhsNumberKey::class]
+val AccountDetails.chiNumber: CHINumber? get() = this[ChiNumberKey::class]
 val AccountDetails.referralSource: String? get() = this[ReferralSourceKey::class]

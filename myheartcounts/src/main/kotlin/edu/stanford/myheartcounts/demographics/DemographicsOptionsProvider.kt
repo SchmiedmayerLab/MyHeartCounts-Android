@@ -43,6 +43,7 @@ class DemographicsOptionsProviderImpl : DemographicsOptionsProvider {
         DemographicsField.BloodType -> bloodTypeOptions
         DemographicsField.RaceEthnicity -> raceEthnicityOptions
         DemographicsField.LatinoStatus -> latinoStatusOptions
+        DemographicsField.UKEthnicity -> ukEthnicityOptions
         DemographicsField.USEducation -> usEducationOptions
         DemographicsField.UKEducation -> ukEducationOptions
         DemographicsField.USIncome -> usIncomeOptions
@@ -61,14 +62,17 @@ class DemographicsOptionsProviderImpl : DemographicsOptionsProvider {
         DemographicsField.Weight to StringResource(MHCStrings.demographics_field_weight),
         DemographicsField.RaceEthnicity to StringResource(MHCStrings.demographics_field_raceethnicity),
         DemographicsField.LatinoStatus to StringResource(MHCStrings.demographics_field_latinostatus),
+        DemographicsField.UKEthnicity to StringResource(MHCStrings.demographics_field_ukethnicity),
         DemographicsField.Comorbidities to MHCVariantStrings.demographics_field_comorbidities,
         DemographicsField.USRegion to StringResource(MHCStrings.demographics_field_usregion),
         DemographicsField.UKRegion to StringResource(MHCStrings.demographics_field_ukregion),
+        DemographicsField.UKPostcode to StringResource(MHCStrings.demographics_field_ukpostcode),
         DemographicsField.USEducation to StringResource(MHCStrings.demographics_field_useducation),
         DemographicsField.UKEducation to StringResource(MHCStrings.demographics_field_ukeducation),
         DemographicsField.USIncome to StringResource(MHCStrings.demographics_field_usincome),
         DemographicsField.UKIncome to StringResource(MHCStrings.demographics_field_ukincome),
         DemographicsField.NHSNumber to StringResource(MHCStrings.demographics_field_nhsnumber),
+        DemographicsField.CHINumber to StringResource(MHCStrings.demographics_field_chinumber),
         DemographicsField.StageOfChange to MHCVariantStrings.demographics_field_stageofchange,
         DemographicsField.ReferralSource to StringResource(MHCStrings.demographics_field_referralsource),
     )
@@ -240,6 +244,33 @@ class DemographicsOptionsProviderImpl : DemographicsOptionsProvider {
         ),
     )
 
+    private val ukEthnicityOptions = listOf(
+        DemographicsOption(
+            id = "white",
+            title = StringResource(MHCStrings.demographics_uk_ethnicity_white),
+        ),
+        DemographicsOption(
+            id = "mixedOrMultiple",
+            title = StringResource(MHCStrings.demographics_uk_ethnicity_mixedormultiple),
+        ),
+        DemographicsOption(
+            id = "asianOrAsianBritish",
+            title = StringResource(MHCStrings.demographics_uk_ethnicity_asianorasianbritish),
+        ),
+        DemographicsOption(
+            id = "blackAfricanCaribbeanOrBlackBritish",
+            title = StringResource(MHCStrings.demographics_uk_ethnicity_blackafricancaribbeanorblackbritish),
+        ),
+        DemographicsOption(
+            id = "other",
+            title = StringResource(MHCStrings.demographics_uk_ethnicity_other),
+        ),
+        DemographicsOption(
+            id = "preferNotToSay",
+            title = StringResource(MHCStrings.demographics_uk_ethnicity_prefernottosay),
+        ),
+    )
+
     private val usEducationOptions = listOf(
         DemographicsOption(
             id = "didNotAttendSchool",
@@ -280,21 +311,12 @@ class DemographicsOptionsProviderImpl : DemographicsOptionsProvider {
 
     private val ukEducationOptions = listOf(
         DemographicsOption(
-            id = "didNotAttendSchool",
-            title = StringResource(MHCStrings.demographics_uk_education_didnotattendschool),
-        ),
-        DemographicsOption(
             id = "highSchool",
             title = StringResource(MHCStrings.demographics_uk_education_highschool),
         ),
         DemographicsOption(
-            id = "vocationalTraining",
-            title = StringResource(MHCStrings.demographics_uk_education_vocationaltraining),
-            subtitle = StringResource(MHCStrings.demographics_uk_education_vocationaltraining_detail),
-        ),
-        DemographicsOption(
-            id = "someCollege",
-            title = StringResource(MHCStrings.demographics_uk_education_somecollege),
+            id = "undergraduate",
+            title = StringResource(MHCStrings.demographics_uk_education_undergraduate),
         ),
         DemographicsOption(
             id = "master",

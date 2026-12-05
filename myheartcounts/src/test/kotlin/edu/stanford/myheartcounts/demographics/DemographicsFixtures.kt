@@ -12,9 +12,11 @@ import edu.stanford.myheartcounts.demographics.ui.DemographicsDatePicker
 import edu.stanford.myheartcounts.demographics.ui.DemographicsMenu
 import edu.stanford.myheartcounts.model.demographics.BiologicalSex
 import edu.stanford.myheartcounts.model.demographics.BloodType
+import edu.stanford.myheartcounts.model.demographics.CHINumber
 import edu.stanford.myheartcounts.model.demographics.Comorbidities
 import edu.stanford.myheartcounts.model.demographics.EducationStatusUK
 import edu.stanford.myheartcounts.model.demographics.EducationStatusUS
+import edu.stanford.myheartcounts.model.demographics.EthnicityUK
 import edu.stanford.myheartcounts.model.demographics.HouseholdIncomeUK
 import edu.stanford.myheartcounts.model.demographics.HouseholdIncomeUS
 import edu.stanford.myheartcounts.model.demographics.LatinoStatusOption
@@ -22,6 +24,7 @@ import edu.stanford.myheartcounts.model.demographics.MHCGenderIdentity
 import edu.stanford.myheartcounts.model.demographics.NHSNumber
 import edu.stanford.myheartcounts.model.demographics.RaceEthnicity
 import edu.stanford.myheartcounts.model.demographics.StageOfChangeOption
+import edu.stanford.myheartcounts.model.demographics.UKPostcode
 import edu.stanford.myheartcounts.model.demographics.UKRegion
 import edu.stanford.myheartcounts.model.demographics.USRegion
 import edu.stanford.myheartcounts.ui.choice.MonthYearPicker
@@ -46,14 +49,17 @@ object DemographicsResponseFixtures {
         weightInKg: Double? = null,
         raceEthnicity: RaceEthnicity? = null,
         latinoStatus: LatinoStatusOption? = null,
+        ethnicityUK: EthnicityUK? = null,
         comorbidities: Comorbidities? = null,
         usRegion: USRegion? = null,
         ukRegion: UKRegion? = null,
+        ukPostcode: UKPostcode? = null,
         educationUS: EducationStatusUS? = null,
         educationUK: EducationStatusUK? = null,
         householdIncomeUS: HouseholdIncomeUS? = null,
         householdIncomeUK: HouseholdIncomeUK? = null,
         nhsNumber: NHSNumber? = null,
+        chiNumber: CHINumber? = null,
         stageOfChange: StageOfChangeOption? = null,
         referralSource: String? = null,
     ) = DemographicsResponse(
@@ -65,14 +71,17 @@ object DemographicsResponseFixtures {
         weightInKg = weightInKg,
         raceEthnicity = raceEthnicity,
         latinoStatus = latinoStatus,
+        ethnicityUK = ethnicityUK,
         comorbidities = comorbidities,
         usRegion = usRegion,
         ukRegion = ukRegion,
+        ukPostcode = ukPostcode,
         educationUS = educationUS,
         educationUK = educationUK,
         householdIncomeUS = householdIncomeUS,
         householdIncomeUK = householdIncomeUK,
         nhsNumber = nhsNumber,
+        chiNumber = chiNumber,
         stageOfChange = stageOfChange,
         referralSource = referralSource,
     )
@@ -89,6 +98,7 @@ object DemographicsResponseFixtures {
         weightInKg = 72.0,
         raceEthnicity = RaceEthnicity(rawValue = 130),
         latinoStatus = LatinoStatusOption.PREFER_NOT_TO_STATE,
+        ethnicityUK = EthnicityUK.ASIAN_OR_ASIAN_BRITISH,
         comorbidities = Comorbidities(
             entries = mapOf(
                 "diabetes" to "2020-03",
@@ -98,11 +108,13 @@ object DemographicsResponseFixtures {
         ),
         usRegion = USRegion.DISTRICT_OF_COLUMBIA,
         ukRegion = UKRegion.England(county = UKRegion.County(name = "Kent")),
+        ukPostcode = UKPostcode(stringValue = "SW1A 1AA"),
         educationUS = EducationStatusUS.BACHELOR,
-        educationUK = EducationStatusUK.VOCATIONAL_TRAINING,
+        educationUK = EducationStatusUK.UNDERGRADUATE,
         householdIncomeUS = HouseholdIncomeUS.FROM_35K_TO_49999,
         householdIncomeUK = HouseholdIncomeUK.ABOVE_150K,
         nhsNumber = NHSNumber(stringValue = "9434765919"),
+        chiNumber = CHINumber(stringValue = "1506901239"),
         stageOfChange = StageOfChangeOption.C,
         referralSource = "11",
     )

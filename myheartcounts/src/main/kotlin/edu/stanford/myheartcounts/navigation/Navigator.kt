@@ -173,6 +173,12 @@ sealed interface MHCRoute : NavKey {
     data object PrivacyPolicy : MHCRoute
 
     /**
+     * The form in which the participant signs their withdrawal from the study.
+     */
+    @Serializable
+    data object WithdrawalForm : MHCRoute
+
+    /**
      * The actions the participant is prompted to take, those of [mode].
      */
     @Serializable
