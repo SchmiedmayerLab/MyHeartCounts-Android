@@ -41,4 +41,12 @@ enum class FeatureFlag(
         id = "fhirExchangeUpload",
         defaultValue = false,
     ),
+
+    /**
+     * Lets participants take the timed walking and running tests.
+     */
+    TimedWalkTest(
+        id = "timedWalkTest",
+        defaultValue = false,
+    ),
 }

@@ -31,11 +31,20 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewModelScope
 import edu.stanford.myheartcounts.MHCStrings
 import edu.stanford.myheartcounts.dashboard.HeartHealthScreen
 import edu.stanford.myheartcounts.home.HomeScreen
+import edu.stanford.myheartcounts.navigation.NavigationEvent
+import edu.stanford.myheartcounts.navigation.Navigator
+import edu.stanford.myheartcounts.timedtest.TimedTestController
+import edu.stanford.myheartcounts.timedtest.TimedTestRequest
+import edu.stanford.myheartcounts.timedtest.TimedTestState
 import edu.stanford.myheartcounts.upcoming.UpcomingTasksScreen
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.mapNotNull
+import kotlinx.coroutines.launch
 import org.grovealliance.ui.ActionSink
 import org.grovealliance.ui.ActionSource
 import org.grovealliance.ui.ComposableContent
@@ -46,9 +55,12 @@ import org.grovealliance.ui.horizontalSlideForward
  * Holds the selected [StudyTab] for the study content and builds its [StudyScreenContent].
  *
  * The selection lives in [tabSelection], so the app reopens on the tab the participant last chose.
+ * A timed test that went on without its screen is shown again.
  */
 class StudyViewModel(
     private val tabSelection: StudyTabSelection,
+    private val timedTests: TimedTestController,
+    private val navigator: Navigator,
 ) : ViewModel() {
     private val actionSource = ActionSource(::onAction)
 
@@ -57,6 +69,33 @@ class StudyViewModel(
         tabs = StudyTab.entries,
         actionSink = actionSource.sink(),
     )
+
+    init {
+        viewModelScope.launch { showTestWithoutScreen() }
+    }
+
+    /**
+     * Opens the screen of a test that is already running when the study content appears, or that is
+     * picked up after the app was closed.
+     */
+    private suspend fun showTestWithoutScreen() {
+        val initial = timedTests.currentState
+        val test = timedTests.state.mapNotNull { state ->
+            when (state) {
+                is TimedTestState.Running -> state.test.takeIf { state.isRecovered || state == initial }
+                is TimedTestState.Interrupted -> state.test.takeIf { state.isRecovered }
+                else -> null
+            }
+        }.first()
+        navigator.push(
+            event = NavigationEvent.NavigateTo(
+                route = TimedTestRequest(
+                    test = test.test,
+                    completion = test.completion,
+                ).toRoute(),
+            ),
+        )
+    }
 
     private fun onAction(action: StudyAction) {
         when (action) {

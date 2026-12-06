@@ -46,6 +46,7 @@ import edu.stanford.myheartcounts.privacy.ui.PrivacyPolicyScreen
 import edu.stanford.myheartcounts.promptedactions.ui.PromptedActionsScreen
 import edu.stanford.myheartcounts.stats.ParticipationStatsScreen
 import edu.stanford.myheartcounts.study.StudyScreen
+import edu.stanford.myheartcounts.timedtest.ui.TimedTestScreen
 import edu.stanford.myheartcounts.ui.MHCAppTheme
 import edu.stanford.myheartcounts.withdrawal.ui.WithdrawalFormScreen
 import edu.stanford.myheartcounts.workoutpreference.ui.WorkoutPreferenceScreen
@@ -232,6 +233,9 @@ class MainActivity : AppCompatActivity() {
                         questionnaireId = route.questionnaireId,
                         onDismiss = { navigator.push(event = NavigationEvent.Close(route = route)) },
                     )
+                }
+                modal<MHCRoute.TimedTest> { route ->
+                    TimedTestScreen(request = route.request)
                 }
                 entry<MHCRoute.MissedTasks> {
                     MissedTasksScreen()

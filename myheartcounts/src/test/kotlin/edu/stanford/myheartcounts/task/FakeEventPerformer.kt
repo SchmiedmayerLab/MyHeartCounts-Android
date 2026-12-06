@@ -33,6 +33,15 @@ class FakeEventPerformer : EventPerformer {
     }
 
     /**
+     * Every task passed to [perform] without an event, in order.
+     */
+    val tasks = mutableListOf<AlwaysAvailableTask>()
+
+    override fun perform(task: AlwaysAvailableTask) {
+        tasks += task
+    }
+
+    /**
      * A recorded call of [perform].
      */
     data class Request(

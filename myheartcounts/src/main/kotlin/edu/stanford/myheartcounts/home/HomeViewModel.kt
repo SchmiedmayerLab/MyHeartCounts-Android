@@ -102,7 +102,7 @@ class HomeViewModel(
             HomeAction.MissedTasksSelected -> showMissedTasks()
             HomeAction.PromptedActionsSelected -> showPromptedActions()
             HomeAction.LearnMoreSelected -> showStudyWebsite()
-            is HomeAction.AlwaysAvailableTaskSelected -> performAlwaysAvailableTask(action.task)
+            is HomeAction.AlwaysAvailableTaskSelected -> eventPerformer.perform(task = action.task)
             is HomeAction.PerformTaskSelected -> performTask(action)
         }
     }
@@ -134,10 +134,6 @@ class HomeViewModel(
         navigator.push(
             event = NavigationEvent.NavigateTo(route = MHCRoute.PromptedActions(mode = PromptedActionsMode.Pending)),
         )
-    }
-
-    private fun performAlwaysAvailableTask(task: AlwaysAvailableTask) {
-        logger.i { "Always-available task selected: $task" }
     }
 
     private fun showStudyWebsite() {
