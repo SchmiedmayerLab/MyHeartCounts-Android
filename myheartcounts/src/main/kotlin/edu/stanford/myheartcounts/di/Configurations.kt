@@ -206,6 +206,7 @@ fun ConfigurationBuilder.appConfigurations() {
     healthConfigurations()
     healthStatsConfigurations()
     customSampleConfigurations()
+    timedTestConfigurations()
 }
 
 /**
