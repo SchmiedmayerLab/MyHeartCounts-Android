@@ -11,7 +11,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import edu.stanford.myheartcounts.MHCStrings
 import edu.stanford.myheartcounts.StudyAppBarProvider
-import edu.stanford.myheartcounts.task.AlwaysAvailableTask
 import edu.stanford.myheartcounts.task.EventPerformer
 import edu.stanford.myheartcounts.task.EventTileMapper
 import edu.stanford.myheartcounts.task.TaskListScreenContent
@@ -104,12 +103,8 @@ class UpcomingTasksViewModel(
                     scaffoldState = scaffoldState,
                 )
             }
-            is UpcomingTasksAction.AlwaysAvailableTaskSelected -> performAlwaysAvailableTask(action.task)
+            is UpcomingTasksAction.AlwaysAvailableTaskSelected -> eventPerformer.perform(task = action.task)
         }
-    }
-
-    private fun performAlwaysAvailableTask(task: AlwaysAvailableTask) {
-        logger.i { "Always-available task selected: $task" }
     }
 
     private fun errorLayout() = GroveErrorLayout(

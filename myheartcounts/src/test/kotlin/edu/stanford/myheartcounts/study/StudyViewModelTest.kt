@@ -8,16 +8,31 @@
 package edu.stanford.myheartcounts.study
 
 import com.google.common.truth.Truth.assertThat
+import edu.stanford.myheartcounts.navigation.FakeNavigator
+import edu.stanford.myheartcounts.navigation.NavigationEvent
+import edu.stanford.myheartcounts.timedtest.ActiveTimedTestFixtures
+import edu.stanford.myheartcounts.timedtest.FakeTimedTestController
+import edu.stanford.myheartcounts.timedtest.TimedTestRequestFixtures
+import edu.stanford.myheartcounts.timedtest.TimedTestState
 import org.grovealliance.storage.local.InMemoryKeyValueStorage
+import org.grovealliance.testing.concurrency.MainDispatcherRule
+import org.junit.Rule
 import org.junit.Test
 
 class StudyViewModelTest {
 
+    @get:Rule
+    val mainDispatcherRule = MainDispatcherRule()
     private val tabSelection = StudyTabSelectionImpl(storage = InMemoryKeyValueStorage())
-    private val viewModel = StudyViewModel(tabSelection = tabSelection)
+    private val timedTests = FakeTimedTestController()
+    private val navigator = FakeNavigator()
+    private val activeTest = ActiveTimedTestFixtures.create()
 
     @Test
     fun `selects the clicked tab`() {
+        // given
+        val viewModel = viewModel()
+
         // when
         viewModel.screen.actionSink.push(StudyAction.TabClicked(tab = StudyTab.Upcoming))
 
@@ -29,6 +44,7 @@ class StudyViewModelTest {
     @Test
     fun `returns to the home tab on back`() {
         // given
+        val viewModel = viewModel()
         viewModel.screen.actionSink.push(StudyAction.TabClicked(tab = StudyTab.HeartHealth))
 
         // when
@@ -37,4 +53,53 @@ class StudyViewModelTest {
         // then
         assertThat(tabSelection.selectedTab.value).isEqualTo(StudyTab.Home)
     }
+
+    @Test
+    fun `shows a timed test that is already running`() {
+        // given
+        timedTests.setState(state = TimedTestState.Running(test = activeTest, isRecovered = false))
+
+        // when
+        viewModel()
+
+        // then
+        assertThat(navigator.pushedEvents).containsExactly(openTest())
+    }
+
+    @Test
+    fun `shows a timed test picked up after the app was closed`() {
+        // given
+        viewModel()
+
+        // when
+        timedTests.setState(state = TimedTestState.Interrupted(test = activeTest, isRecovered = true))
+
+        // then
+        assertThat(navigator.pushedEvents).containsExactly(openTest())
+    }
+
+    @Test
+    fun `leaves a timed test started from its own screen alone`() {
+        // given
+        viewModel()
+
+        // when
+        timedTests.setState(state = TimedTestState.Running(test = activeTest, isRecovered = false))
+
+        // then
+        assertThat(navigator.pushedEvents).isEmpty()
+    }
+
+    private fun openTest() = NavigationEvent.NavigateTo(
+        route = TimedTestRequestFixtures.create(
+            test = activeTest.test,
+            completion = activeTest.completion,
+        ).toRoute(),
+    )
+
+    private fun viewModel() = StudyViewModel(
+        tabSelection = tabSelection,
+        timedTests = timedTests,
+        navigator = navigator,
+    )
 }

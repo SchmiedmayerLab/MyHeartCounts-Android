@@ -17,10 +17,14 @@ import edu.stanford.myheartcounts.timedtest.TimedTestControllerImpl
 import edu.stanford.myheartcounts.timedtest.TimedTestDistanceStrategy
 import edu.stanford.myheartcounts.timedtest.TimedTestForeground
 import edu.stanford.myheartcounts.timedtest.TimedTestForegroundImpl
+import edu.stanford.myheartcounts.timedtest.TimedTestMapper
+import edu.stanford.myheartcounts.timedtest.TimedTestMapperImpl
 import edu.stanford.myheartcounts.timedtest.TimedTestObservationMapper
 import edu.stanford.myheartcounts.timedtest.TimedTestObservationMapperImpl
 import edu.stanford.myheartcounts.timedtest.TimedTestResultDecoder
 import edu.stanford.myheartcounts.timedtest.TimedTestResultDecoderImpl
+import edu.stanford.myheartcounts.timedtest.TimedTestResultRowMapper
+import edu.stanford.myheartcounts.timedtest.TimedTestResultRowMapperImpl
 import edu.stanford.myheartcounts.timedtest.TimedTestResultUploader
 import edu.stanford.myheartcounts.timedtest.TimedTestResultUploaderImpl
 import edu.stanford.myheartcounts.timedtest.TimedTestStorage
@@ -31,12 +35,13 @@ import org.grovealliance.core.ConfigurationBuilder
 import org.grovealliance.core.coroutines.Concurrency
 
 /**
- * Registers the timed walking and running tests: storing and reading their results, and running
- * them.
+ * Registers the timed walking and running tests: storing and reading their results, running them,
+ * and their screen.
  */
 fun ConfigurationBuilder.timedTestConfigurations() {
     timedTestResultConfigurations()
     timedTestRunConfigurations()
+    timedTestScreenConfigurations()
 }
 
 /**
@@ -94,6 +99,24 @@ private fun ConfigurationBuilder.timedTestRunConfigurations() {
             uploader = dependency(),
             timeProvider = dependency(),
             scope = dependency<Concurrency>().mainCoroutineScope(),
+        )
+    }
+}
+
+/**
+ * Registers the timed test screen's mappers.
+ */
+private fun ConfigurationBuilder.timedTestScreenConfigurations() {
+    singleton<TimedTestResultRowMapper> {
+        TimedTestResultRowMapperImpl(
+            timeProvider = dependency(),
+            unitsProvider = dependency(),
+        )
+    }
+    singleton<TimedTestMapper> {
+        TimedTestMapperImpl(
+            resultMapper = dependency(),
+            timeProvider = dependency(),
         )
     }
 }

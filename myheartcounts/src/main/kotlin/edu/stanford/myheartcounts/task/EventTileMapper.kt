@@ -18,6 +18,9 @@ import androidx.compose.material.icons.filled.DirectionsWalk
 import androidx.compose.material.icons.filled.MonitorHeart
 import edu.stanford.myheartcounts.MHCPlurals
 import edu.stanford.myheartcounts.MHCStrings
+import edu.stanford.myheartcounts.featureflag.DefaultFeatureFlags
+import edu.stanford.myheartcounts.featureflag.FeatureFlag
+import edu.stanford.myheartcounts.featureflag.FeatureFlags
 import org.grovealliance.core.time.TimeProvider
 import org.grovealliance.scheduler.Event
 import org.grovealliance.scheduler.ScheduleCalculator
@@ -95,7 +98,15 @@ interface EventTileMapper {
 class EventTileMapperImpl(
     private val scheduleCalculator: ScheduleCalculator,
     private val timeProvider: TimeProvider,
+    private val featureFlags: FeatureFlags = DefaultFeatureFlags(),
 ) : EventTileMapper {
+
+    private val performableCategories: Set<TaskCategory>
+        get() = if (featureFlags.isEnabled(flag = FeatureFlag.TimedWalkTest)) {
+            PERFORMABLE_CATEGORIES + ACTIVE_TASK_CATEGORIES
+        } else {
+            PERFORMABLE_CATEGORIES
+        }
 
     override fun section(
         key: String,
@@ -320,9 +331,9 @@ class EventTileMapperImpl(
         val occurrenceDay = event.occurrence.start.atZone(zone).toLocalDate()
         val today = timeProvider.nowInstant().atZone(zone).toLocalDate()
         return when {
-            // Only articles and questionnaires can be performed. Completing any other kind from here
-            // would record an activity the participant never performed.
-            event.task.category !in PERFORMABLE_CATEGORIES -> EventInteraction.Disabled
+            // Completing a task that cannot be performed would record an activity the participant
+            // never performed.
+            event.task.category !in performableCategories -> EventInteraction.Disabled
             // Active tasks may always be repeated, but repeating never re-completes them.
             event.isCompleted -> if (isActiveTask) {
                 EventInteraction.CanPerform(completesEvent = false)

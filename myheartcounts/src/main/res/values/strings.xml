@@ -338,6 +338,35 @@ SPDX-License-Identifier: MIT
     <string name="timed_test_notification_channel_description">Shows the remaining time during a walk or run test.</string>
     <string name="timed_test_notification_title">Test in progress</string>
     <string name="timed_test_notification_text">Keep going until your phone vibrates.</string>
+    <string name="timed_test_walk_purpose">This test measures your exercise capacity by tracking how far you walk in 6 minutes on a flat surface.</string>
+    <string name="timed_test_walk_how_to">Find a flat, obstacle-free path and wear comfortable shoes. Tap “Start Test” and walk at a steady, comfortably challenging pace to cover as much distance as you can. Keep your phone in your hand until it vibrates.</string>
+    <string name="timed_test_run_purpose">This test estimates your aerobic fitness (VO₂ max) by tracking how far you run in 12 minutes on a flat surface.</string>
+    <string name="timed_test_run_warm_up">Before the test, jog lightly for about 10 minutes to loosen your muscles and avoid injury. Catch your breath before you start.</string>
+    <string name="timed_test_run_how_to">Find a flat, obstacle-free path or running track and wear comfortable running shoes. Tap “Start Test” and run as fast as you can to cover as much distance as you can. Keep your phone in your hand until it vibrates.</string>
+    <string name="timed_test_reference">See reference ranges</string>
+    <string name="timed_test_warning">Stop immediately if you experience chest pain, severe shortness of breath, dizziness, or unusual fatigue.</string>
+    <string name="timed_test_start">Start Test</string>
+    <string name="timed_test_restart">Restart Test</string>
+    <string name="timed_test_cancel">Cancel</string>
+    <string name="timed_test_remaining" translatable="false">%1$d:%2$02d</string>
+    <string name="timed_test_running">Your test is in progress. Keep going until your phone vibrates.</string>
+    <string name="timed_test_finishing">Done! Counting your last steps…</string>
+    <string name="timed_test_complete">Test Complete</string>
+    <string name="timed_test_interrupted">Your last test was interrupted, so it has no result. Please take it again.</string>
+    <string name="timed_test_missing_permission">The test needs access to your physical activity to count your steps.</string>
+    <string name="timed_test_open_settings">Open Settings</string>
+    <string name="timed_test_missing_height">The test needs your height to estimate the distance you cover.</string>
+    <string name="timed_test_enter_height">Enter your height</string>
+    <string name="timed_test_no_step_counter">This phone can’t count steps, so it can’t run the test.</string>
+    <string name="timed_test_result_date">Date</string>
+    <string name="timed_test_result_steps">Steps</string>
+    <string name="timed_test_result_distance">Distance</string>
+    <string name="timed_test_result_meters">%1$s m</string>
+    <string name="timed_test_result_feet">%1$s ft</string>
+    <string name="timed_test_result_vo2_max">Estimated VO₂ max (ml/kg/min)</string>
+    <string name="timed_test_result_vo2_max_value">%1$s</string>
+    <string name="feature_flag_timed_walk_test_title" translatable="false">Timed Walk Test</string>
+    <string name="feature_flag_timed_walk_test_description" translatable="false">Lets participants take the 6-minute walk and 12-minute run tests.</string>
 
     <!-- Account overview -->
     <string name="account_withdraw_button">Withdraw from Study</string>

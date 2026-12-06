@@ -26,6 +26,7 @@ import edu.stanford.myheartcounts.promptedactions.PromptedActionsViewModel
 import edu.stanford.myheartcounts.stats.ParticipationStatsViewModel
 import edu.stanford.myheartcounts.study.StudyViewModel
 import edu.stanford.myheartcounts.task.PerformTaskViewModel
+import edu.stanford.myheartcounts.timedtest.TimedTestViewModel
 import edu.stanford.myheartcounts.upcoming.UpcomingTasksViewModel
 import edu.stanford.myheartcounts.withdrawal.WithdrawalFormViewModel
 import edu.stanford.myheartcounts.workoutpreference.WorkoutPreferenceViewModel
@@ -173,7 +174,19 @@ private fun ConfigurationBuilder.participantDataViewModels() {
  */
 private fun ConfigurationBuilder.studyViewModels() {
     viewModel {
-        StudyViewModel(tabSelection = dependency())
+        StudyViewModel(
+            tabSelection = dependency(),
+            timedTests = dependency(),
+            navigator = dependency(),
+        )
+    }
+    viewModel {
+        TimedTestViewModel(
+            savedStateHandle = savedStateHandle(),
+            controller = dependency(),
+            navigator = dependency(),
+            mapper = dependency(),
+        )
     }
     viewModel {
         HomeViewModel(
