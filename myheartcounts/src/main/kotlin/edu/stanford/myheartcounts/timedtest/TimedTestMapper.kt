@@ -8,9 +8,6 @@
 package edu.stanford.myheartcounts.timedtest
 
 import androidx.annotation.StringRes
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.DirectionsRun
-import androidx.compose.material.icons.automirrored.filled.DirectionsWalk
 import edu.stanford.myheartcounts.MHCStrings
 import edu.stanford.myheartcounts.timedtest.ui.TimedTestCountdown
 import edu.stanford.myheartcounts.timedtest.ui.TimedTestHeader
@@ -31,7 +28,6 @@ import org.grovealliance.ui.AsyncTextButton
 import org.grovealliance.ui.GroveAppBar
 import org.grovealliance.ui.GroveSectionList
 import org.grovealliance.ui.GroveSectionsBuilderScope
-import org.grovealliance.ui.ImageResource
 import org.grovealliance.ui.StringResource
 import org.grovealliance.ui.groveAppBar
 import org.grovealliance.ui.groveSectionList
@@ -90,12 +86,7 @@ class TimedTestMapperImpl(
             content(
                 key = HEADER_KEY,
                 content = TimedTestHeader(
-                    icon = ImageResource(
-                        image = when (input.test.kind) {
-                            TimedWalkingTestConfiguration.Kind.WALKING -> Icons.AutoMirrored.Filled.DirectionsWalk
-                            TimedWalkingTestConfiguration.Kind.RUNNING -> Icons.AutoMirrored.Filled.DirectionsRun
-                        },
-                    ),
+                    icon = resultMapper.mapIcon(test = input.test),
                     title = resultMapper.mapTitle(test = input.test),
                 ),
             )

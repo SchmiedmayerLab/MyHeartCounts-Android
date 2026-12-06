@@ -7,11 +7,15 @@
 
 package edu.stanford.myheartcounts.timedtest
 
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.DirectionsRun
+import androidx.compose.material.icons.automirrored.filled.DirectionsWalk
 import com.google.common.truth.Truth.assertThat
 import edu.stanford.myheartcounts.MHCStrings
 import edu.stanford.myheartcounts.standard.FakeMeasurementUnitsProvider
 import edu.stanford.myheartcounts.standard.MeasurementUnits
 import org.grovealliance.core.time.FakeTimeProvider
+import org.grovealliance.ui.ImageResource
 import org.grovealliance.ui.StringResource
 import org.junit.After
 import org.junit.Before
@@ -68,6 +72,17 @@ class TimedTestResultRowMapperTest {
         assertThat(estimates)
             .containsExactly(StringResource(MHCStrings.timed_test_result_vo2_max_value, "42.4"), null, null)
             .inOrder()
+    }
+
+    @Test
+    fun `shows a walking or a running person`() {
+        // when
+        val walk = mapper.mapIcon(test = TimedTestResultFixtures.sixMinuteWalk)
+        val run = mapper.mapIcon(test = TimedTestResultFixtures.twelveMinuteRun)
+
+        // then
+        assertThat(walk).isEqualTo(ImageResource(image = Icons.AutoMirrored.Filled.DirectionsWalk))
+        assertThat(run).isEqualTo(ImageResource(image = Icons.AutoMirrored.Filled.DirectionsRun))
     }
 
     private fun value(result: TimedTestResult, label: Int): StringResource? =

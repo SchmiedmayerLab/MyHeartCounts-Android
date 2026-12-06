@@ -7,6 +7,8 @@
 
 package edu.stanford.myheartcounts.di
 
+import edu.stanford.myheartcounts.dashboard.pastdata.PastTimedWalkTestResultsMapper
+import edu.stanford.myheartcounts.dashboard.pastdata.PastTimedWalkTestResultsMapperImpl
 import edu.stanford.myheartcounts.timedtest.StepCounter
 import edu.stanford.myheartcounts.timedtest.StepCounterImpl
 import edu.stanford.myheartcounts.timedtest.StepsDistanceStrategy
@@ -27,6 +29,8 @@ import edu.stanford.myheartcounts.timedtest.TimedTestResultDecoder
 import edu.stanford.myheartcounts.timedtest.TimedTestResultDecoderImpl
 import edu.stanford.myheartcounts.timedtest.TimedTestResultRowMapper
 import edu.stanford.myheartcounts.timedtest.TimedTestResultRowMapperImpl
+import edu.stanford.myheartcounts.timedtest.TimedTestResultSource
+import edu.stanford.myheartcounts.timedtest.TimedTestResultSourceImpl
 import edu.stanford.myheartcounts.timedtest.TimedTestResultUploader
 import edu.stanford.myheartcounts.timedtest.TimedTestResultUploaderImpl
 import edu.stanford.myheartcounts.timedtest.TimedTestStorage
@@ -58,6 +62,14 @@ private fun ConfigurationBuilder.timedTestResultConfigurations() {
             appRevision = dependency(),
             studyManager = dependency(),
             mapper = dependency(),
+        )
+    }
+    singleton<TimedTestResultSource> {
+        TimedTestResultSourceImpl(
+            account = dependency(),
+            firestore = dependency(),
+            decoder = dependency(),
+            processingDispatcher = dependency<Concurrency>().defaultDispatcher(),
         )
     }
 }
@@ -106,9 +118,10 @@ private fun ConfigurationBuilder.timedTestRunConfigurations() {
 }
 
 /**
- * Registers the timed test screen's mappers.
+ * Registers the mappers of the timed test screen and of the past results screen.
  */
 private fun ConfigurationBuilder.timedTestScreenConfigurations() {
+    singleton<PastTimedWalkTestResultsMapper> { PastTimedWalkTestResultsMapperImpl(resultMapper = dependency()) }
     singleton<TimedTestResultRowMapper> {
         TimedTestResultRowMapperImpl(
             timeProvider = dependency(),
