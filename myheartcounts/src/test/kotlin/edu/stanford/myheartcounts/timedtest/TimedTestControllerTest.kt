@@ -10,6 +10,8 @@ package edu.stanford.myheartcounts.timedtest
 import android.Manifest
 import com.google.common.truth.Truth.assertThat
 import edu.stanford.myheartcounts.account.HeightInCmKey
+import edu.stanford.myheartcounts.featureflag.FakeFeatureFlags
+import edu.stanford.myheartcounts.featureflag.FeatureFlag
 import edu.stanford.myheartcounts.notification.FakePermissionChecker
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
@@ -41,6 +43,93 @@ class TimedTestControllerTest {
     private val alert = FakeTimedTestAlert()
     private val taskCompleter = FakeTimedTestTaskCompleter()
     private val uploader = FakeTimedTestResultUploader()
+    private val locationTracker = FakeLocationTracker()
+    private val featureFlags = FakeFeatureFlags()
+
+    @Test
+    fun `measures the distance by GPS while it is enabled and allowed`() = runTest(UnconfinedTestDispatcher()) {
+        // given
+        enableGps()
+        val controller = controller()
+        controller.startWalk()
+
+        // when
+        for (index in 0..35) {
+            locationTracker.setFix(
+                fix = LocationFixFixtures.create(
+                    latitude = 37.4275 + index * GPS_STEP,
+                    measuredAt = start.plusSeconds(index * 10L),
+                ),
+            )
+            advance(duration = Duration.ofSeconds(10))
+        }
+        advance(duration = Duration.ofSeconds(11))
+
+        // then
+        val result = (controller.currentState as TimedTestState.Finished).result
+        assertThat(result.distanceMethod).isEqualTo(TimedTestDistanceMethod.Gps)
+        assertThat(result.distanceInMeters).isWithin(1.0).of(350 * LocationFixFixtures.METERS_PER_LATITUDE_STEP)
+    }
+
+    @Test
+    fun `estimates the distance from the steps when GPS couldn't measure it`() = runTest(UnconfinedTestDispatcher()) {
+        // given
+        enableGps()
+        val controller = controller()
+        stepCounter.setReading(
+            reading = StepReadingFixtures.create(
+                total = 1_000,
+                measuredAt = start.minusSeconds(60),
+            ),
+        )
+        controller.startWalk()
+
+        // when
+        stepCounter.setReading(
+            reading = StepReadingFixtures.create(
+                total = 1_600,
+                measuredAt = start.plusSeconds(300),
+            ),
+        )
+        advance(duration = Duration.ofMinutes(6).plusSeconds(11))
+
+        // then
+        val result = (controller.currentState as TimedTestState.Finished).result
+        assertThat(result.distanceMethod).isEqualTo(TimedTestDistanceMethod.Steps)
+        assertThat(result.distanceInMeters).isWithin(0.01).of(600 * 0.414 * 1.7)
+    }
+
+    @Test
+    fun `continues a GPS test by its steps once location is no longer allowed`() = runTest(UnconfinedTestDispatcher()) {
+        // given
+        enableGps()
+        listOf(Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION).forEach {
+            permissionChecker.setGranted(
+                permission = it,
+                isGranted = false,
+            )
+        }
+        val saved = ActiveTimedTestFixtures.create(
+            start = start,
+            distanceMethod = TimedTestDistanceMethod.Gps,
+            savedAt = start.plusSeconds(60),
+        ).also { storage.save(test = it) }
+        timeProvider.setNow(instant = start.plusSeconds(120))
+        val controller = controller()
+
+        // when
+        controller.configure()
+
+        // then
+        assertThat(controller.currentState).isEqualTo(
+            TimedTestState.Running(
+                test = saved.copy(distanceMethod = TimedTestDistanceMethod.Steps),
+                isRecovered = true,
+            ),
+        )
+        assertThat(controller.missingDistancePermissions).isNotEmpty()
+        controller.discard()
+    }
 
     @Test
     fun `measures the steps taken until the time is up`() = runTest(UnconfinedTestDispatcher()) {
@@ -336,6 +425,11 @@ class TimedTestControllerTest {
         lastReading = 1_500,
     ).also { storage.save(test = it) }
 
+    private fun enableGps() = featureFlags.setEnabled(
+        flag = FeatureFlag.GpsWalkTestDistance,
+        enabled = true,
+    )
+
     private fun TimedTestController.startWalk() = start(
         test = TimedTestResultFixtures.sixMinuteWalk,
         completion = TimedTestCompletion.NextMatchingTask,
@@ -356,7 +450,14 @@ class TimedTestControllerTest {
         account = account,
         permissionChecker = permissionChecker,
         stepCounter = stepCounter,
-        distanceStrategy = StepsDistanceStrategy(),
+        distanceStrategies = listOf(
+            GpsDistanceStrategy(
+                tracker = locationTracker,
+                permissionChecker = permissionChecker,
+                featureFlags = featureFlags,
+            ),
+            StepsDistanceStrategy(),
+        ),
         storage = storage,
         foreground = foreground,
         alert = alert,
@@ -365,4 +466,8 @@ class TimedTestControllerTest {
         timeProvider = timeProvider,
         scope = backgroundScope,
     )
+
+    private companion object {
+        const val GPS_STEP = 0.0001
+    }
 }

@@ -8,6 +8,8 @@
 package edu.stanford.myheartcounts.timedtest.ui
 
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.DirectionsWalk
 import androidx.compose.runtime.Composable
@@ -56,12 +58,19 @@ data class TimedTestScreenContent(
             val isTestInProgress by isTestInProgress.collectAsStateWithLifecycle()
             BackHandler(enabled = isTestInProgress) {}
             val permissionRequester = rememberPermissionRequester()
+            // Grove's requester asks for one permission at a time, but precise location can only be
+            // asked for together with approximate location.
+            val distancePermissionsLauncher = rememberLauncherForActivityResult(
+                contract = ActivityResultContracts.RequestMultiplePermissions(),
+            ) { actionSink.push(TimedTestAction.DistancePermissionsAnswered) }
             ConsumeEvents(events) { event ->
                 when (event) {
                     is TimedTestEvent.RequestPermission -> permissionRequester.request(
                         permission = event.permission,
                         onResult = { actionSink.push(TimedTestAction.PermissionChanged(result = it)) },
                     )
+                    is TimedTestEvent.RequestDistancePermissions ->
+                        distancePermissionsLauncher.launch(event.permissions.toTypedArray())
                 }
             }
             sections.Content(modifier = modifier)

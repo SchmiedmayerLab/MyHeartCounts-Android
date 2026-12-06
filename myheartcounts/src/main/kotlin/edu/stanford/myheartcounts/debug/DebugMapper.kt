@@ -315,6 +315,7 @@ class DebugMapperImpl : DebugMapper {
         FeatureFlag.UKStudyTesting -> MHCStrings.feature_flag_uk_study_testing_title
         FeatureFlag.FhirExchangeUpload -> MHCStrings.feature_flag_fhir_exchange_upload_title
         FeatureFlag.TimedWalkTest -> MHCStrings.feature_flag_timed_walk_test_title
+        FeatureFlag.GpsWalkTestDistance -> MHCStrings.feature_flag_gps_walk_test_distance_title
     }
 
     @StringRes
@@ -323,5 +324,6 @@ class DebugMapperImpl : DebugMapper {
         FeatureFlag.UKStudyTesting -> MHCStrings.feature_flag_uk_study_testing_description
         FeatureFlag.FhirExchangeUpload -> MHCStrings.feature_flag_fhir_exchange_upload_description
         FeatureFlag.TimedWalkTest -> MHCStrings.feature_flag_timed_walk_test_description
+        FeatureFlag.GpsWalkTestDistance -> MHCStrings.feature_flag_gps_walk_test_distance_description
     }
 }
