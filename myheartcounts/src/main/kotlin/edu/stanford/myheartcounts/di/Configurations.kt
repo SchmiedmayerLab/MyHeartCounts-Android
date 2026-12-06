@@ -260,6 +260,7 @@ private fun ConfigurationBuilder.firebaseConfigurations() {
             onboardingCompletion = dependency(),
             firebaseLoader = dependency(),
             studyTabSelection = dependency(),
+            timedTests = dependency(),
         )
     }
     singleton<StudyTabSelection> { StudyTabSelectionImpl(storage = dependency()) }

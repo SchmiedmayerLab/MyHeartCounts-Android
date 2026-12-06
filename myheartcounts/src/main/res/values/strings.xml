@@ -332,6 +332,13 @@ SPDX-License-Identifier: MIT
     <string name="reminder_notification_channel_name">Task Reminders</string>
     <string name="reminder_notification_channel_description">Reminders for your upcoming My Heart Counts tasks.</string>
 
+    <!-- Timed walking and running tests -->
+    <string name="timed_test_notification_channel_id" translatable="false">timed_tests</string>
+    <string name="timed_test_notification_channel_name">Walk and Run Tests</string>
+    <string name="timed_test_notification_channel_description">Shows the remaining time during a walk or run test.</string>
+    <string name="timed_test_notification_title">Test in progress</string>
+    <string name="timed_test_notification_text">Keep going until your phone vibrates.</string>
+
     <!-- Account overview -->
     <string name="account_withdraw_button">Withdraw from Study</string>
     <string name="account_withdraw_confirm_title">Withdraw from Study</string>

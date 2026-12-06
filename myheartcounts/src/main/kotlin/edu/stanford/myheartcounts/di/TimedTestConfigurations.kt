@@ -7,19 +7,36 @@
 
 package edu.stanford.myheartcounts.di
 
+import edu.stanford.myheartcounts.timedtest.StepCounter
+import edu.stanford.myheartcounts.timedtest.StepCounterImpl
+import edu.stanford.myheartcounts.timedtest.StepsDistanceStrategy
+import edu.stanford.myheartcounts.timedtest.TimedTestAlert
+import edu.stanford.myheartcounts.timedtest.TimedTestAlertImpl
+import edu.stanford.myheartcounts.timedtest.TimedTestController
+import edu.stanford.myheartcounts.timedtest.TimedTestControllerImpl
+import edu.stanford.myheartcounts.timedtest.TimedTestDistanceStrategy
+import edu.stanford.myheartcounts.timedtest.TimedTestForeground
+import edu.stanford.myheartcounts.timedtest.TimedTestForegroundImpl
 import edu.stanford.myheartcounts.timedtest.TimedTestObservationMapper
 import edu.stanford.myheartcounts.timedtest.TimedTestObservationMapperImpl
 import edu.stanford.myheartcounts.timedtest.TimedTestResultDecoder
 import edu.stanford.myheartcounts.timedtest.TimedTestResultDecoderImpl
 import edu.stanford.myheartcounts.timedtest.TimedTestResultUploader
 import edu.stanford.myheartcounts.timedtest.TimedTestResultUploaderImpl
+import edu.stanford.myheartcounts.timedtest.TimedTestStorage
+import edu.stanford.myheartcounts.timedtest.TimedTestStorageImpl
+import edu.stanford.myheartcounts.timedtest.TimedTestTaskCompleter
+import edu.stanford.myheartcounts.timedtest.TimedTestTaskCompleterImpl
 import org.grovealliance.core.ConfigurationBuilder
+import org.grovealliance.core.coroutines.Concurrency
 
 /**
- * Registers the timed walking and running tests: storing and reading their results.
+ * Registers the timed walking and running tests: storing and reading their results, and running
+ * them.
  */
 fun ConfigurationBuilder.timedTestConfigurations() {
     timedTestResultConfigurations()
+    timedTestRunConfigurations()
 }
 
 /**
@@ -34,6 +51,49 @@ private fun ConfigurationBuilder.timedTestResultConfigurations() {
             appRevision = dependency(),
             studyManager = dependency(),
             mapper = dependency(),
+        )
+    }
+}
+
+/**
+ * Registers how a timed test runs and completes its task.
+ */
+private fun ConfigurationBuilder.timedTestRunConfigurations() {
+    singleton<StepCounter> {
+        StepCounterImpl(
+            context = appContext(),
+            timeProvider = dependency(),
+        )
+    }
+    singleton<TimedTestDistanceStrategy> { StepsDistanceStrategy() }
+    singleton<TimedTestStorage> { TimedTestStorageImpl(storage = dependency()) }
+    singleton<TimedTestForeground> {
+        TimedTestForegroundImpl(
+            context = appContext(),
+            appLifecycle = dependency(),
+        )
+    }
+    singleton<TimedTestAlert> { TimedTestAlertImpl(context = appContext()) }
+    singleton<TimedTestTaskCompleter> {
+        TimedTestTaskCompleterImpl(
+            scheduler = dependency(),
+            scheduleCalculator = dependency(),
+            timeProvider = dependency(),
+        )
+    }
+    module<TimedTestController> {
+        TimedTestControllerImpl(
+            account = dependency(),
+            permissionChecker = dependency(),
+            stepCounter = dependency(),
+            distanceStrategy = dependency(),
+            storage = dependency(),
+            foreground = dependency(),
+            alert = dependency(),
+            taskCompleter = dependency(),
+            uploader = dependency(),
+            timeProvider = dependency(),
+            scope = dependency<Concurrency>().mainCoroutineScope(),
         )
     }
 }

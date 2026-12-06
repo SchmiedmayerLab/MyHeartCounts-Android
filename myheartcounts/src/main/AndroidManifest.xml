@@ -17,6 +17,13 @@ SPDX-License-Identifier: MIT
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
+    <!-- Timed walking and running tests: counting steps until the phone vibrates, also with the screen off. -->
+    <uses-permission android:name="android.permission.ACTIVITY_RECOGNITION" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_HEALTH" />
+    <uses-permission android:name="android.permission.VIBRATE" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+
     <!-- Lets the app tell whether an email app is installed before offering to open one. -->
     <queries>
         <intent>
@@ -94,6 +101,12 @@ SPDX-License-Identifier: MIT
                 <action android:name="com.google.firebase.MESSAGING_EVENT" />
             </intent-filter>
         </service>
+
+        <!-- Keeps a timed walking or running test going while the app is in the background. -->
+        <service
+            android:name=".timedtest.TimedTestService"
+            android:exported="false"
+            android:foregroundServiceType="health" />
 
         <activity
             android:name=".MainActivity"
