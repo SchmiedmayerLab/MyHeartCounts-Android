@@ -11,9 +11,11 @@ import ca.uhn.fhir.context.FhirContext
 import com.google.common.truth.Truth.assertThat
 import edu.stanford.myheartcounts.healthstats.HealthStatsFixtures.fields
 import org.grovealliance.core.time.FakeTimeProvider
+import org.grovealliance.studydefinition.fixtures.TimedWalkingTestConfigurationFixtures
 import org.hl7.fhir.r4.model.Observation
 import org.junit.Assert.assertThrows
 import org.junit.Test
+import java.time.Duration
 
 class TimedTestObservationMapperTest {
 
@@ -81,6 +83,10 @@ class TimedTestObservationMapperTest {
         val start = TimedTestResultFixtures.create().start
         val invalid = listOf(
             TimedTestResultFixtures.create(end = start),
+            TimedTestResultFixtures.create(
+                test = TimedWalkingTestConfigurationFixtures.create(duration = Duration.ZERO),
+                end = start.plusSeconds(1),
+            ),
             TimedTestResultFixtures.create(steps = -1),
             TimedTestResultFixtures.create(distanceInMeters = -1.0),
             TimedTestResultFixtures.create(distanceInMeters = Double.NaN),
