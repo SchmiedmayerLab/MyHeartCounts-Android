@@ -16,4 +16,10 @@ sealed interface TimedTestEvent {
      * Ask the participant to grant [permission].
      */
     data class RequestPermission(val permission: String) : TimedTestEvent
+
+    /**
+     * Ask the participant to grant [permissions] together, which let the test measure its distance
+     * more precisely.
+     */
+    data class RequestDistancePermissions(val permissions: List<String>) : TimedTestEvent
 }

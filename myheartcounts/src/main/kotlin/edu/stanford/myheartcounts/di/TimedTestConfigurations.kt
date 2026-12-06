@@ -9,6 +9,9 @@ package edu.stanford.myheartcounts.di
 
 import edu.stanford.myheartcounts.dashboard.pastdata.PastTimedWalkTestResultsMapper
 import edu.stanford.myheartcounts.dashboard.pastdata.PastTimedWalkTestResultsMapperImpl
+import edu.stanford.myheartcounts.timedtest.GpsDistanceStrategy
+import edu.stanford.myheartcounts.timedtest.LocationTracker
+import edu.stanford.myheartcounts.timedtest.LocationTrackerImpl
 import edu.stanford.myheartcounts.timedtest.StepCounter
 import edu.stanford.myheartcounts.timedtest.StepCounterImpl
 import edu.stanford.myheartcounts.timedtest.StepsDistanceStrategy
@@ -16,7 +19,6 @@ import edu.stanford.myheartcounts.timedtest.TimedTestAlert
 import edu.stanford.myheartcounts.timedtest.TimedTestAlertImpl
 import edu.stanford.myheartcounts.timedtest.TimedTestController
 import edu.stanford.myheartcounts.timedtest.TimedTestControllerImpl
-import edu.stanford.myheartcounts.timedtest.TimedTestDistanceStrategy
 import edu.stanford.myheartcounts.timedtest.TimedTestForeground
 import edu.stanford.myheartcounts.timedtest.TimedTestForegroundImpl
 import edu.stanford.myheartcounts.timedtest.TimedTestLauncher
@@ -84,7 +86,12 @@ private fun ConfigurationBuilder.timedTestRunConfigurations() {
             timeProvider = dependency(),
         )
     }
-    singleton<TimedTestDistanceStrategy> { StepsDistanceStrategy() }
+    singleton<LocationTracker> {
+        LocationTrackerImpl(
+            context = appContext(),
+            timeProvider = dependency(),
+        )
+    }
     singleton<TimedTestStorage> { TimedTestStorageImpl(storage = dependency()) }
     singleton<TimedTestForeground> {
         TimedTestForegroundImpl(
@@ -105,7 +112,15 @@ private fun ConfigurationBuilder.timedTestRunConfigurations() {
             account = dependency(),
             permissionChecker = dependency(),
             stepCounter = dependency(),
-            distanceStrategy = dependency(),
+            // In order of preference; counting steps always gives a distance, so it comes last.
+            distanceStrategies = listOf(
+                GpsDistanceStrategy(
+                    tracker = dependency(),
+                    permissionChecker = dependency(),
+                    featureFlags = dependency(),
+                ),
+                StepsDistanceStrategy(),
+            ),
             storage = dependency(),
             foreground = dependency(),
             alert = dependency(),

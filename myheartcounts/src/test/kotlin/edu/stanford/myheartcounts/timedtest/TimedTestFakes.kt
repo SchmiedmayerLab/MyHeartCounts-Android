@@ -51,6 +51,33 @@ class FakeStepCounter : StepCounter {
 }
 
 /**
+ * A [LocationTracker] whose positions are reported by the test, available until [setAvailable] says
+ * otherwise.
+ */
+class FakeLocationTracker : LocationTracker {
+    private val fix = MutableStateFlow<LocationFix?>(null)
+
+    override var isAvailable = true
+        private set
+
+    override val fixes: Flow<LocationFix> = fix.filterNotNull()
+
+    /**
+     * Sets whether the device can determine its position.
+     */
+    fun setAvailable(isAvailable: Boolean) {
+        this.isAvailable = isAvailable
+    }
+
+    /**
+     * Reports [fix] as the device's latest position.
+     */
+    fun setFix(fix: LocationFix) {
+        this.fix.value = fix
+    }
+}
+
+/**
  * A [TimedTestForeground] that counts service starts, with the app open until [setOpen] says
  * otherwise.
  */

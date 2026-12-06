@@ -23,6 +23,8 @@ import java.util.UUID
  * @property savedAt when the readings were last known to be current
  * @property firstReading the step counter's total when the test started, once known
  * @property lastReading the step counter's latest total within the test, once known
+ * @property gpsTrack the distance measured along the device's location, once a test measured with
+ * [TimedTestDistanceMethod.Gps] has a usable position
  */
 @Serializable
 data class ActiveTimedTest(
@@ -39,6 +41,7 @@ data class ActiveTimedTest(
     val savedAt: Instant,
     val firstReading: Long? = null,
     val lastReading: Long? = null,
+    val gpsTrack: GpsTrack? = null,
 ) {
     /**
      * When the test is over.

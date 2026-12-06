@@ -167,6 +167,26 @@ class TimedTestViewModelTest {
     }
 
     @Test
+    fun `asks once for the location before starting, and starts whatever the answer`() {
+        // given
+        val permissions = listOf(Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION)
+        controller.setMissingDistancePermissions(permissions = permissions)
+        val viewModel = viewModel()
+        viewModel.push(action = TimedTestAction.StartSelected)
+        val startsBeforeAnswer = controller.starts.size
+
+        // when
+        viewModel.push(action = TimedTestAction.DistancePermissionsAnswered)
+
+        // then
+        assertThat(viewModel.screen.events.consumeAll()).containsExactly(
+            TimedTestEvent.RequestDistancePermissions(permissions = permissions),
+        )
+        assertThat(startsBeforeAnswer).isEqualTo(0)
+        assertThat(controller.starts).containsExactly(request)
+    }
+
+    @Test
     fun `opens the places where a problem can be fixed`() {
         // given
         val viewModel = viewModel()

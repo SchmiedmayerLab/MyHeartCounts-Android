@@ -373,6 +373,8 @@ SPDX-License-Identifier: MIT
     <string name="timed_test_past_retry">Try Again</string>
     <string name="feature_flag_timed_walk_test_title" translatable="false">Timed Walk Test</string>
     <string name="feature_flag_timed_walk_test_description" translatable="false">Lets participants take the 6-minute walk and 12-minute run tests.</string>
+    <string name="feature_flag_gps_walk_test_distance_title" translatable="false">GPS Walk Test Distance</string>
+    <string name="feature_flag_gps_walk_test_distance_description" translatable="false">Measures the distance of walk and run tests by GPS instead of estimating it from the steps.</string>
 
     <!-- Account overview -->
     <string name="account_withdraw_button">Withdraw from Study</string>
