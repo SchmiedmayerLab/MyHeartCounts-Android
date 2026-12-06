@@ -8,8 +8,8 @@
 package edu.stanford.myheartcounts.timedtest
 
 import edu.stanford.myheartcounts.standard.health.HealthObservationCoding
+import edu.stanford.myheartcounts.task.AlwaysAvailableTask
 import org.grovealliance.core.time.TimeProvider
-import org.grovealliance.studydefinition.TimedWalkingTestConfiguration
 import org.hl7.fhir.r4.model.CodeableConcept
 import org.hl7.fhir.r4.model.Coding
 import org.hl7.fhir.r4.model.Observation
@@ -26,6 +26,7 @@ interface TimedTestObservationMapper {
 
     /**
      * The observation of [result], which must have a positive duration and no negative measurement.
+     * Its start and end are stored to the second.
      */
     fun map(result: TimedTestResult): Observation
 }
@@ -39,6 +40,7 @@ class TimedTestObservationMapperImpl(
 
     override fun map(result: TimedTestResult): Observation {
         require(result.start < result.end) { "The test ends before it starts." }
+        require(result.test.duration.toMillis() > 0) { "The test has no duration." }
         require(result.steps >= 0) { "The step count is negative." }
         require(result.distanceInMeters.isFinite() && result.distanceInMeters >= 0) { "The distance is invalid." }
         return Observation().apply {
@@ -52,7 +54,7 @@ class TimedTestObservationMapperImpl(
                 method = CodeableConcept(Coding(TimedTestCoding.DISTANCE_METHOD_SYSTEM, it.code, null))
             }
             val distance = BigDecimal.valueOf(result.distanceInMeters)
-            if (result.test == SIX_MINUTE_WALK) {
+            if (result.test == AlwaysAvailableTask.SIX_MINUTE_WALK.timedTest) {
                 code.addCoding(loinc(code = TimedTestCoding.SIX_MINUTE_WALK_PROTOCOL))
                 addMeasurement(
                     measurement = TimedTestCoding.Measurement.SixMinuteDistance,
@@ -97,11 +99,5 @@ class TimedTestObservationMapperImpl(
 
     private companion object {
         const val MILLIS_PER_MINUTE = 60_000.0
-        const val SIX_MINUTES = 6L
-
-        val SIX_MINUTE_WALK = TimedWalkingTestConfiguration(
-            duration = Duration.ofMinutes(SIX_MINUTES),
-            kind = TimedWalkingTestConfiguration.Kind.WALKING,
-        )
     }
 }
