@@ -721,7 +721,7 @@ iOS: `Account/Demographics/*` (`EthnicityUK.swift`, `CHINumber.swift`, `UKPostco
 **Tags:** `tasks`, `feature`
 **Description:** When an always-available activity (ECG, 6MWT, 12-min run) finishes, complete the first matching open scheduled event within the next 2 weeks, if the completion policy allows. iOS: `PerformTask.reportCompletion`.
 **Acceptance:** A 6MWT run from "Other Tasks" completes the scheduled 6MWT.
-**Progress:** Built for the timed tests. A test remembers what it completes (`timedtest/TimedTestCompletion`): the task occurrence it was started from, the next matching one when it was started from "Other Tasks", the always-available menu or the past results, or nothing for a repeat. `timedtest/TimedTestTaskCompleter` completes it once the test is over; the matching task is the first open one for the same test from today to 2 weeks ahead whose completion policy allows completing it. The test's controller does this rather than its screen, so it happens after the app was closed too, and only once. Deliberate difference: a test started from a scheduled task completes that task itself, where iOS, for a test picked up after the app was closed, looks for a matching one. The ECG part waits for T29. Covered by `TimedTestTaskCompleterTest` and `TimedTestControllerTest`. Not yet checked on a device, including whether completing the walk test schedules the next one 14 days later.
+**Progress:** Built for the timed tests. A test remembers what it completes (`timedtest/TimedTestCompletion`): the task occurrence it was started from, the next matching one when it was started from "Other Tasks" or the always-available menu, or nothing for a repeat. `timedtest/TimedTestTaskCompleter` completes it once the test is over; the matching task is the first open one for the same test from today to 2 weeks ahead whose completion policy allows completing it. The test's controller does this rather than its screen, so it happens after the app was closed too, and only once. Deliberate difference: a test started from a scheduled task completes that task itself, where iOS, for a test picked up after the app was closed, looks for a matching one. The ECG part waits for T29. Covered by `TimedTestTaskCompleterTest` and `TimedTestControllerTest`. Not yet checked on a device, including whether completing the walk test schedules the next one 14 days later.
 
 #### T28: Article presentation parity ✅ Done
 **Tags:** `tasks`, `feature`
@@ -785,11 +785,14 @@ Recheck after implementation:
 - `StepCounter` reads the phone's step counter sensor; `TimedTestDistanceStrategy` turns steps into distance. `StepsDistanceStrategy` uses a step length of 41.4% of the height for walking and 65% for running, a rough average to be confirmed by the study team. GPS follows as a second strategy.
 - `TimedTestService`, a foreground service of type `health`, shows the remaining time in a notification and holds a wake lock, so the test ends on time with the screen off. The phone vibrates at the end.
 - The running test is saved every 5 seconds (`TimedTestStorage`). Reopened before its end, it continues and can be cancelled. Its result is stored when the saved progress reaches its end. Otherwise, or after a restart of the phone, the test is interrupted and has no result: unlike iOS's pedometer, the step counter can't be read back for a past period. A background launch only stores results; continuing waits until the app is open.
-- The result uploads as on iOS (T12) and stays saved until it arrived. Signing out cancels a test and removes what it saved.
-- The screen (`MHCRoute.TimedTest`) shows the instructions with the safety warning, the countdown and the result with the VO₂max estimate for runs, and asks for the permission. `StudyViewModel` reopens it for a test that runs or was interrupted without it.
+- The result uploads as on iOS (T12) and stays saved in a list of pending uploads until it arrived, so starting another test loses nothing. Signing out cancels a test and any upload in progress, and removes what was saved.
+- The screen (`MHCRoute.TimedTest`) shows the instructions with the safety warning, the countdown and the result with the VO₂max estimate for runs, and asks for the permission. `StudyViewModel` reopens it for a test that runs, ended or was interrupted without it; `MainActivity` never shows it twice.
 - The scheduled 6MWT and 12-minute run tiles, "Other Tasks" and the always-available menu open it (T27).
 
 Covered by `TimedTestControllerTest`, `TimedTestViewModelTest`, `TimedTestResultRowMapperTest`, `StudyViewModelTest`, `EventPerformerTest`, `EventTileMapperTest` and `TimedTestScreenshotTest`. Not yet checked on a device: the step counter, the service, the vibration and the recovery.
+**Open:** before the tests are turned on in a release, agreed with the team first:
+- Declare the `health` foreground service in the Play Console (Policy and programs → App content → Foreground service permissions): what it is for (counting steps for a fixed time while the phone may be locked; stopping or deferring it would end the test early or miss steps) and a link to a short video of a test on a phone (starting it, the countdown notification, locking the screen, the vibration at the end). If the form doesn't list the type yet, upload a build to internal testing first, which merging to `main` does.
+- Data safety: check that Health and fitness → Fitness info is declared as collected, since the results upload steps and distance.
 
 #### T32: Past timed test results 🟡 Partial
 **Tags:** `active-tasks`, `dashboard`, `feature`
@@ -1350,7 +1353,7 @@ Recheck after implementation (open issues the rewrite has to resolve):
 | Account and settings | 16 | 1 | 2 | 1 ➖ |
 | Demographics | 8 | 0 | 0 | – |
 | Home | 7 | 2 | 0 | – |
-| Tasks tab | 4 | 3 | – | – |
+| Tasks tab | 4 | 3 | 0 | – |
 | Questionnaires | 3 | – | – | – |
 | Active tasks | 2 | 2 | 1 | 3 ➖ |
 | Heart Health dashboard | 10 | 2 | 3 | – |

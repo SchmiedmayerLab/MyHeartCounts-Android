@@ -42,6 +42,18 @@ class TimedTestViewModel(
         text = encodedRequest,
         deserializer = TimedTestRequest.serializer(),
     )
+
+    init {
+        // How another test ended belongs to that test's screen, which is gone. Dismissed before the
+        // screen is built, so it never shows it.
+        val ended = when (val state = controller.currentState) {
+            is TimedTestState.Finished -> state.result.test
+            is TimedTestState.Interrupted -> state.test.test
+            else -> null
+        }
+        if (ended != null && ended != request.test) controller.dismiss()
+    }
+
     private val actionSink = ActionSource(::onAction).sink<TimedTestAction>()
     private val eventSink = EventSink<TimedTestEvent>()
     private val problem = MutableStateFlow<TimedTestProblem?>(null)
@@ -109,7 +121,7 @@ class TimedTestViewModel(
         when (action) {
             TimedTestAction.Close -> navigator.push(event = NavigationEvent.Close(route = MHCRoute.TimedTest(request = encodedRequest)))
             TimedTestAction.StartSelected -> start()
-            TimedTestAction.CancelSelected -> {
+            TimedTestAction.CancelSelected -> viewModelScope.launch {
                 controller.discard()
                 onAction(action = TimedTestAction.Close)
             }
@@ -124,11 +136,16 @@ class TimedTestViewModel(
     }
 
     private fun start() {
-        // Once a test finished, its task is completed, and repeating the test completes nothing more.
-        val isRepeated = controller.currentState is TimedTestState.Finished
+        val completion = when (val current = controller.currentState) {
+            // Once a test finished, its task is completed, and repeating the test completes nothing more.
+            is TimedTestState.Finished -> TimedTestCompletion.None
+            // An interrupted attempt completed nothing, so trying again completes what it would have.
+            is TimedTestState.Interrupted -> current.test.completion
+            else -> request.completion
+        }
         controller.start(
             test = request.test,
-            completion = if (isRepeated) TimedTestCompletion.None else request.completion,
+            completion = completion,
         )
             .onSuccess { problem.value = null }
             .onFailure { failure ->

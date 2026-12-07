@@ -522,8 +522,7 @@ private fun ConfigurationBuilder.taskConfigurations() {
             questionnaireSource = dependency(),
             taskPerformer = dependency(),
             scheduler = dependency(),
-            navigator = dependency(),
-            featureFlags = dependency(),
+            timedTestLauncher = dependency(),
         )
     }
 }

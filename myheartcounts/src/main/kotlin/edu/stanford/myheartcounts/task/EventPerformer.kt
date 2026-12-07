@@ -8,14 +8,10 @@
 package edu.stanford.myheartcounts.task
 
 import edu.stanford.myheartcounts.MHCStrings
-import edu.stanford.myheartcounts.featureflag.FeatureFlag
-import edu.stanford.myheartcounts.featureflag.FeatureFlags
-import edu.stanford.myheartcounts.navigation.NavigationEvent
-import edu.stanford.myheartcounts.navigation.Navigator
 import edu.stanford.myheartcounts.study.StudyArticleSource
 import edu.stanford.myheartcounts.study.StudyQuestionnaireSource
 import edu.stanford.myheartcounts.timedtest.TimedTestCompletion
-import edu.stanford.myheartcounts.timedtest.TimedTestRequest
+import edu.stanford.myheartcounts.timedtest.TimedTestLauncher
 import edu.stanford.myheartcounts.ui.ArticleMapper
 import kotlinx.coroutines.CompletableDeferred
 import org.grovealliance.core.logging.groveLogger
@@ -24,7 +20,6 @@ import org.grovealliance.scheduler.Event
 import org.grovealliance.scheduler.Scheduler
 import org.grovealliance.study.ScheduledTaskAction
 import org.grovealliance.study.ScheduledTaskActionKey
-import org.grovealliance.studydefinition.TimedWalkingTestConfiguration
 import org.grovealliance.ui.MutableGroveScaffoldState
 import org.grovealliance.ui.StringResource
 import org.grovealliance.ui.groveAppBar
@@ -61,15 +56,13 @@ interface EventPerformer {
  * Presents articles as a bottom sheet on the calling screen, questionnaires through [taskPerformer]
  * and timed tests on a screen of their own.
  */
-@Suppress("detekt:LongParameterList")
 class EventPerformerImpl(
     private val articleSource: StudyArticleSource,
     private val articleMapper: ArticleMapper,
     private val questionnaireSource: StudyQuestionnaireSource,
     private val taskPerformer: TaskPerformer,
     private val scheduler: Scheduler,
-    private val navigator: Navigator,
-    private val featureFlags: FeatureFlags,
+    private val timedTestLauncher: TimedTestLauncher,
 ) : EventPerformer {
     private val logger by groveLogger()
 
@@ -82,7 +75,7 @@ class EventPerformerImpl(
             is ScheduledTaskAction.PresentInformational -> readArticle(event = event, scaffoldState = scaffoldState)
             is ScheduledTaskAction.AnswerQuestionnaire -> answerQuestionnaire(event = event, scaffoldState = scaffoldState)
             is ScheduledTaskAction.PromptTimedWalkingTest -> {
-                takeTimedTest(
+                timedTestLauncher.launch(
                     test = action.component.test,
                     completion = if (completesEvent) {
                         TimedTestCompletion.ScheduledTask(
@@ -111,23 +104,11 @@ class EventPerformerImpl(
         if (test == null) {
             logger.w { "The task $task cannot be performed." }
         } else {
-            takeTimedTest(test = test, completion = TimedTestCompletion.NextMatchingTask)
+            timedTestLauncher.launch(
+                test = test,
+                completion = TimedTestCompletion.NextMatchingTask,
+            )
         }
-    }
-
-    private fun takeTimedTest(test: TimedWalkingTestConfiguration, completion: TimedTestCompletion) {
-        if (!featureFlags.isEnabled(flag = FeatureFlag.TimedWalkTest)) {
-            logger.w { "Timed tests are not available." }
-            return
-        }
-        navigator.push(
-            event = NavigationEvent.NavigateTo(
-                route = TimedTestRequest(
-                    test = test,
-                    completion = completion,
-                ).toRoute(),
-            ),
-        )
     }
 
     /**

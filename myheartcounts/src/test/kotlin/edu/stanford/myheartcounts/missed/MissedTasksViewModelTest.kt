@@ -8,6 +8,7 @@
 package edu.stanford.myheartcounts.missed
 
 import com.google.common.truth.Truth.assertThat
+import edu.stanford.myheartcounts.featureflag.FakeFeatureFlags
 import edu.stanford.myheartcounts.navigation.FakeNavigator
 import edu.stanford.myheartcounts.task.EventTileMapperImpl
 import edu.stanford.myheartcounts.task.FakeEventPerformer
@@ -102,6 +103,7 @@ class MissedTasksViewModelTest {
             tileMapper = EventTileMapperImpl(
                 scheduleCalculator = calculator,
                 timeProvider = timeProvider,
+                featureFlags = FakeFeatureFlags(),
             ),
         ),
         timeProvider = timeProvider,

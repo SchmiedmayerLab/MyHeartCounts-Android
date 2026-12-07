@@ -18,7 +18,6 @@ import androidx.compose.material.icons.filled.DirectionsWalk
 import androidx.compose.material.icons.filled.MonitorHeart
 import edu.stanford.myheartcounts.MHCPlurals
 import edu.stanford.myheartcounts.MHCStrings
-import edu.stanford.myheartcounts.featureflag.DefaultFeatureFlags
 import edu.stanford.myheartcounts.featureflag.FeatureFlag
 import edu.stanford.myheartcounts.featureflag.FeatureFlags
 import org.grovealliance.core.time.TimeProvider
@@ -98,7 +97,7 @@ interface EventTileMapper {
 class EventTileMapperImpl(
     private val scheduleCalculator: ScheduleCalculator,
     private val timeProvider: TimeProvider,
-    private val featureFlags: FeatureFlags = DefaultFeatureFlags(),
+    private val featureFlags: FeatureFlags,
 ) : EventTileMapper {
 
     private val performableCategories: Set<TaskCategory>

@@ -14,12 +14,17 @@ import edu.stanford.myheartcounts.navigation.FakeNavigator
 import edu.stanford.myheartcounts.navigation.MHCRoute
 import edu.stanford.myheartcounts.navigation.NavigationEvent
 import edu.stanford.myheartcounts.standard.FakeMeasurementUnitsProvider
+import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.runTest
 import org.grovealliance.core.time.FakeTimeProvider
 import org.grovealliance.testing.concurrency.MainDispatcherRule
 import org.grovealliance.ui.PermissionResult
 import org.grovealliance.ui.consumeAll
 import org.junit.Rule
 import org.junit.Test
+import java.time.Instant
 
 class TimedTestViewModelTest {
 
@@ -50,6 +55,92 @@ class TimedTestViewModelTest {
 
         // then
         assertThat(controller.starts).containsExactly(request.copy(completion = TimedTestCompletion.None))
+    }
+
+    @Test
+    fun `trying an interrupted test again completes what it would have`() {
+        // given
+        val task = TimedTestCompletion.ScheduledTask(
+            taskId = "walk",
+            occurrenceStart = Instant.parse("2026-01-01T00:00:00Z"),
+        )
+        controller.setState(
+            state = TimedTestState.Interrupted(
+                test = ActiveTimedTestFixtures.create(
+                    test = request.test,
+                    completion = task,
+                ),
+                isRecovered = false,
+            ),
+        )
+
+        // when
+        viewModel().push(action = TimedTestAction.StartSelected)
+
+        // then
+        assertThat(controller.starts).containsExactly(request.copy(completion = task))
+    }
+
+    @Test
+    fun `forgets how another test ended`() {
+        // given
+        controller.setState(
+            state = TimedTestState.Finished(
+                result = TimedTestResultFixtures.create(test = TimedTestResultFixtures.twelveMinuteRun),
+            ),
+        )
+
+        // when
+        viewModel().push(action = TimedTestAction.StartSelected)
+
+        // then
+        assertThat(controller.dismisses).isEqualTo(1)
+        assertThat(controller.starts).containsExactly(request)
+    }
+
+    @Test
+    fun `keeps how the same test ended`() {
+        // given
+        controller.setState(state = TimedTestState.Finished(result = TimedTestResultFixtures.create()))
+
+        // when
+        viewModel()
+
+        // then
+        assertThat(controller.dismisses).isEqualTo(0)
+    }
+
+    @Test
+    fun `says what keeps the test from starting`() = runTest {
+        // given
+        val failures = listOf(
+            TimedTestStartException.MissingHeight(),
+            TimedTestStartException.NoStepCounter(),
+        )
+
+        // when
+        val shown = failures.map { failure ->
+            controller.setStartResult(result = Result.failure(failure))
+            val viewModel = viewModel()
+            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.screen.sections.collect() }
+            viewModel.push(action = TimedTestAction.StartSelected)
+            viewModel.screen.sections.value.sections.any { it.key == "problem" }
+        }
+        val denied = viewModel().also { viewModel ->
+            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.screen.sections.collect() }
+            viewModel.push(
+                action = TimedTestAction.PermissionChanged(
+                    result = PermissionResult.Denied(
+                        permission = Manifest.permission.ACTIVITY_RECOGNITION,
+                        shouldShowRationale = false,
+                    ),
+                ),
+            )
+        }
+
+        // then
+        assertThat(shown).containsExactly(true, true)
+        assertThat(denied.screen.sections.value.sections.map { it.key }).contains("problem")
     }
 
     @Test

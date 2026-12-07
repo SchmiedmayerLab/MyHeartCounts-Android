@@ -17,6 +17,8 @@ import edu.stanford.myheartcounts.timedtest.TimedTestControllerImpl
 import edu.stanford.myheartcounts.timedtest.TimedTestDistanceStrategy
 import edu.stanford.myheartcounts.timedtest.TimedTestForeground
 import edu.stanford.myheartcounts.timedtest.TimedTestForegroundImpl
+import edu.stanford.myheartcounts.timedtest.TimedTestLauncher
+import edu.stanford.myheartcounts.timedtest.TimedTestLauncherImpl
 import edu.stanford.myheartcounts.timedtest.TimedTestMapper
 import edu.stanford.myheartcounts.timedtest.TimedTestMapperImpl
 import edu.stanford.myheartcounts.timedtest.TimedTestObservationMapper
@@ -117,6 +119,12 @@ private fun ConfigurationBuilder.timedTestScreenConfigurations() {
         TimedTestMapperImpl(
             resultMapper = dependency(),
             timeProvider = dependency(),
+        )
+    }
+    singleton<TimedTestLauncher> {
+        TimedTestLauncherImpl(
+            navigator = dependency(),
+            featureFlags = dependency(),
         )
     }
 }
