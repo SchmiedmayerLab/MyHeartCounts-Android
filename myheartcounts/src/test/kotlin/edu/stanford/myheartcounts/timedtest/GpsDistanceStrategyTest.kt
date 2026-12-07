@@ -11,7 +11,7 @@ import android.Manifest
 import com.google.common.truth.Truth.assertThat
 import edu.stanford.myheartcounts.featureflag.FakeFeatureFlags
 import edu.stanford.myheartcounts.featureflag.FeatureFlag
-import edu.stanford.myheartcounts.notification.PermissionChecker
+import edu.stanford.myheartcounts.notification.FakePermissionChecker
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
@@ -25,7 +25,7 @@ import java.time.Instant
 class GpsDistanceStrategyTest {
 
     private val start = Instant.parse("2026-01-01T09:00:00Z")
-    private var hasPermission = true
+    private val permissionChecker = FakePermissionChecker()
     private val tracker = FakeLocationTracker()
     private val featureFlags = FakeFeatureFlags().apply {
         setEnabled(
@@ -35,9 +35,7 @@ class GpsDistanceStrategyTest {
     }
     private val strategy = GpsDistanceStrategy(
         tracker = tracker,
-        permissionChecker = object : PermissionChecker {
-            override fun isPermissionGranted(permission: String) = hasPermission
-        },
+        permissionChecker = permissionChecker,
         featureFlags = featureFlags,
     )
 
@@ -63,6 +61,32 @@ class GpsDistanceStrategyTest {
 
         // then
         assertThat(strategy.distanceInMeters(test = test)).isEqualTo(0.0)
+    }
+
+    @Test
+    fun `adds nothing while positions of a device standing still disagree by less than their accuracies`() =
+        runTest(UnconfinedTestDispatcher()) {
+            // when
+            val test = measure {
+                // About 8 meters apart, each accurate to 5 meters, every second.
+                for (index in 0..360) report(secondsIn = index.toLong(), latitudeSteps = if (index % 2 == 0) 0 else 7)
+            }
+
+            // then
+            assertThat(strategy.distanceInMeters(test = test)).isEqualTo(0.0)
+        }
+
+    @Test
+    fun `estimates the start before the first position at the pace after it`() = runTest(UnconfinedTestDispatcher()) {
+        // when
+        val test = measure {
+            for (index in 2..36) report(secondsIn = index * 10L, latitudeSteps = index * 10)
+        }
+
+        // then
+        assertThat(strategy.distanceInMeters(test = test))
+            .isWithin(1.0)
+            .of(360 * LocationFixFixtures.METERS_PER_LATITUDE_STEP)
     }
 
     @Test
@@ -121,7 +145,10 @@ class GpsDistanceStrategyTest {
     @Test
     fun `asks for precise and approximate location together`() {
         // given
-        hasPermission = false
+        permissionChecker.setGranted(
+            permission = Manifest.permission.ACCESS_FINE_LOCATION,
+            isGranted = false,
+        )
 
         // when
         val permissions = strategy.missingPermissions

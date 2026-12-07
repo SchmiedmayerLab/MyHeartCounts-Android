@@ -14,16 +14,16 @@ import edu.stanford.myheartcounts.notification.PermissionChecker
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 import java.time.Duration
-import kotlin.math.max
 
 /**
  * Measures the distance along the device's positions, while the
  * [FeatureFlag.GpsWalkTestDistance] flag is on.
  *
  * Positions less accurate than 20 meters are left out, and a step only counts once it is longer than
- * the accuracy of both its ends, so that the drift of a device standing still adds nothing. The
- * distance is only reliable when usable positions cover the whole test without a gap of more than
- * 30 seconds; otherwise there is none.
+ * the accuracies of both its ends together, so that a device standing still adds no more than its
+ * positions disagree by. The distance is only reliable when usable positions cover the whole test,
+ * up to 30 seconds at its start and end, without a gap of more than 30 seconds; otherwise there is
+ * none. The uncovered stretches at the start and end are estimated at the pace in between.
  */
 class GpsDistanceStrategy(
     private val tracker: LocationTracker,
@@ -60,7 +60,11 @@ class GpsDistanceStrategy(
     override fun distanceInMeters(test: ActiveTimedTest): Double? {
         val track = test.gpsTrack ?: return null
         val coversTest = track.firstFixAt <= test.start.plus(MAX_GAP) && track.lastFixAt >= test.end.minus(MAX_GAP)
-        return track.distanceInMeters.takeIf { coversTest && !track.hasGap }
+        val covered = Duration.between(track.firstFixAt, track.lastFixAt)
+        if (!coversTest || track.hasGap || covered.isZero) return null
+        // The first position often takes a while to arrive, so what was covered is scaled to the
+        // whole test rather than leaving its start out.
+        return track.distanceInMeters * Duration.between(test.start, test.end).toMillis() / covered.toMillis()
     }
 
     /**
@@ -80,7 +84,8 @@ class GpsDistanceStrategy(
             )
             else -> {
                 val segment = track.anchor.distanceTo(other = fix)
-                val hasMoved = segment > max(track.anchor.accuracyInMeters, fix.accuracyInMeters)
+                // Either end may be off by its accuracy, in opposite directions.
+                val hasMoved = segment > track.anchor.accuracyInMeters + fix.accuracyInMeters
                 track.copy(
                     distanceInMeters = track.distanceInMeters + if (hasMoved) segment else 0.0,
                     anchor = if (hasMoved) fix else track.anchor,

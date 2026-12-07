@@ -68,7 +68,8 @@ class TimedTestControllerTest {
         // then
         val result = (controller.currentState as TimedTestState.Finished).result
         assertThat(result.distanceMethod).isEqualTo(TimedTestDistanceMethod.Gps)
-        assertThat(result.distanceInMeters).isWithin(1.0).of(350 * LocationFixFixtures.METERS_PER_LATITUDE_STEP)
+        // Positions until 5:50, scaled to the whole six minutes.
+        assertThat(result.distanceInMeters).isWithin(1.0).of(360 * LocationFixFixtures.METERS_PER_LATITUDE_STEP)
     }
 
     @Test

@@ -94,6 +94,14 @@ private fun ConfigurationBuilder.timedTestRunConfigurations() {
             timeProvider = dependency(),
         )
     }
+    singleton<GpsDistanceStrategy> {
+        GpsDistanceStrategy(
+            tracker = dependency(),
+            permissionChecker = dependency(),
+            featureFlags = dependency(),
+        )
+    }
+    singleton<StepsDistanceStrategy> { StepsDistanceStrategy() }
     singleton<TimedTestStorage> { TimedTestStorageImpl(storage = dependency()) }
     singleton<TimedTestForeground> {
         TimedTestForegroundImpl(
@@ -116,12 +124,8 @@ private fun ConfigurationBuilder.timedTestRunConfigurations() {
             stepCounter = dependency(),
             // In order of preference; counting steps always gives a distance, so it comes last.
             distanceStrategies = listOf(
-                GpsDistanceStrategy(
-                    tracker = dependency(),
-                    permissionChecker = dependency(),
-                    featureFlags = dependency(),
-                ),
-                StepsDistanceStrategy(),
+                dependency<GpsDistanceStrategy>(),
+                dependency<StepsDistanceStrategy>(),
             ),
             storage = dependency(),
             foreground = dependency(),

@@ -187,6 +187,22 @@ class TimedTestViewModelTest {
     }
 
     @Test
+    fun `starts when the location answer reaches a recreated screen`() {
+        // given
+        controller.setMissingDistancePermissions(
+            permissions = listOf(Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION),
+        )
+        val viewModel = viewModel()
+
+        // when
+        viewModel.push(action = TimedTestAction.DistancePermissionsAnswered)
+
+        // then
+        assertThat(viewModel.screen.events.consumeAll()).isEmpty()
+        assertThat(controller.starts).containsExactly(request)
+    }
+
+    @Test
     fun `opens the places where a problem can be fixed`() {
         // given
         val viewModel = viewModel()
