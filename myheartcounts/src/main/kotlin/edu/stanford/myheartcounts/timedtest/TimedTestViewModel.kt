@@ -130,7 +130,11 @@ class TimedTestViewModel(
                 is PermissionResult.Granted -> start()
                 is PermissionResult.Denied -> problem.value = TimedTestProblem.MissingPermission
             }
-            TimedTestAction.DistancePermissionsAnswered -> start()
+            TimedTestAction.DistancePermissionsAnswered -> {
+                // The answer can reach a screen recreated after the app was closed, which hasn't asked yet.
+                hasAskedForDistancePermissions = true
+                start()
+            }
             TimedTestAction.SettingsSelected -> navigator.push(event = NavigationEvent.OpenAppDetailsSettings)
             TimedTestAction.DemographicsSelected -> navigator.push(event = NavigationEvent.NavigateTo(route = MHCRoute.Demographics))
             is TimedTestAction.ReferenceSelected -> navigator.push(event = NavigationEvent.OpenUrl(url = action.url))

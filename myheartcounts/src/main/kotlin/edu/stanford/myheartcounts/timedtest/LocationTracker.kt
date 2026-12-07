@@ -30,7 +30,8 @@ import org.grovealliance.core.time.TimeProvider
 interface LocationTracker {
 
     /**
-     * Whether the device can determine its position by satellite.
+     * Whether the device can determine its position by satellite right now: it has GPS, and location
+     * is switched on.
      */
     val isAvailable: Boolean
 
@@ -52,7 +53,8 @@ class LocationTrackerImpl(
     private val locationManager by lazy { context.getSystemService(LocationManager::class.java) }
 
     override val isAvailable: Boolean
-        get() = locationManager.allProviders.contains(LocationManager.GPS_PROVIDER)
+        get() = LocationManagerCompat.isLocationEnabled(locationManager) &&
+            locationManager.isProviderEnabled(LocationManager.GPS_PROVIDER)
 
     override val fixes: Flow<LocationFix> = callbackFlow {
         val listener = LocationListenerCompat { location -> fix(location = location)?.let { trySend(it) } }
