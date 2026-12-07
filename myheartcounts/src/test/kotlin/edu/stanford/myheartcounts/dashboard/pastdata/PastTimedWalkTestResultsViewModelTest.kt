@@ -138,6 +138,23 @@ class PastTimedWalkTestResultsViewModelTest {
     }
 
     @Test
+    fun `closes the open result when the results cannot be read`() = runTest {
+        // given
+        source.setResults(results = Result.success(listOf(walk, run)))
+        val viewModel = viewModel()
+        viewModel.layout().list.value.rows().first().content.onClick?.invoke()
+
+        // when
+        source.setResults(results = Result.failure(IllegalStateException("unreadable")))
+        val error = viewModel.screen.state.value as PastTimedWalkTestResultsScreenState.Error
+        source.setResults(results = Result.success(listOf(walk, run)))
+        error.layout.primaryButton.action()
+
+        // then
+        assertThat(viewModel.layout().details.value).isNull()
+    }
+
+    @Test
     fun `reads the results again when retried`() = runTest {
         // given
         source.setResults(results = Result.failure(IllegalStateException("unreadable")))

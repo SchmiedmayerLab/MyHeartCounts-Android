@@ -34,7 +34,7 @@ interface TimedTestResultSource {
      *
      * Follows the signed-in account, starting over when it changes and staying silent while nobody
      * is signed in. Observations that cannot be read are left out. A failed read is emitted as such
-     * and ends the flow.
+     * and stops following the results until the account changes.
      */
     fun results(): Flow<Result<List<TimedTestResult>>>
 }

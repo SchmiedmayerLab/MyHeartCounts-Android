@@ -122,6 +122,8 @@ class PastTimedWalkTestResultsViewModel(
                     }
                     .onFailure {
                         logger.e(it) { "Failed to read the timed test results." }
+                        // The error replaces the open result, so the app bar has to leave it too.
+                        openId.value = null
                         state.value = PastTimedWalkTestResultsScreenState.Error(layout = errorLayout())
                     }
             }

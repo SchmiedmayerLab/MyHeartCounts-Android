@@ -9,10 +9,11 @@ package edu.stanford.myheartcounts.timedtest
 
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.transformWhile
 
 /**
  * [TimedTestResultSource] emitting what is set through [setResults] to everyone following it,
- * starting with the latest.
+ * starting with the latest. Like the real source, a failure ends the flow it is emitted to.
  */
 class FakeTimedTestResultSource : TimedTestResultSource {
     private val results = MutableSharedFlow<Result<List<TimedTestResult>>>(replay = 1)
@@ -25,7 +26,10 @@ class FakeTimedTestResultSource : TimedTestResultSource {
 
     override fun results(): Flow<Result<List<TimedTestResult>>> {
         reads += 1
-        return results
+        return results.transformWhile {
+            emit(it)
+            it.isSuccess
+        }
     }
 
     /**
