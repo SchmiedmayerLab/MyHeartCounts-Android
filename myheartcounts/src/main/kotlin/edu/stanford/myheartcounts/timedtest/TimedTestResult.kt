@@ -7,6 +7,9 @@
 
 package edu.stanford.myheartcounts.timedtest
 
+import kotlinx.serialization.Serializable
+import org.grovealliance.foundation.InstantSerializer
+import org.grovealliance.foundation.UUIDSerializer
 import org.grovealliance.studydefinition.TimedWalkingTestConfiguration
 import java.time.Instant
 import java.util.UUID
@@ -17,10 +20,14 @@ import java.util.UUID
  * @property distanceInMeters the distance covered
  * @property distanceMethod how the distance was determined, or `null` when the result doesn't say
  */
+@Serializable
 data class TimedTestResult(
+    @Serializable(with = UUIDSerializer::class)
     val id: UUID,
     val test: TimedWalkingTestConfiguration,
+    @Serializable(with = InstantSerializer::class)
     val start: Instant,
+    @Serializable(with = InstantSerializer::class)
     val end: Instant,
     val steps: Int,
     val distanceInMeters: Double,

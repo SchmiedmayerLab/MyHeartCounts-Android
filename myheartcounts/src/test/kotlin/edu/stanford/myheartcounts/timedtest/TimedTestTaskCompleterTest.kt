@@ -34,12 +34,12 @@ class TimedTestTaskCompleterTest {
     private val completer = TimedTestTaskCompleterImpl(
         scheduler = scheduler,
         scheduleCalculator = FakeScheduleCalculator().apply {
-            setZone(zone)
-            setNow(now)
+            setZone(zone = zone)
+            setNow(instant = now)
         },
         timeProvider = FakeTimeProvider().apply {
-            setZone(zone)
-            setNow(now)
+            setZone(zone = zone)
+            setNow(instant = now)
         },
     )
 
@@ -98,6 +98,32 @@ class TimedTestTaskCompleterTest {
     }
 
     @Test
+    fun `completing an occurrence again does nothing`() = runTest {
+        // given
+        scheduler.setEvents(
+            events = listOf(
+                event(
+                    id = "done",
+                    start = now,
+                    isCompleted = true,
+                ),
+            ),
+        )
+
+        // when
+        val result = completer.complete(
+            task = TimedTestCompletion.ScheduledTask(
+                taskId = "done",
+                occurrenceStart = now,
+            ),
+        )
+
+        // then
+        assertThat(result.isSuccess).isTrue()
+        assertThat(scheduler.outcomes).isEmpty()
+    }
+
+    @Test
     fun `completes nothing when the test completes nothing`() = runTest {
         // given
         scheduler.setEvents(events = listOf(event(id = "next", start = now)))
@@ -109,10 +135,12 @@ class TimedTestTaskCompleterTest {
         assertThat(scheduler.outcomes).isEmpty()
     }
 
-    private suspend fun complete(completion: TimedTestCompletion) = completer.complete(
-        test = TimedTestResultFixtures.sixMinuteWalk,
-        completion = completion,
-    )
+    private suspend fun complete(completion: TimedTestCompletion) {
+        completer.resolve(
+            test = TimedTestResultFixtures.sixMinuteWalk,
+            completion = completion,
+        )?.let { completer.complete(task = it) }
+    }
 
     private fun event(
         id: String,

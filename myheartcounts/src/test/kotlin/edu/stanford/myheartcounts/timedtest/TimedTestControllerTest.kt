@@ -7,9 +7,10 @@
 
 package edu.stanford.myheartcounts.timedtest
 
+import android.Manifest
 import com.google.common.truth.Truth.assertThat
 import edu.stanford.myheartcounts.account.HeightInCmKey
-import edu.stanford.myheartcounts.notification.PermissionChecker
+import edu.stanford.myheartcounts.notification.FakePermissionChecker
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -28,12 +29,12 @@ import kotlin.time.Duration.Companion.seconds
 class TimedTestControllerTest {
 
     private val start = Instant.parse("2026-01-01T09:00:00Z")
-    private var hasPermission = true
 
     private val timeProvider = FakeTimeProvider().apply { setNow(instant = start) }
     private val account = FakeAccount().apply {
         supplyUserDetails(details = AccountDetails().apply { this[HeightInCmKey::class] = 170.0 })
     }
+    private val permissionChecker = FakePermissionChecker()
     private val stepCounter = FakeStepCounter()
     private val storage = TimedTestStorageImpl(storage = InMemoryKeyValueStorage())
     private val foreground = FakeTimedTestForeground()
@@ -76,8 +77,9 @@ class TimedTestControllerTest {
         assertThat(result.distanceMethod).isEqualTo(TimedTestDistanceMethod.Steps)
         assertThat(alert.signals).isEqualTo(1)
         assertThat(uploader.uploads).containsExactly(result)
-        assertThat(taskCompleter.completions).containsExactly(TimedTestCompletion.NextMatchingTask)
+        assertThat(taskCompleter.completions).containsExactly(taskCompleter.nextMatchingTask)
         assertThat(storage.load()).isNull()
+        assertThat(storage.pendingResults()).isEmpty()
     }
 
     @Test
@@ -86,9 +88,15 @@ class TimedTestControllerTest {
         val controller = controller()
 
         // when
-        hasPermission = false
+        permissionChecker.setGranted(
+            permission = Manifest.permission.ACTIVITY_RECOGNITION,
+            isGranted = false,
+        )
         val withoutPermission = controller.startWalk()
-        hasPermission = true
+        permissionChecker.setGranted(
+            permission = Manifest.permission.ACTIVITY_RECOGNITION,
+            isGranted = true,
+        )
         stepCounter.setAvailable(isAvailable = false)
         val withoutCounter = controller.startWalk()
         stepCounter.setAvailable(isAvailable = true)
@@ -114,6 +122,21 @@ class TimedTestControllerTest {
         // then
         assertThat(second.exceptionOrNull()).isInstanceOf(TimedTestStartException.AlreadyRunning::class.java)
         controller.discard()
+    }
+
+    @Test
+    fun `interrupts a test whose service cannot start`() = runTest(UnconfinedTestDispatcher()) {
+        // given
+        val controller = controller()
+        foreground.setStartResult(result = Result.failure(IllegalStateException()))
+
+        // when
+        controller.startWalk()
+
+        // then
+        val state = controller.currentState as TimedTestState.Interrupted
+        assertThat(state.isRecovered).isFalse()
+        assertThat(storage.load()).isNull()
     }
 
     @Test
@@ -164,6 +187,21 @@ class TimedTestControllerTest {
     }
 
     @Test
+    fun `interrupts a saved test whose last seconds were not measured`() = runTest(UnconfinedTestDispatcher()) {
+        // given
+        savedTest(savedAt = start.plusSeconds(359))
+        timeProvider.setNow(instant = start.plusSeconds(600))
+        val controller = controller()
+
+        // when
+        controller.configure()
+
+        // then
+        assertThat(controller.currentState).isInstanceOf(TimedTestState.Interrupted::class.java)
+        assertThat(uploader.uploads).isEmpty()
+    }
+
+    @Test
     fun `interrupts a saved test after the device restarted`() = runTest(UnconfinedTestDispatcher()) {
         // given
         savedTest(savedAt = start.plusSeconds(60))
@@ -193,10 +231,11 @@ class TimedTestControllerTest {
         assertThat(uploader.uploads.map { it.id }).containsExactly(saved.id)
         assertThat(uploader.uploads.single().steps).isEqualTo(500)
         assertThat(storage.load()).isNull()
+        assertThat(storage.pendingResults()).isEmpty()
     }
 
     @Test
-    fun `keeps a finished test until it was uploaded, but completes its task only once`() = runTest(UnconfinedTestDispatcher()) {
+    fun `keeps a result until it was uploaded, but completes its task only once`() = runTest(UnconfinedTestDispatcher()) {
         // given
         val saved = savedTest(savedAt = start.plusSeconds(360))
         uploader.setResult(result = Result.failure(IllegalStateException()))
@@ -206,10 +245,53 @@ class TimedTestControllerTest {
         controller().configure()
 
         // then
-        assertThat(storage.load()).isEqualTo(saved.copy(completion = TimedTestCompletion.None))
+        assertThat(storage.load()).isNull()
+        assertThat(storage.pendingResults().map { it.id }).containsExactly(saved.id)
+        assertThat(uploader.uploads.map { it.id }).containsExactly(saved.id, saved.id)
+        assertThat(taskCompleter.completions).containsExactly(taskCompleter.nextMatchingTask)
+    }
+
+    @Test
+    fun `keeps a result not uploaded yet when another test starts`() = runTest(UnconfinedTestDispatcher()) {
+        // given
+        uploader.setResult(result = Result.failure(IllegalStateException()))
+        val controller = controller()
+        controller.startWalk()
+        advance(duration = Duration.ofMinutes(6))
+        advance(duration = Duration.ofSeconds(10))
+        val first = (controller.currentState as TimedTestState.Finished).result
+
+        // when
+        controller.startWalk()
+        uploader.setResult(result = Result.success(Unit))
+        controller().configure()
+
+        // then
+        assertThat(uploader.uploads.map { it.id }).containsExactly(first.id, first.id)
+        assertThat(storage.pendingResults()).isEmpty()
+        controller.discard()
+    }
+
+    @Test
+    fun `keeps a finished test whose task could not be completed`() = runTest(UnconfinedTestDispatcher()) {
+        // given
+        val saved = savedTest(savedAt = start.plusSeconds(360))
+        taskCompleter.setResult(result = Result.failure(IllegalStateException()))
+
+        // when
+        controller().configure()
+        taskCompleter.setResult(result = Result.success(Unit))
+        controller().configure()
+
+        // then
         assertThat(taskCompleter.completions)
-            .containsExactly(TimedTestCompletion.NextMatchingTask, TimedTestCompletion.None)
+            .containsExactly(taskCompleter.nextMatchingTask, taskCompleter.nextMatchingTask)
+        // Only the first launch looked for the next matching task; the second completed the same one.
+        assertThat(taskCompleter.resolutions)
+            .containsExactly(TimedTestCompletion.NextMatchingTask, taskCompleter.nextMatchingTask)
             .inOrder()
+        assertThat(uploader.uploads.map { it.id }).contains(saved.id)
+        assertThat(storage.load()).isNull()
     }
 
     @Test
@@ -227,6 +309,24 @@ class TimedTestControllerTest {
         assertThat(storage.load()).isNull()
         assertThat(uploader.uploads).isEmpty()
         assertThat(alert.signals).isEqualTo(0)
+    }
+
+    @Test
+    fun `discarding cancels an upload in progress`() = runTest(UnconfinedTestDispatcher()) {
+        // given
+        savedTest(savedAt = start.plusSeconds(360))
+        uploader.setPaused(isPaused = true)
+        val controller = controller()
+        controller.configure()
+
+        // when
+        controller.discard()
+        uploader.setPaused(isPaused = false)
+
+        // then
+        assertThat(uploader.uploads).isEmpty()
+        assertThat(storage.load()).isNull()
+        assertThat(storage.pendingResults()).isEmpty()
     }
 
     private fun savedTest(savedAt: Instant) = ActiveTimedTestFixtures.create(
@@ -254,9 +354,7 @@ class TimedTestControllerTest {
 
     private fun TestScope.controller() = TimedTestControllerImpl(
         account = account,
-        permissionChecker = object : PermissionChecker {
-            override fun isPermissionGranted(permission: String) = hasPermission
-        },
+        permissionChecker = permissionChecker,
         stepCounter = stepCounter,
         distanceStrategy = StepsDistanceStrategy(),
         storage = storage,

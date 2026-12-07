@@ -12,6 +12,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import org.grovealliance.studydefinition.TimedWalkingTestConfiguration
+import java.time.Instant
 
 /**
  * A [StepCounter] whose readings are set by the test, available until [setAvailable] says otherwise.
@@ -104,18 +105,54 @@ class FakeTimedTestAlert : TimedTestAlert {
 }
 
 /**
- * A [TimedTestTaskCompleter] that records what it is asked to complete.
+ * A [TimedTestTaskCompleter] that records what it is asked to complete. The next matching task is
+ * [nextMatchingTask], and completing succeeds until [setResult] says otherwise.
  */
 class FakeTimedTestTaskCompleter : TimedTestTaskCompleter {
-    private val recorded = mutableListOf<TimedTestCompletion>()
+    private val recordedResolutions = mutableListOf<TimedTestCompletion>()
+    private val recordedCompletions = mutableListOf<TimedTestCompletion.ScheduledTask>()
+    private var result: Result<Unit> = Result.success(Unit)
 
     /**
-     * Every completion asked for, in order.
+     * The occurrence a test that completes the next matching task resolves to.
      */
-    val completions: List<TimedTestCompletion> get() = recorded
+    val nextMatchingTask = TimedTestCompletion.ScheduledTask(
+        taskId = "timed-test",
+        occurrenceStart = Instant.parse("2026-01-01T00:00:00Z"),
+    )
 
-    override suspend fun complete(test: TimedWalkingTestConfiguration, completion: TimedTestCompletion) {
-        recorded += completion
+    /**
+     * Every completion resolved, in order.
+     */
+    val resolutions: List<TimedTestCompletion> get() = recordedResolutions
+
+    /**
+     * Every occurrence asked to be completed, in order.
+     */
+    val completions: List<TimedTestCompletion.ScheduledTask> get() = recordedCompletions
+
+    /**
+     * Sets what completing returns.
+     */
+    fun setResult(result: Result<Unit>) {
+        this.result = result
+    }
+
+    override suspend fun resolve(
+        test: TimedWalkingTestConfiguration,
+        completion: TimedTestCompletion,
+    ): TimedTestCompletion.ScheduledTask? {
+        recordedResolutions += completion
+        return when (completion) {
+            is TimedTestCompletion.ScheduledTask -> completion
+            TimedTestCompletion.NextMatchingTask -> nextMatchingTask
+            TimedTestCompletion.None -> null
+        }
+    }
+
+    override suspend fun complete(task: TimedTestCompletion.ScheduledTask): Result<Unit> {
+        recordedCompletions += task
+        return result
     }
 }
 
@@ -126,6 +163,7 @@ class FakeTimedTestTaskCompleter : TimedTestTaskCompleter {
 class FakeTimedTestResultUploader : TimedTestResultUploader {
     private val recorded = mutableListOf<TimedTestResult>()
     private var result: Result<Unit> = Result.success(Unit)
+    private val isPaused = MutableStateFlow(false)
 
     /**
      * Every result uploaded, in order.
@@ -139,7 +177,15 @@ class FakeTimedTestResultUploader : TimedTestResultUploader {
         this.result = result
     }
 
+    /**
+     * Sets whether uploads wait, as without a connection, until this is set back to `false`.
+     */
+    fun setPaused(isPaused: Boolean) {
+        this.isPaused.value = isPaused
+    }
+
     override suspend fun upload(result: TimedTestResult): Result<Unit> {
+        isPaused.first { !it }
         recorded += result
         return this.result
     }
