@@ -12,6 +12,8 @@ import edu.stanford.myheartcounts.account.heightInCm
 import edu.stanford.myheartcounts.notification.PermissionChecker
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancelChildren
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -24,6 +26,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import org.grovealliance.account.Account
 import org.grovealliance.core.Module
+import org.grovealliance.core.coroutines.runCatchingAsync
 import org.grovealliance.core.logging.groveLogger
 import org.grovealliance.core.time.TimeProvider
 import org.grovealliance.studydefinition.TimedWalkingTestConfiguration
@@ -59,10 +62,10 @@ interface TimedTestController : Module {
     fun dismiss()
 
     /**
-     * Ends any test in progress without a result and forgets the most recent one, along with a
-     * result that was not uploaded yet.
+     * Ends any test in progress without a result and forgets the most recent one, along with the
+     * results not uploaded yet. Safe to call from any thread.
      */
-    fun discard()
+    suspend fun discard()
 }
 
 /**
@@ -144,6 +147,10 @@ class TimedTestControllerImpl(
     private val mutableState = MutableStateFlow<TimedTestState>(TimedTestState.Idle)
     private var job: Job? = null
 
+    // Completing tasks and uploading results outlives the test it belongs to, so that starting
+    // another test cancels neither; only discarding does.
+    private val conclusions = SupervisorJob(parent = scope.coroutineContext[Job])
+
     override val state: StateFlow<TimedTestState> = mutableState.asStateFlow()
 
     override val currentState: TimedTestState get() = state.value
@@ -152,6 +159,13 @@ class TimedTestControllerImpl(
         get() = permissionChecker.isPermissionGranted(permission = Manifest.permission.ACTIVITY_RECOGNITION)
 
     override fun configure() {
+        val pending = storage.pendingResults()
+        if (pending.isNotEmpty()) {
+            scope.launch(conclusions) {
+                account.details.first { it != null }
+                pending.forEach { upload(result = it) }
+            }
+        }
         val saved = storage.load() ?: return
         job = scope.launch { recover(test = saved) }
     }
@@ -192,10 +206,15 @@ class TimedTestControllerImpl(
         }
     }
 
-    override fun discard() {
-        job?.cancel()
-        storage.clear()
-        mutableState.value = TimedTestState.Idle
+    override suspend fun discard() {
+        // Runs where the test runs, so that nothing it saves lands after the storage was cleared.
+        scope.launch {
+            job?.cancel()
+            conclusions.cancelChildren()
+            storage.clear()
+            storage.clearPendingResults()
+            mutableState.value = TimedTestState.Idle
+        }.join()
     }
 
     /**
@@ -204,8 +223,8 @@ class TimedTestControllerImpl(
      */
     private suspend fun recover(test: ActiveTimedTest) {
         account.details.first { it != null }
-        if (test.savedAt >= test.end.minus(SAVE_INTERVAL)) {
-            scope.launch {
+        if (test.savedAt >= test.end) {
+            scope.launch(conclusions) {
                 conclude(
                     test = test,
                     result = result(test = test),
@@ -263,6 +282,8 @@ class TimedTestControllerImpl(
             delay(minOf(SAVE_INTERVAL, Duration.between(timeProvider.nowInstant(), initial.end)).toMillis().coerceAtLeast(1))
             storage.save(test = test.updateAndGet { it.copy(savedAt = timeProvider.nowInstant()) })
         }
+        // Saved once the time is up, which tells a later launch that the test was measured to its end.
+        storage.save(test = test.updateAndGet { it.copy(savedAt = timeProvider.nowInstant()) })
         alert.signalEnd()
         mutableState.value = TimedTestState.Finishing(test = test.value)
         // The sensor reports steps with a delay, so the last ones arrive after the test is over.
@@ -275,7 +296,7 @@ class TimedTestControllerImpl(
         storage.save(test = test)
         val result = result(test = test)
         mutableState.value = TimedTestState.Finished(result = result)
-        scope.launch {
+        scope.launch(conclusions) {
             conclude(
                 test = test,
                 result = result,
@@ -298,21 +319,35 @@ class TimedTestControllerImpl(
         end = test.end,
         steps = test.steps,
         distanceInMeters = distanceStrategy.distanceInMeters(test = test),
-        distanceMethod = distanceStrategy.method,
+        distanceMethod = test.distanceMethod,
     )
 
     /**
-     * Completes the task of [test] and uploads its [result]. The test stays saved until the result
-     * arrived, so that closing the app loses nothing, but completes its task only once.
+     * Completes the task of [test] and uploads its [result]. The test stays saved until its task was
+     * completed, and the result until it was uploaded, so that closing the app loses neither.
      */
     private suspend fun conclude(test: ActiveTimedTest, result: TimedTestResult) {
-        taskCompleter.complete(
+        storage.addPendingResult(result = result)
+        completeTask(test = test)
+            .onSuccess { if (storage.load()?.id == test.id) storage.clear() }
+            .onFailure { logger.e(it) { "Completing the task of a timed test failed; retrying on the next launch." } }
+        upload(result = result)
+    }
+
+    private suspend fun completeTask(test: ActiveTimedTest): Result<Unit> = runCatchingAsync {
+        val task = taskCompleter.resolve(
             test = test.test,
             completion = test.completion,
-        )
-        if (storage.load()?.id == test.id) storage.save(test = test.copy(completion = TimedTestCompletion.None))
+        ) ?: return@runCatchingAsync
+        // Saved before completing it, so that a later launch completes the same occurrence again,
+        // which does nothing, rather than looking for the next one.
+        if (storage.load()?.id == test.id) storage.save(test = test.copy(completion = task))
+        taskCompleter.complete(task = task).getOrThrow()
+    }
+
+    private suspend fun upload(result: TimedTestResult) {
         uploader.upload(result = result)
-            .onSuccess { if (storage.load()?.id == test.id) storage.clear() }
+            .onSuccess { storage.removePendingResult(id = result.id) }
             .onFailure { logger.e(it) { "Uploading a timed test result failed; retrying on the next launch." } }
     }
 
