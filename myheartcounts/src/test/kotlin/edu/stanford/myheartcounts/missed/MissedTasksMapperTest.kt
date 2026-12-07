@@ -8,6 +8,7 @@
 package edu.stanford.myheartcounts.missed
 
 import com.google.common.truth.Truth.assertThat
+import edu.stanford.myheartcounts.featureflag.FakeFeatureFlags
 import edu.stanford.myheartcounts.task.AlwaysAvailableTask
 import edu.stanford.myheartcounts.task.EventTileMapperImpl
 import kotlinx.coroutines.test.runTest
@@ -42,6 +43,7 @@ class MissedTasksMapperTest {
         tileMapper = EventTileMapperImpl(
             scheduleCalculator = calculator,
             timeProvider = timeProvider,
+            featureFlags = FakeFeatureFlags(),
         ),
     )
     private val pushedActions = mutableListOf<MissedTasksAction>()

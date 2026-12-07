@@ -16,6 +16,7 @@ import edu.stanford.myheartcounts.navigation.NavigationEvent
 import edu.stanford.myheartcounts.study.FakeStudyArticleSource
 import edu.stanford.myheartcounts.study.FakeStudyVariantProvider
 import edu.stanford.myheartcounts.timedtest.TimedTestCompletion
+import edu.stanford.myheartcounts.timedtest.TimedTestLauncherImpl
 import edu.stanford.myheartcounts.timedtest.TimedTestRequestFixtures
 import edu.stanford.myheartcounts.ui.ArticleMapperImpl
 import kotlinx.coroutines.test.TestScope
@@ -49,7 +50,10 @@ class EventPerformerTest {
         navigator = navigator,
         requestMapper = requestMapper,
         scheduler = scheduler,
-        featureFlags = featureFlags,
+        timedTestLauncher = TimedTestLauncherImpl(
+            navigator = navigator,
+            featureFlags = featureFlags,
+        ),
     )
 
     @Test

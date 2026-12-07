@@ -57,9 +57,21 @@ class FakeTimedTestController : TimedTestController {
         return startResult
     }
 
-    override fun dismiss() = Unit
+    /**
+     * How often how a test ended was dismissed.
+     */
+    var dismisses = 0
+        private set
 
-    override fun discard() {
+    override fun dismiss() {
+        dismisses += 1
+        mutableState.value = when (val state = mutableState.value) {
+            is TimedTestState.Finished, is TimedTestState.Interrupted -> TimedTestState.Idle
+            else -> state
+        }
+    }
+
+    override suspend fun discard() {
         discards += 1
     }
 }

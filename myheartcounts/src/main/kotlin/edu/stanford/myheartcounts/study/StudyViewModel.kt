@@ -37,6 +37,8 @@ import edu.stanford.myheartcounts.dashboard.HeartHealthScreen
 import edu.stanford.myheartcounts.home.HomeScreen
 import edu.stanford.myheartcounts.navigation.NavigationEvent
 import edu.stanford.myheartcounts.navigation.Navigator
+import edu.stanford.myheartcounts.timedtest.ActiveTimedTest
+import edu.stanford.myheartcounts.timedtest.TimedTestCompletion
 import edu.stanford.myheartcounts.timedtest.TimedTestController
 import edu.stanford.myheartcounts.timedtest.TimedTestRequest
 import edu.stanford.myheartcounts.timedtest.TimedTestState
@@ -75,27 +77,31 @@ class StudyViewModel(
     }
 
     /**
-     * Opens the screen of a test that is already running when the study content appears, or that is
-     * picked up after the app was closed.
+     * Opens the screen of a test that is already running or over when the study content appears, or
+     * that is picked up after the app was closed.
      */
     private suspend fun showTestWithoutScreen() {
         val initial = timedTests.currentState
-        val test = timedTests.state.mapNotNull { state ->
+        val request = timedTests.state.mapNotNull { state ->
             when (state) {
-                is TimedTestState.Running -> state.test.takeIf { state.isRecovered || state == initial }
-                is TimedTestState.Interrupted -> state.test.takeIf { state.isRecovered }
-                else -> null
+                is TimedTestState.Running -> state.test.takeIf { state.isRecovered || state == initial }?.request()
+                is TimedTestState.Finishing -> state.test.takeIf { state == initial }?.request()
+                // Its task is completed already, so the screen only shows the result.
+                is TimedTestState.Finished -> TimedTestRequest(
+                    test = state.result.test,
+                    completion = TimedTestCompletion.None,
+                ).takeIf { state == initial }
+                is TimedTestState.Interrupted -> state.test.takeIf { state.isRecovered }?.request()
+                TimedTestState.Idle -> null
             }
         }.first()
-        navigator.push(
-            event = NavigationEvent.NavigateTo(
-                route = TimedTestRequest(
-                    test = test.test,
-                    completion = test.completion,
-                ).toRoute(),
-            ),
-        )
+        navigator.push(event = NavigationEvent.NavigateTo(route = request.toRoute()))
     }
+
+    private fun ActiveTimedTest.request() = TimedTestRequest(
+        test = test,
+        completion = completion,
+    )
 
     private fun onAction(action: StudyAction) {
         when (action) {

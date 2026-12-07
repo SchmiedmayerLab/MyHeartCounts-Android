@@ -550,7 +550,7 @@ private fun ConfigurationBuilder.taskConfigurations() {
             navigator = dependency(),
             requestMapper = dependency(),
             scheduler = dependency(),
-            featureFlags = dependency(),
+            timedTestLauncher = dependency(),
         )
     }
 }

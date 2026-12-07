@@ -12,7 +12,9 @@ import edu.stanford.myheartcounts.navigation.FakeNavigator
 import edu.stanford.myheartcounts.navigation.NavigationEvent
 import edu.stanford.myheartcounts.timedtest.ActiveTimedTestFixtures
 import edu.stanford.myheartcounts.timedtest.FakeTimedTestController
+import edu.stanford.myheartcounts.timedtest.TimedTestCompletion
 import edu.stanford.myheartcounts.timedtest.TimedTestRequestFixtures
+import edu.stanford.myheartcounts.timedtest.TimedTestResultFixtures
 import edu.stanford.myheartcounts.timedtest.TimedTestState
 import org.grovealliance.storage.local.InMemoryKeyValueStorage
 import org.grovealliance.testing.concurrency.MainDispatcherRule
@@ -76,6 +78,38 @@ class StudyViewModelTest {
 
         // then
         assertThat(navigator.pushedEvents).containsExactly(openTest())
+    }
+
+    @Test
+    fun `shows a timed test continued after the app was closed`() {
+        // given
+        viewModel()
+
+        // when
+        timedTests.setState(state = TimedTestState.Running(test = activeTest, isRecovered = true))
+
+        // then
+        assertThat(navigator.pushedEvents).containsExactly(openTest())
+    }
+
+    @Test
+    fun `shows the result of a timed test that ended without its screen`() {
+        // given
+        val result = TimedTestResultFixtures.create()
+        timedTests.setState(state = TimedTestState.Finished(result = result))
+
+        // when
+        viewModel()
+
+        // then
+        assertThat(navigator.pushedEvents).containsExactly(
+            NavigationEvent.NavigateTo(
+                route = TimedTestRequestFixtures.create(
+                    test = result.test,
+                    completion = TimedTestCompletion.None,
+                ).toRoute(),
+            ),
+        )
     }
 
     @Test
