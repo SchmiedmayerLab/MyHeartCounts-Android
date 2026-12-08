@@ -17,10 +17,10 @@ tickets to close the gap.
 |---|---|
 | iOS baseline | `MyHeartCounts-iOS` @ `71a7960` (whole app, Watch app, `MyHeartCountsShared`, study definitions) |
 | Android baseline | `MyHeartCounts-Android` @ `ec8168b` (audit); statuses updated against `19cab4d` ([#45](https://github.com/SchmiedmayerLab/MyHeartCounts-Android/pull/45): the Heart Health dashboard, demographics and study variants, on top of #44, #42 and #40) then against `850cb5f` ([#54](https://github.com/SchmiedmayerLab/MyHeartCounts-Android/pull/54): parity iteration 4) and `8728f81` ([#64](https://github.com/SchmiedmayerLab/MyHeartCounts-Android/pull/64): the iOS re-audit) and `6cea58b` ([#65](https://github.com/SchmiedmayerLab/MyHeartCounts-Android/pull/65): the FHIR exchange upload) |
-| Grove baseline | `grove-kotlin` @ `695fad1` (audit); the app's pin is now `397043f` (Grove #21, the FHIR exchange for Health Connect records, on top of #20, the bulk health export and the account overview footer, on top of #19, `StringResource` implementable outside Grove, #18, the scheduler UI on the section system, #15 with the license module from #16, #13 and #10), a descendant that contains every G ticket marked done except G07, which was moved into the app (`dashboard/ui`) |
+| Grove baseline | `grove-kotlin` @ `695fad1` (audit); the app's pin is now `1c1e57e` (Grove #24, knowledge source class names kept under R8, which a release build's login screen needs, on top of #23, account re-authentication, questionnaire fixes and custom consent forms, #21, the FHIR exchange for Health Connect records, #20, the bulk health export and the account overview footer, on top of #19, `StringResource` implementable outside Grove, #18, the scheduler UI on the section system, #15 with the license module from #16, #13 and #10), a descendant that contains every G ticket marked done except G07, which was moved into the app (`dashboard/ui`) |
 | Study definition | revision 50 (`MyHeartCounts-StudyDefinitions` @ `9a9abf7`, both variants) |
 | Compiled | 2026-09-28 |
-| Last updated | 2026-12-05 |
+| Last updated | 2026-12-08 |
 
 **Method.** Every Swift file of the iOS app target, the watchOS app and the shared package was read,
 along with the study definition. It was compared against `myheartcounts/src/main` and the public API of
@@ -29,7 +29,7 @@ grove-swift ↔ grove-kotlin equivalence. It only lists Grove work where MHC-And
 that Grove doesn't provide yet (the `G` tickets in section 5).
 
 The Grove pin couldn't be read during the audit, so the audit assumed `695fad1`. The pin has since been
-verified as `cc5937f`, which contains `695fad1`, and has since moved to `5f932aa`, `cb77df6`, `0d302ed`, `4cecfe8`, `6e38bd9`, `e8ebf21`, `3ed2f62` and then `397043f`.
+verified as `cc5937f`, which contains `695fad1`, and has since moved to `5f932aa`, `cb77df6`, `0d302ed`, `4cecfe8`, `6e38bd9`, `e8ebf21`, `3ed2f62`, `397043f`, `aff1e38` and then `1c1e57e`.
 
 The rows and tickets touched by Phase 1 work, demographics, and the G tickets were re-verified after the audit. Re-check any other row
 against the code before acting on it.
