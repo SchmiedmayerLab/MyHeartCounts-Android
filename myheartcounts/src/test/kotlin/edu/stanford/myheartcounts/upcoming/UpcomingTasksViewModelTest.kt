@@ -10,6 +10,7 @@ package edu.stanford.myheartcounts.upcoming
 import com.google.common.truth.Truth.assertThat
 import edu.stanford.myheartcounts.StudyAppBarProviderImpl
 import edu.stanford.myheartcounts.navigation.FakeNavigator
+import edu.stanford.myheartcounts.task.AlwaysAvailableTask
 import edu.stanford.myheartcounts.task.EventTileMapperImpl
 import edu.stanford.myheartcounts.task.FakeEventPerformer
 import edu.stanford.myheartcounts.task.TaskListScreenState
@@ -95,6 +96,20 @@ class UpcomingTasksViewModelTest {
                 completesEvent = true,
             )
         )
+    }
+
+    @Test
+    fun `performs an always-available task through the event performer`() = runTest {
+        // given
+        tasksSource.setEvents(events = emptyList())
+        val viewModel = viewModel()
+        val tile = viewModel.content().additionalSections.single().tiles.first()
+
+        // when
+        tile.action?.action?.invoke()
+
+        // then
+        assertThat(eventPerformer.alwaysAvailableTasks).containsExactly(AlwaysAvailableTask.ELECTROCARDIOGRAM)
     }
 
     private fun viewModel() = UpcomingTasksViewModel(

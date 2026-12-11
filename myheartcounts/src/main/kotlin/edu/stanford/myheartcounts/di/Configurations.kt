@@ -549,6 +549,7 @@ private fun ConfigurationBuilder.taskConfigurations() {
             scheduler = dependency(),
         )
     }
+    electrocardiogramConfigurations()
 }
 
 /**

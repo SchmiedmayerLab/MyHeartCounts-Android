@@ -26,6 +26,8 @@ import org.grovealliance.scheduler.fixtures.TaskFixtures
 import org.grovealliance.study.ScheduledTaskAction
 import org.grovealliance.study.ScheduledTaskActionKey
 import org.grovealliance.study.fixtures.ScheduledTaskActionFixtures
+import org.grovealliance.studydefinition.fixtures.ActiveTaskFixtures
+import org.grovealliance.studydefinition.fixtures.ComponentFixtures
 import org.grovealliance.ui.MutableGroveScaffoldState
 import org.junit.Test
 
@@ -100,6 +102,85 @@ class EventPerformerTest {
         assertThat(navigator.pushedEvents).isEmpty()
         assertThat(scheduler.outcomes).isEmpty()
     }
+
+    @Test
+    fun `opens the electrocardiogram of an event, leaving its completion to the screen`() = runTest {
+        // given
+        val event = eventWith(action = electrocardiogramAction())
+
+        // when
+        performer.perform(
+            event = event,
+            completesEvent = true,
+            scaffoldState = scaffoldState(),
+        )
+
+        // then
+        val request = ElectrocardiogramRequest.ScheduledEvent(
+            taskId = event.task.id,
+            occurrenceStartMillis = event.occurrence.start.toEpochMilli(),
+            completesEvent = true,
+        )
+        assertThat(navigator.pushedEvents).containsExactly(
+            NavigationEvent.NavigateTo(route = MHCRoute.Electrocardiogram(request = request)),
+        )
+        assertThat(scheduler.outcomes).isEmpty()
+    }
+
+    @Test
+    fun `opens an electrocardiogram that does not complete its event when asked not to`() = runTest {
+        // when
+        performer.perform(
+            event = eventWith(action = electrocardiogramAction()),
+            completesEvent = false,
+            scaffoldState = scaffoldState(),
+        )
+
+        // then
+        val route = navigator.pushedEvents.filterIsInstance<NavigationEvent.NavigateTo>().single().route
+        val request = (route as MHCRoute.Electrocardiogram).request as ElectrocardiogramRequest.ScheduledEvent
+        assertThat(request.completesEvent).isFalse()
+    }
+
+    @Test
+    fun `performs nothing for an unknown custom active task`() = runTest {
+        // when
+        performer.perform(
+            event = eventWith(action = ScheduledTaskActionFixtures.createPerformCustomActiveTask()),
+            completesEvent = true,
+            scaffoldState = scaffoldState(),
+        )
+
+        // then
+        assertThat(navigator.pushedEvents).isEmpty()
+        assertThat(scheduler.outcomes).isEmpty()
+    }
+
+    @Test
+    fun `opens the always-available electrocardiogram`() {
+        // when
+        performer.performAlwaysAvailable(task = AlwaysAvailableTask.ELECTROCARDIOGRAM)
+
+        // then
+        assertThat(navigator.pushedEvents).containsExactly(
+            NavigationEvent.NavigateTo(route = MHCRoute.Electrocardiogram(request = ElectrocardiogramRequest.AlwaysAvailable)),
+        )
+    }
+
+    @Test
+    fun `opens nothing for an always-available timed test`() {
+        // when
+        performer.performAlwaysAvailable(task = AlwaysAvailableTask.SIX_MINUTE_WALK)
+
+        // then
+        assertThat(navigator.pushedEvents).isEmpty()
+    }
+
+    private fun electrocardiogramAction() = ScheduledTaskActionFixtures.createPerformCustomActiveTask(
+        component = ComponentFixtures.createCustomActiveTask(
+            activeTask = ActiveTaskFixtures.create(identifier = AlwaysAvailableTask.ECG_IDENTIFIER),
+        ),
+    )
 
     private fun TestScope.scaffoldState() = MutableGroveScaffoldState(
         coroutinesLauncher = CoroutinesLauncher(scope = backgroundScope),

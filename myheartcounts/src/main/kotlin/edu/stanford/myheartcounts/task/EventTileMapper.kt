@@ -320,8 +320,8 @@ class EventTileMapperImpl(
         val occurrenceDay = event.occurrence.start.atZone(zone).toLocalDate()
         val today = timeProvider.nowInstant().atZone(zone).toLocalDate()
         return when {
-            // Only articles and questionnaires can be performed. Completing any other kind from here
-            // would record an activity the participant never performed.
+            // Only articles, questionnaires and the electrocardiogram can be performed. Completing any
+            // other kind from here would record an activity the participant never performed.
             event.task.category !in PERFORMABLE_CATEGORIES -> EventInteraction.Disabled
             // Active tasks may always be repeated, but repeating never re-completes them.
             event.isCompleted -> if (isActiveTask) {
@@ -402,6 +402,7 @@ class EventTileMapperImpl(
         val PERFORMABLE_CATEGORIES = setOf(
             StudyTaskCategories.informational,
             StudyTaskCategories.questionnaire,
+            StudyTaskCategories.customActiveTask(AlwaysAvailableTask.ECG_IDENTIFIER),
         )
         val ACTIVE_TASK_CATEGORIES = setOf(
             StudyTaskCategories.timedWalkingTest,

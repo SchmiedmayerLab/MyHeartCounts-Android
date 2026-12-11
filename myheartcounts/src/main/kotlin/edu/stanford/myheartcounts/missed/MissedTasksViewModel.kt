@@ -105,7 +105,7 @@ class MissedTasksViewModel(
                 )
             }
             is MissedTasksAction.AlwaysAvailableTaskSelected ->
-                logger.i { "Always-available task selected: ${action.task}" }
+                eventPerformer.performAlwaysAvailable(task = action.task)
         }
     }
 
