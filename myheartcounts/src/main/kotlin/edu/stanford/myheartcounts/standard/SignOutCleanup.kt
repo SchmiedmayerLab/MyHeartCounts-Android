@@ -15,6 +15,7 @@ import edu.stanford.myheartcounts.standard.health.MHCHealthDataHandler
 import edu.stanford.myheartcounts.study.StudyActivation
 import edu.stanford.myheartcounts.study.StudyTabSelection
 import edu.stanford.myheartcounts.study.StudyVariantProvider
+import edu.stanford.myheartcounts.timedtest.TimedTestController
 import org.grovealliance.core.coroutines.runCatchingAsync
 import org.grovealliance.study.StudyManager
 
@@ -53,6 +54,7 @@ class SignOutCleanupImpl(
     private val onboardingCompletion: OnboardingCompletion,
     private val firebaseLoader: MHCFirebaseLoader,
     private val studyTabSelection: StudyTabSelection,
+    private val timedTests: TimedTestController,
 ) : SignOutCleanup {
 
     private val logger by mhcFirebaseLogger()
@@ -85,5 +87,6 @@ class SignOutCleanupImpl(
             .onFailure { logger.e(it) { "Removing the study enrollments failed." } }
         studyActivation.clear()
         promptedActionRejections.clear()
+        timedTests.discard()
     }
 }
