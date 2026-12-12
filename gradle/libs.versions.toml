@@ -28,7 +28,6 @@ firebaseFunctionsKtx = "21.2.1"
 firebaseMessagingKtx = "24.1.2"
 firebaseStorageKtx = "21.0.2"
 googleGmsGoogleServices = "4.5.0"
-guava = "33.7.1-android" # is a fixed version which works with all other dependencies
 # The Grove modules the app builds against. The submodule pin decides which commit that is; the
 # version is what a published artifact would carry.
 grove = "0.1.0"
@@ -99,9 +98,9 @@ grove-account-firebase = { module = "org.grovealliance:account-firebase", versio
 grove-consent = { module = "org.grovealliance:consent", version.ref = "grove" }
 grove-core = { module = "org.grovealliance:core", version.ref = "grove" }
 grove-core-coroutines = { module = "org.grovealliance:core-coroutines", version.ref = "grove" }
+grove-core-foundation = { module = "org.grovealliance:core-foundation", version.ref = "grove" }
 grove-core-lifecycle = { module = "org.grovealliance:core-lifecycle", version.ref = "grove" }
 grove-core-logging = { module = "org.grovealliance:core-logging", version.ref = "grove" }
-grove-core-time = { module = "org.grovealliance:core-time", version.ref = "grove" }
 grove-core-viewmodel = { module = "org.grovealliance:core-viewmodel", version.ref = "grove" }
 grove-fhir-contract = { module = "org.grovealliance:fhir-contract", version.ref = "grove" }
 grove-firebase = { module = "org.grovealliance:firebase", version.ref = "grove" }
@@ -120,7 +119,6 @@ grove-testing-concurrency = { module = "org.grovealliance:testing-concurrency", 
 grove-testing-screenshot = { module = "org.grovealliance:testing-screenshot", version.ref = "grove" }
 grove-ui = { module = "org.grovealliance:ui", version.ref = "grove" }
 grove-ui-scheduler = { module = "org.grovealliance:ui-scheduler", version.ref = "grove" }
-guava = { group = "com.google.guava", name = "guava", version.ref = "guava" }
 junit = { group = "junit", name = "junit", version.ref = "junit" }
 kotlin-gradle = { group = "org.jetbrains.kotlin", name = "kotlin-gradle-plugin", version.ref = "kotlin" }
 kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "kotlinxSerializationJson" }

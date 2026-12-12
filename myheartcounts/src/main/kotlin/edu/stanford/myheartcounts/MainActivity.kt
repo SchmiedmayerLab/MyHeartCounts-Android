@@ -35,13 +35,10 @@ import edu.stanford.myheartcounts.debug.DebugHost
 import edu.stanford.myheartcounts.demographics.ui.DemographicsScreen
 import edu.stanford.myheartcounts.demographics.ui.DemographicsScreenMode
 import edu.stanford.myheartcounts.missed.MissedTasksScreen
-import edu.stanford.myheartcounts.navigation.BottomSheetSceneStrategy
 import edu.stanford.myheartcounts.navigation.ExternalAppIntentMapper
 import edu.stanford.myheartcounts.navigation.MHCRoute
 import edu.stanford.myheartcounts.navigation.NavigationEvent
 import edu.stanford.myheartcounts.navigation.Navigator
-import edu.stanford.myheartcounts.navigation.modal
-import edu.stanford.myheartcounts.navigation.sheet
 import edu.stanford.myheartcounts.notification.MHCNotificationTracking
 import edu.stanford.myheartcounts.notification.MHCNudgeNotifications.Companion.FCM_MESSAGE_ID_EXTRA
 import edu.stanford.myheartcounts.onboarding.OnboardingScreen
@@ -49,7 +46,6 @@ import edu.stanford.myheartcounts.privacy.ui.PrivacyPolicyScreen
 import edu.stanford.myheartcounts.promptedactions.ui.PromptedActionsScreen
 import edu.stanford.myheartcounts.stats.ParticipationStatsScreen
 import edu.stanford.myheartcounts.study.StudyScreen
-import edu.stanford.myheartcounts.task.PerformTaskScreen
 import edu.stanford.myheartcounts.ui.MHCAppTheme
 import edu.stanford.myheartcounts.withdrawal.ui.WithdrawalFormScreen
 import edu.stanford.myheartcounts.workoutpreference.ui.WorkoutPreferenceScreen
@@ -59,11 +55,15 @@ import org.grovealliance.core.coroutines.Concurrency
 import org.grovealliance.core.dependency
 import org.grovealliance.core.viewmodel.groveViewModel
 import org.grovealliance.license.LicenseInformationScreen
+import org.grovealliance.questionnaire.QuestionnaireScreen
 import org.grovealliance.scheduler.SchedulerNotifications
 import org.grovealliance.ui.ConsumeEvents
+import org.grovealliance.ui.bottomSheetSceneStrategy
 import org.grovealliance.ui.crossFade
 import org.grovealliance.ui.horizontalSlideBackward
 import org.grovealliance.ui.horizontalSlideForward
+import org.grovealliance.ui.modal
+import org.grovealliance.ui.sheet
 import org.grovealliance.ui.verticalModalEnter
 
 /**
@@ -73,7 +73,7 @@ import org.grovealliance.ui.verticalModalEnter
 class MainActivity : AppCompatActivity() {
 
     private val navigator by dependency<Navigator>()
-    private val sceneStrategies = listOf(BottomSheetSceneStrategy<NavKey>())
+    private val sceneStrategies = listOf(bottomSheetSceneStrategy<NavKey>())
     private val notificationTracking by dependency<MHCNotificationTracking>()
     private val schedulerNotifications by dependency<SchedulerNotifications>()
     private val concurrency by dependency<Concurrency>()
@@ -227,8 +227,11 @@ class MainActivity : AppCompatActivity() {
                         onSaved = { navigator.push(event = NavigationEvent.Close(route = MHCRoute.WorkoutPreference)) },
                     )
                 }
-                entry<MHCRoute.PerformTask> {
-                    PerformTaskScreen()
+                modal<MHCRoute.Questionnaire> { route ->
+                    QuestionnaireScreen(
+                        questionnaireId = route.questionnaireId,
+                        onDismiss = { navigator.push(event = NavigationEvent.Close(route = route)) },
+                    )
                 }
                 entry<MHCRoute.MissedTasks> {
                     MissedTasksScreen()
@@ -267,7 +270,7 @@ class MainActivity : AppCompatActivity() {
                 is NavigationEvent.ExternalApp -> startActivity(externalAppIntents.mapIntent(app = event))
                 NavigationEvent.RestartApp -> restartApp()
 
-                is NavigationEvent.NavigateTo -> backStack.add(event.route)
+                is NavigationEvent.NavigateTo -> if (event.route !in backStack) backStack.add(event.route)
                 is NavigationEvent.Close -> backStack.remove(event.route)
             }
         }

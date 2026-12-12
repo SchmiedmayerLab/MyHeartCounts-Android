@@ -10,7 +10,7 @@ package edu.stanford.myheartcounts.dashboard
 import edu.stanford.myheartcounts.customsamples.CustomQuantitySampleType
 import edu.stanford.myheartcounts.healthstats.HealthStatsDiagnostic
 import edu.stanford.myheartcounts.healthstats.HealthStatsQuantitySample
-import org.grovealliance.core.time.TimeProvider
+import org.grovealliance.core.foundation.TimeProvider
 import java.time.Duration
 import java.time.Instant
 import kotlin.math.pow

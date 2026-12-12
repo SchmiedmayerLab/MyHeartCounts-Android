@@ -19,6 +19,7 @@ import edu.stanford.myheartcounts.ui.MarkdownDocumentLayout
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import org.grovealliance.markdown.MarkdownDocument
+import org.grovealliance.ui.AnimatedContent
 import org.grovealliance.ui.AsyncTextButton
 import org.grovealliance.ui.ComposableContent
 import org.grovealliance.ui.GroveErrorLayout
@@ -41,7 +42,7 @@ data class PrivacyPolicyScreenContent(
     override fun Content(modifier: Modifier) {
         val state by state.collectAsStateWithLifecycle()
         GroveScaffold(state = scaffoldState) {
-            state.layout.Content(modifier = modifier.fillMaxSize())
+            state.layout.AnimatedContent(modifier = modifier.fillMaxSize())
         }
     }
 }

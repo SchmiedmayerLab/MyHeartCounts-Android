@@ -31,7 +31,7 @@ import org.grovealliance.account.AccountAnchor
 import org.grovealliance.account.AccountDetails
 import org.grovealliance.account.AccountModifications
 import org.grovealliance.account.DateOfBirthKey
-import org.grovealliance.core.time.TimeProvider
+import org.grovealliance.core.foundation.TimeProvider
 import org.grovealliance.foundation.KnowledgeSourceType
 import java.time.LocalTime
 

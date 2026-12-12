@@ -7,8 +7,8 @@
 
 package edu.stanford.myheartcounts.dashboard.entry
 
-import org.hl7.fhir.r4.model.Questionnaire
-import org.hl7.fhir.r4.model.QuestionnaireResponse
+import dev.ohs.fhir.model.r4.Questionnaire
+import dev.ohs.fhir.model.r4.QuestionnaireResponse
 
 /**
  * A [QuestionnaireMeasurementWriter] that records every response instead of saving its measurements.

@@ -8,7 +8,7 @@
 package edu.stanford.myheartcounts.study
 
 import com.google.common.truth.Truth.assertThat
-import org.grovealliance.core.time.FakeTimeProvider
+import org.grovealliance.core.foundation.FakeTimeProvider
 import org.grovealliance.storage.local.InMemoryKeyValueStorage
 import org.junit.Test
 import java.time.Instant

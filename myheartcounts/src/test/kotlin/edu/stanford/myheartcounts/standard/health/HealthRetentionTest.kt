@@ -10,6 +10,7 @@ package edu.stanford.myheartcounts.standard.health
 import androidx.health.connect.client.records.StepsRecord
 import androidx.health.connect.client.records.metadata.Metadata
 import com.google.common.truth.Truth.assertThat
+import org.grovealliance.core.foundation.FakeTimeProvider
 import org.grovealliance.health.RecordType
 import org.junit.Test
 import java.time.Instant
@@ -17,7 +18,7 @@ import java.time.ZoneOffset
 
 class HealthRetentionTest {
 
-    private val mapper = HealthObservationMapper()
+    private val mapper = HealthObservationMapper(fhirValueMapper = FhirValueMapperImpl(timeProvider = FakeTimeProvider()))
     private val now: Instant = Instant.parse("2026-01-10T12:00:00Z")
     private val cutoff: Long = now
         .minusMillis(HealthUploadSchedule.RETENTION_OFFSET_DAYS * MILLIS_PER_DAY)

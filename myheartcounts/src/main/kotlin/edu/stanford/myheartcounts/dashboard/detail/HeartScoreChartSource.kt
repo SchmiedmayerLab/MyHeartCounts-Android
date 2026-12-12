@@ -30,7 +30,7 @@ import kotlinx.coroutines.isActive
 import org.grovealliance.account.Account
 import org.grovealliance.account.accountId
 import org.grovealliance.core.coroutines.runCatchingAsync
-import org.grovealliance.core.time.TimeProvider
+import org.grovealliance.core.foundation.TimeProvider
 import org.grovealliance.health.Health
 import org.grovealliance.health.HealthQueryTimeRange
 import org.grovealliance.health.RecordType

@@ -13,7 +13,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import org.grovealliance.storage.local.KeyValueStorageFactory
 import org.grovealliance.storage.local.KeyValueStorageType
-import java.util.Locale
 
 /**
  * The [StudyVariant] the participant takes part in, remembered across launches.
@@ -31,13 +30,6 @@ interface StudyVariantProvider {
      * The current variant.
      */
     val currentVariant: StudyVariant
-
-    /**
-     * The locale study content is resolved in: the device's language, where the current variant
-     * offers content in it and English otherwise, combined with the variant's region. Imperial
-     * content is English only.
-     */
-    fun contentLocale(): Locale
 
     /**
      * Makes [variant] the current variant.
@@ -70,15 +62,6 @@ class StudyVariantProviderImpl(
 
     override val currentVariant: StudyVariant get() = current.value
 
-    override fun contentLocale(): Locale {
-        val language = Locale.getDefault().language.takeIf { it in contentLanguages(variant = currentVariant) }
-            ?: FALLBACK_LANGUAGE
-        return Locale.Builder()
-            .setLanguage(language)
-            .setRegion(currentVariant.regionCode)
-            .build()
-    }
-
     override fun select(variant: StudyVariant) {
         storage.putString(key = KEY_VARIANT, value = variant.name)
         current.value = variant
@@ -89,15 +72,9 @@ class StudyVariantProviderImpl(
         current.value = DEFAULT_VARIANT
     }
 
-    private fun contentLanguages(variant: StudyVariant): Set<String> = when (variant) {
-        StudyVariant.Stanford -> setOf("en", "es")
-        StudyVariant.Imperial -> setOf(FALLBACK_LANGUAGE)
-    }
-
     private companion object {
         const val STORAGE_FILE = "edu.stanford.myheartcounts.STUDY_VARIANT"
         const val KEY_VARIANT = "variant"
-        const val FALLBACK_LANGUAGE = "en"
         val DEFAULT_VARIANT = StudyVariant.Stanford
     }
 }

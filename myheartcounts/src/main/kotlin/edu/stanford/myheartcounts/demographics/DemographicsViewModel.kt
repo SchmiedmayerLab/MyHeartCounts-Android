@@ -12,7 +12,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import edu.stanford.myheartcounts.MHCStrings
 import edu.stanford.myheartcounts.demographics.ui.DemographicsChoiceSheet
-import edu.stanford.myheartcounts.demographics.ui.DemographicsDatePicker
 import edu.stanford.myheartcounts.demographics.ui.DemographicsMenu
 import edu.stanford.myheartcounts.demographics.ui.DemographicsScreenContent
 import edu.stanford.myheartcounts.demographics.ui.DemographicsScreenMode
@@ -58,7 +57,6 @@ class DemographicsViewModel(
     private val logger by groveLogger()
     private val actionSource = ActionSource(::onAction)
     private val menu = MutableStateFlow<DemographicsMenu?>(null)
-    private val datePicker = MutableStateFlow<DemographicsDatePicker?>(null)
     private val monthYearPicker = MutableStateFlow<MonthYearPicker?>(null)
     private val scaffoldState = mutableScaffoldState()
     private var entry: DemographicsEntry? = null
@@ -75,7 +73,6 @@ class DemographicsViewModel(
             ),
         completion = editor.completion,
         menu = menu.asStateFlow(),
-        datePicker = datePicker.asStateFlow(),
         monthYearPicker = monthYearPicker.asStateFlow(),
         scaffoldState = scaffoldState.asScaffoldState(),
         scope = viewModelScope,
@@ -115,7 +112,6 @@ class DemographicsViewModel(
             DemographicsAction.HealthImportSelected -> importFromHealth()
             is DemographicsAction.QuestionSelected -> openQuestion(field = action.field)
             DemographicsAction.MenuDismissed -> menu.value = null
-            DemographicsAction.DatePickerDismissed -> datePicker.value = null
             is DemographicsAction.EntryChanged -> changeEntry(
                 index = action.index,
                 text = action.text,
@@ -144,7 +140,6 @@ class DemographicsViewModel(
             is DemographicsAction.ResponseChanged -> {
                 editor.update { it.updated(change = action) }
                 menu.value = null
-                datePicker.value = null
                 monthYearPicker.value = null
             }
         }
@@ -175,7 +170,7 @@ class DemographicsViewModel(
     @Suppress("detekt:CyclomaticComplexMethod")
     private fun openQuestion(field: DemographicsField) {
         when (field) {
-            DemographicsField.DateOfBirth -> datePicker.value = pickerMapper.mapDateOfBirthPicker(input = input)
+            DemographicsField.DateOfBirth -> scaffoldState.showDialog(dialog = pickerMapper.mapDateOfBirthPicker(input = input))
             DemographicsField.GenderIdentity -> menu.value = pickerMapper.mapGenderIdentityMenu(input = input)
             DemographicsField.SexAtBirth -> menu.value = pickerMapper.mapBiologicalSexAtBirthMenu(input = input)
             DemographicsField.BloodType -> menu.value = pickerMapper.mapBloodTypeMenu(input = input)

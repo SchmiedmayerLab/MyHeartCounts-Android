@@ -52,6 +52,7 @@ class MHCStudyBundleProviderTest {
     private val provider = MHCStudyBundleProviderImpl(
         studyManager = studyManager,
         variantProvider = variantProvider,
+        localeProvider = MHCLocaleProvider(variantProvider = variantProvider),
         scope = scope.backgroundScope,
         ioDispatcher = StandardTestDispatcher(scheduler = scope.testScheduler),
         remoteSource = object : RemoteStudyBundleSource {

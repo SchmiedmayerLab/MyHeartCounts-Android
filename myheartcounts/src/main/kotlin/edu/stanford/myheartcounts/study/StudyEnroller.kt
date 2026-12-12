@@ -13,8 +13,8 @@ import org.grovealliance.account.Account
 import org.grovealliance.account.AccountDetails
 import org.grovealliance.account.AccountModifications
 import org.grovealliance.core.coroutines.runCatchingAsync
+import org.grovealliance.core.foundation.TimeProvider
 import org.grovealliance.core.logging.groveLogger
-import org.grovealliance.core.time.TimeProvider
 import org.grovealliance.study.StudyEnrollmentException
 import org.grovealliance.study.StudyManager
 import java.time.Instant

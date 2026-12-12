@@ -84,7 +84,6 @@ private class DemographicsScreenContentPreviewProvider : PreviewParameterProvide
                     }
                 },
             ),
-            datePicker = MutableStateFlow(null),
             scaffoldState = GroveScaffoldState(),
         ),
     )

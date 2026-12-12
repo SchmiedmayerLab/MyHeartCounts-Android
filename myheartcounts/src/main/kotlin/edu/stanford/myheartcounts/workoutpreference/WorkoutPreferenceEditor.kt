@@ -90,7 +90,8 @@ class WorkoutPreferenceEditorImpl(
 
     override fun select(time: NotificationTime) {
         val minutes = time.hour * MINUTES_PER_HOUR + time.minute
-        val rounded = (minutes + STEP_MINUTES / 2) / STEP_MINUTES * STEP_MINUTES % MINUTES_PER_DAY
+        val step = NotificationTime.STEP_MINUTES
+        val rounded = (minutes + step / 2) / step * step % MINUTES_PER_DAY
         mutableState.update {
             it.copy(
                 notificationTime = NotificationTime(
@@ -123,7 +124,6 @@ class WorkoutPreferenceEditorImpl(
 
     private companion object {
         const val DEFAULT_HOUR = 9
-        const val STEP_MINUTES = 15
         const val MINUTES_PER_HOUR = 60
         const val MINUTES_PER_DAY = 24 * MINUTES_PER_HOUR
     }

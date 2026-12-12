@@ -7,46 +7,42 @@
 
 package edu.stanford.myheartcounts.study
 
-import ca.uhn.fhir.context.FhirContext
+import dev.ohs.fhir.model.r4.Questionnaire
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
 import org.grovealliance.core.coroutines.runCatchingAsync
+import org.grovealliance.core.foundation.LocaleProvider
+import org.grovealliance.questionnaire.QuestionnaireJson
 import org.grovealliance.scheduler.Event
 import org.grovealliance.study.ScheduledTaskAction
 import org.grovealliance.study.ScheduledTaskActionKey
 import org.grovealliance.studydefinition.FileReference
-import org.hl7.fhir.r4.model.Questionnaire
 
 /**
  * Supplies the questionnaire a participant is asked to answer.
  */
 interface StudyQuestionnaireSource {
     /**
-     * The questionnaire [event] asks the participant to answer.
-     *
-     * Fails when the event carries no questionnaire, or when the study bundle does not hold one for
-     * it.
+     * The questionnaire [event] asks the participant to answer; a failure when there is none.
      */
-    suspend fun questionnaire(event: Event): Result<StudyQuestionnaire>
+    suspend fun questionnaire(event: Event): Result<Questionnaire>
 
     /**
-     * The questionnaire [fileRef] refers to in the current study bundle, such as one of
-     * [StudyBundleFiles.Questionnaire].
+     * The questionnaire [fileRef] refers to in the current study bundle.
      */
-    suspend fun questionnaire(fileRef: FileReference): Result<StudyQuestionnaire>
+    suspend fun questionnaire(fileRef: FileReference): Result<Questionnaire>
 }
 
 /**
- * Reads questionnaires from the study bundle, resolving each in the [StudyVariantProvider.contentLocale].
+ * Reads questionnaires from the study bundle in the [LocaleProvider.getCurrentLocale].
  */
 class StudyQuestionnaireSourceImpl(
     private val studyBundleProvider: MHCStudyBundleProvider,
     private val ioDispatcher: CoroutineDispatcher,
+    private val questionnaireJson: QuestionnaireJson,
 ) : StudyQuestionnaireSource {
 
-    private val fhirParser by lazy { FhirContext.forR4().newJsonParser() }
-
-    override suspend fun questionnaire(event: Event): Result<StudyQuestionnaire> = runCatchingAsync {
+    override suspend fun questionnaire(event: Event): Result<Questionnaire> = runCatchingAsync {
         val action = event.task.context[ScheduledTaskActionKey]
         require(action is ScheduledTaskAction.AnswerQuestionnaire) {
             "The task ${event.task.id} does not present a questionnaire."
@@ -54,18 +50,16 @@ class StudyQuestionnaireSourceImpl(
         read(fileRef = action.component.fileRef)
     }
 
-    override suspend fun questionnaire(fileRef: FileReference): Result<StudyQuestionnaire> = runCatchingAsync {
+    override suspend fun questionnaire(fileRef: FileReference): Result<Questionnaire> = runCatchingAsync {
         read(fileRef = fileRef)
     }
 
-    private suspend fun read(fileRef: FileReference): StudyQuestionnaire {
+    private suspend fun read(fileRef: FileReference): Questionnaire {
         val text = requireNotNull(studyBundleProvider.resolve(fileRef = fileRef).getOrThrow()) {
             "The study bundle holds no questionnaire at $fileRef."
         }
         return withContext(ioDispatcher) {
-            StudyQuestionnaire.prepare(
-                questionnaire = fhirParser.parseResource(Questionnaire::class.java, text),
-            )
-        }
+            questionnaireJson.decodeQuestionnaire(json = text)
+        }.getOrThrow()
     }
 }

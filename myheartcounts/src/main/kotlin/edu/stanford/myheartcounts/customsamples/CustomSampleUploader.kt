@@ -7,21 +7,28 @@
 
 package edu.stanford.myheartcounts.customsamples
 
-import ca.uhn.fhir.context.FhirContext
+import dev.ohs.fhir.model.r4.Code
+import dev.ohs.fhir.model.r4.CodeableConcept
+import dev.ohs.fhir.model.r4.Coding
+import dev.ohs.fhir.model.r4.Enumeration
+import dev.ohs.fhir.model.r4.Identifier
+import dev.ohs.fhir.model.r4.Observation
+import dev.ohs.fhir.model.r4.Period
+import dev.ohs.fhir.model.r4.Quantity
+import dev.ohs.fhir.model.r4.Uri
+import dev.ohs.fhir.model.r4.terminologies.ObservationStatus
 import edu.stanford.myheartcounts.firebase.FirebaseSchema
 import edu.stanford.myheartcounts.firebase.MHCFirestore
 import edu.stanford.myheartcounts.standard.MHCAppRevision
 import edu.stanford.myheartcounts.standard.health.FhirJson
+import edu.stanford.myheartcounts.standard.health.FhirValueMapper
 import edu.stanford.myheartcounts.standard.health.HealthObservationProvenance
 import kotlinx.coroutines.tasks.await
+import kotlinx.serialization.json.Json
 import org.grovealliance.core.coroutines.runCatchingAsync
-import org.grovealliance.core.time.TimeProvider
+import org.grovealliance.core.foundation.TimeProvider
 import org.grovealliance.study.StudyManager
-import org.hl7.fhir.r4.model.Coding
-import org.hl7.fhir.r4.model.DateTimeType
-import org.hl7.fhir.r4.model.Observation
-import org.hl7.fhir.r4.model.Quantity
-import java.util.Date
+import dev.ohs.fhir.model.r4.String as FhirString
 
 /**
  * Stores custom observations with stable document identifiers and the participant's provenance.
@@ -35,8 +42,8 @@ class CustomSampleUploaderImpl(
     private val appRevision: MHCAppRevision,
     private val studyManager: StudyManager,
     private val timeProvider: TimeProvider,
+    private val fhirValueMapper: FhirValueMapper,
 ) : CustomSampleUploader {
-    private val parser by lazy { FhirContext.forR4().newJsonParser() }
 
     override suspend fun upload(samples: List<CustomQuantitySample>): Result<Unit> = runCatchingAsync {
         val user = firestore.userDocument()
@@ -48,9 +55,8 @@ class CustomSampleUploaderImpl(
         )
         val encoded = samples.map { sample ->
             require(sample.value.isFinite() && sample.timeRange.endExclusive >= sample.timeRange.start)
-            val observation = observation(sample = sample)
-            provenance.applyTo(observation = observation)
-            sample to FhirJson.toFirestoreMap(json = parser.encodeResourceToString(observation))
+            val observation = provenance.applyTo(observation = observation(sample = sample))
+            sample to FhirJson.toFirestoreMap(json = Json.encodeToString(Observation.serializer(), observation))
         }
         encoded.chunked(BATCH_SIZE).forEach { chunk ->
             user.firestore.batch().apply {
@@ -62,28 +68,45 @@ class CustomSampleUploaderImpl(
         }
     }
 
-    private fun observation(sample: CustomQuantitySample): Observation = Observation().apply {
-        id = sample.id.toString()
-        status = Observation.ObservationStatus.FINAL
-        addIdentifier().value = sample.id.toString()
-        code.addCoding(Coding(SPEZI_SYSTEM, sample.type.id, null))
-        if (sample.type == CustomQuantitySampleType.BloodLipids) code.addCoding(Coding(LOINC_SYSTEM, LDL_CODE, null))
-        effective = if (sample.timeRange.start == sample.timeRange.endExclusive) {
-            DateTimeType(Date.from(sample.timeRange.start))
-        } else {
-            org.hl7.fhir.r4.model.Period().apply {
-                start = Date.from(sample.timeRange.start)
-                end = Date.from(sample.timeRange.endExclusive)
-            }
-        }
-        issued = Date.from(timeProvider.nowInstant())
-        value = Quantity().apply {
-            value = sample.value.toBigDecimal()
-            unit = sample.type.unit.symbols.first()
-            system = if (sample.type == CustomQuantitySampleType.BloodLipids) LOINC_SYSTEM else SPEZI_SYSTEM
-            code = if (sample.type == CustomQuantitySampleType.BloodLipids) LDL_CODE else sample.type.id
-        }
+    private fun observation(sample: CustomQuantitySample): Observation {
+        val isBloodLipids = sample.type == CustomQuantitySampleType.BloodLipids
+        val id = sample.id.toString()
+        return Observation(
+            id = id,
+            identifier = listOf(Identifier(`value` = FhirString(value = id))),
+            status = Enumeration(value = ObservationStatus.Final),
+            code = CodeableConcept(
+                coding = listOfNotNull(
+                    coding(system = SPEZI_SYSTEM, code = sample.type.id),
+                    if (isBloodLipids) coding(system = LOINC_SYSTEM, code = LDL_CODE) else null,
+                ),
+            ),
+            effective = if (sample.timeRange.start == sample.timeRange.endExclusive) {
+                Observation.Effective.DateTime(fhirValueMapper.mapDateTime(instant = sample.timeRange.start))
+            } else {
+                Observation.Effective.Period(
+                    Period(
+                        start = fhirValueMapper.mapDateTime(instant = sample.timeRange.start),
+                        end = fhirValueMapper.mapDateTime(instant = sample.timeRange.endExclusive),
+                    ),
+                )
+            },
+            issued = fhirValueMapper.mapInstant(instant = timeProvider.nowInstant()),
+            `value` = Observation.Value.Quantity(
+                Quantity(
+                    `value` = fhirValueMapper.mapDecimal(value = sample.value),
+                    unit = FhirString(value = sample.type.unit.symbols.first()),
+                    system = Uri(value = if (isBloodLipids) LOINC_SYSTEM else SPEZI_SYSTEM),
+                    code = Code(value = if (isBloodLipids) LDL_CODE else sample.type.id),
+                ),
+            ),
+        )
     }
+
+    private fun coding(system: String, code: String): Coding = Coding(
+        system = Uri(value = system),
+        code = Code(value = code),
+    )
 
     private companion object {
         const val BATCH_SIZE = 100

@@ -7,10 +7,10 @@
 
 package edu.stanford.myheartcounts.dashboard.entry
 
+import dev.ohs.fhir.model.r4.Questionnaire
+import dev.ohs.fhir.model.r4.QuestionnaireResponse
 import org.grovealliance.core.coroutines.runCatchingAsync
 import org.grovealliance.core.logging.groveLogger
-import org.hl7.fhir.r4.model.Questionnaire
-import org.hl7.fhir.r4.model.QuestionnaireResponse
 
 /**
  * Saves the measurements a completed questionnaire response reports, so they reach the participant's

@@ -11,7 +11,7 @@ import androidx.health.connect.client.records.Record
 import com.github.luben.zstd.Zstd
 import edu.stanford.myheartcounts.firebase.mhcFirebaseLogger
 import org.grovealliance.core.coroutines.runCatchingAsync
-import org.grovealliance.core.time.TimeProvider
+import org.grovealliance.core.foundation.TimeProvider
 import org.grovealliance.health.fhir.HealthConnectDeletion
 import org.grovealliance.health.fhir.HealthConnectExport
 import org.grovealliance.health.fhir.HealthConnectRetraction

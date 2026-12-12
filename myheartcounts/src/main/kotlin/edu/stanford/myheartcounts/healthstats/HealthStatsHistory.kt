@@ -7,7 +7,7 @@
 
 package edu.stanford.myheartcounts.healthstats
 
-import org.grovealliance.core.time.TimeProvider
+import org.grovealliance.core.foundation.TimeProvider
 import org.grovealliance.scheduler.InstantRange
 import java.time.Instant
 import java.time.YearMonth

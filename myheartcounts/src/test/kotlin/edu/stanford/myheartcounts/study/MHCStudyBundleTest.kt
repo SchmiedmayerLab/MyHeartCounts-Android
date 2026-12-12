@@ -7,8 +7,10 @@
 
 package edu.stanford.myheartcounts.study
 
-import ca.uhn.fhir.context.FhirContext
 import com.google.common.truth.Truth.assertThat
+import dev.ohs.fhir.model.r4.Quantity
+import dev.ohs.fhir.model.r4.Questionnaire
+import dev.ohs.fhir.model.r4.QuestionnaireResponse
 import edu.stanford.myheartcounts.BuildConfig
 import edu.stanford.myheartcounts.dashboard.entry.HeartScoreEntry
 import edu.stanford.myheartcounts.dashboard.entry.QuestionnaireMeasurementMapperImpl
@@ -16,17 +18,18 @@ import edu.stanford.myheartcounts.standard.consent.MHCConsentDocumentProvider
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
-import org.grovealliance.core.time.FakeTimeProvider
+import org.grovealliance.core.foundation.FakeTimeProvider
 import org.grovealliance.markdown.MarkdownBlock
 import org.grovealliance.markdown.MarkdownDocument
+import org.grovealliance.questionnaire.QuestionnaireIssue
+import org.grovealliance.questionnaire.QuestionnaireValidator
+import org.grovealliance.questionnaire.fixtures.QuantityFixtures
+import org.grovealliance.questionnaire.fixtures.QuestionnaireResponseFixtures
+import org.grovealliance.questionnaire.fixtures.QuestionnaireResponseItemFixtures
 import org.grovealliance.studydefinition.Component
 import org.grovealliance.studydefinition.FileReference
 import org.grovealliance.studydefinition.StudyBundle
 import org.grovealliance.studydefinition.StudyDefinitionJson
-import org.hl7.fhir.r4.model.CodeableConcept
-import org.hl7.fhir.r4.model.DecimalType
-import org.hl7.fhir.r4.model.Questionnaire
-import org.hl7.fhir.r4.model.QuestionnaireResponse
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -50,16 +53,17 @@ class MHCStudyBundleTest {
 
     private val bundle: StudyBundle by lazy { StudyBundle.open(bundleDir) }
 
-    private val imperialBundle: StudyBundle by lazy {
+    private val imperialBundleDir: File by lazy {
         val imperialArchive = File(GENERATED_ROOT)
             .walkTopDown()
             .firstOrNull { it.isFile && it.name == BuildConfig.STUDY_BUNDLE_ASSET_PATH_IMPERIAL }
             ?: error("No Imperial study bundle under $GENERATED_ROOT — run ./gradlew :myheartcounts:exportStudyBundle")
         val target = File(temporaryFolder.root, imperialArchive.name.removeSuffix(ARCHIVE_SUFFIX))
         imperialArchive.inputStream().use { StudyBundle.unpack(archive = it, bundleDir = target) }
-        StudyBundle.open(target)
+        target
     }
-    private val fhirParser by lazy { FhirContext.forR4().newJsonParser() }
+
+    private val imperialBundle: StudyBundle by lazy { StudyBundle.open(imperialBundleDir) }
 
     private val consentFiles = listOf(
         StudyBundleFiles.Consent.PARTICIPANT_INFORMATION,
@@ -173,37 +177,33 @@ class MHCStudyBundleTest {
     }
 
     @Test
-    fun `prepares every shipped questionnaire into one the renderer fully supports`() {
-        // given
-        val locales = listOf(Locale.US, Locale.forLanguageTag("es-US"))
-        val fileRefs = bundle.studyDefinition.components
-            .filterIsInstance<Component.Questionnaire>()
-            .map { it.fileRef }
-
+    fun `every questionnaire the Stanford bundle ships can be shown and answered`() {
         // when
-        val prepared = fileRefs.flatMap { fileRef ->
-            locales.map { locale ->
-                val text = requireNotNull(bundle.resolve(fileRef, locale)).readText()
-                StudyQuestionnaire.prepare(questionnaire = fhirParser.parseResource(Questionnaire::class.java, text))
-            }
-        }
+        val issues = shippedQuestionnaireIssues(bundleDir = bundleDir)
 
         // then
-        assertThat(prepared).hasSize(fileRefs.size * locales.size)
-        prepared.forEach { questionnaire ->
-            assertThat(questionnaire.questionnaire.url).isNotEmpty()
-            val items = questionnaire.questionnaire.item.flattened()
-            assertThat(items.map { it.type }).doesNotContain(Questionnaire.QuestionnaireItemType.QUANTITY)
-            items.forEach { item ->
-                item.extension
-                    .filter { it.url in StudyQuestionnaire.BOUND_EXTENSION_URLS }
-                    .forEach { bound -> assertThat(bound.value.fhirType()).isEqualTo(item.type.toCode()) }
-                (item.getExtensionByUrl(ITEM_CONTROL_URL)?.value as? CodeableConcept)?.coding?.forEach { coding ->
-                    assertThat(coding.system).isEqualTo(ITEM_CONTROL_SYSTEM)
-                    if (coding.code == CHECK_BOX_CODE) assertThat(item.repeats).isTrue()
-                }
-            }
-        }
+        assertThat(issues.keys).containsAtLeastElementsIn(
+            questionnaireFileNames(
+                studyBundle = bundle,
+                locale = Locale.US,
+            ),
+        )
+        assertThat(issues.filterValues { it.isNotEmpty() }).isEmpty()
+    }
+
+    @Test
+    fun `every questionnaire the Imperial bundle ships can be shown and answered`() {
+        // when
+        val issues = shippedQuestionnaireIssues(bundleDir = imperialBundleDir)
+
+        // then
+        assertThat(issues.keys).containsAtLeastElementsIn(
+            questionnaireFileNames(
+                studyBundle = imperialBundle,
+                locale = Locale.UK,
+            ),
+        )
+        assertThat(issues.filterValues { it.isNotEmpty() }).isEmpty()
     }
 
     @Test
@@ -218,16 +218,13 @@ class MHCStudyBundleTest {
         // when
         val entries = listOf(Locale.US, Locale.forLanguageTag("es-US")).map { locale ->
             val text = requireNotNull(bundle.resolve(fileRef, locale)).readText()
-            val questionnaire = StudyQuestionnaire.prepare(questionnaire = fhirParser.parseResource(Questionnaire::class.java, text))
-            val rendered = QuestionnaireResponse().apply {
-                addItem().setLinkId(HEART_RISK_SYSTOLIC_LINK_ID).addAnswer().setValue(DecimalType(120))
-                addItem().setLinkId(HEART_RISK_DIASTOLIC_LINK_ID).addAnswer().setValue(DecimalType(80))
-                addItem().setLinkId(HEART_RISK_GLUCOSE_LINK_ID).addAnswer().setValue(DecimalType(95))
-            }
-            mapper.mapEntries(
-                response = questionnaire.responseFor(rendered = rendered),
-                questionnaire = questionnaire.questionnaire,
-            ).getOrThrow()
+            val questionnaire = questionnaire(json = text)
+            val response = heartRiskResponse(
+                systolic = quantity(value = 120.0, code = PRESSURE_UNIT),
+                diastolic = quantity(value = 80.0, code = PRESSURE_UNIT),
+                glucose = quantity(value = 95.0, code = GLUCOSE_UNIT),
+            )
+            mapper.mapEntries(response = response, questionnaire = questionnaire).getOrThrow()
         }
 
         // then
@@ -283,27 +280,29 @@ class MHCStudyBundleTest {
     }
 
     @Test
-    fun `extracts the fasting glucose the Imperial HeartRisk survey converts to mg per dL`() {
+    fun `extracts the fasting glucose in mg per dL the Imperial HeartRisk survey calculates`() {
         // given
         val fileRef = imperialBundle.studyDefinition.components
             .filterIsInstance<Component.Questionnaire>()
             .map { it.fileRef }
             .single { it.filename == HEART_RISK_FILENAME }
         val text = requireNotNull(imperialBundle.resolve(fileRef, Locale.UK)).readText()
-        val questionnaire = StudyQuestionnaire.prepare(questionnaire = fhirParser.parseResource(Questionnaire::class.java, text))
-        val rendered = QuestionnaireResponse().apply {
-            addItem().setLinkId(HEART_RISK_GROUP_LINK_ID).apply {
-                addItem().setLinkId(IMPERIAL_GLUCOSE_MMOL_LINK_ID).addAnswer().setValue(DecimalType(5.5))
-                addItem().setLinkId(HEART_RISK_GLUCOSE_LINK_ID)
-            }
-        }
+        val questionnaire = questionnaire(json = text)
+        val response = QuestionnaireResponseFixtures.create(
+            items = listOf(
+                QuestionnaireResponseItemFixtures.create(
+                    linkId = HEART_RISK_GROUP_LINK_ID,
+                    items = listOf(
+                        answered(linkId = IMPERIAL_GLUCOSE_MMOL_LINK_ID, quantity = quantity(value = 5.5, code = "mmol/L")),
+                        answered(linkId = HEART_RISK_GLUCOSE_LINK_ID, quantity = quantity(value = 99.0858, code = GLUCOSE_UNIT)),
+                    ),
+                ),
+            ),
+        )
         val mapper = QuestionnaireMeasurementMapperImpl(timeProvider = FakeTimeProvider())
 
         // when
-        val entries = mapper.mapEntries(
-            response = questionnaire.responseFor(rendered = rendered),
-            questionnaire = questionnaire.questionnaire,
-        ).getOrThrow()
+        val entries = mapper.mapEntries(response = response, questionnaire = questionnaire).getOrThrow()
 
         // then
         assertThat(entries.filterIsInstance<HeartScoreEntry.Quantity>().single().value)
@@ -311,8 +310,125 @@ class MHCStudyBundleTest {
             .of(99.0858)
     }
 
-    private fun List<Questionnaire.QuestionnaireItemComponent>.flattened(): List<Questionnaire.QuestionnaireItemComponent> =
-        flatMap { listOf(it) + it.item.flattened() }
+    @Test
+    fun `the shipped HeartRisk survey accepts both blood pressures and a fasting glucose in every language`() {
+        // given
+        val validator = QuestionnaireValidator.create()
+        val response = heartRiskResponse(
+            systolic = quantity(value = 120.0, code = PRESSURE_UNIT),
+            diastolic = quantity(value = 80.0, code = PRESSURE_UNIT),
+            glucose = quantity(value = 95.0, code = GLUCOSE_UNIT),
+        )
+
+        // when
+        val issues = listOf(Locale.US, Locale.forLanguageTag("es-US")).map { locale ->
+            validator.validate(heartRisk(studyBundle = bundle, locale = locale), response).issues
+        }
+
+        // then
+        assertThat(issues).containsExactly(emptyList<QuestionnaireIssue>(), emptyList<QuestionnaireIssue>())
+    }
+
+    @Test
+    fun `the shipped HeartRisk survey refuses one blood pressure without the other`() {
+        // given
+        val response = heartRiskResponse(
+            systolic = quantity(value = 120.0, code = PRESSURE_UNIT),
+            diastolic = null,
+            glucose = null,
+        )
+
+        // when
+        val validation = QuestionnaireValidator.create().validate(heartRisk(studyBundle = bundle, locale = Locale.US), response)
+
+        // then
+        assertThat(validation.issues).isNotEmpty()
+        assertThat(validation.issues.map { it.kind }.distinct()).containsExactly(QuestionnaireIssue.Kind.ANSWER)
+        assertThat(validation.issues.mapNotNull { it.linkId }).contains(HEART_RISK_SYSTOLIC_LINK_ID)
+    }
+
+    @Test
+    fun `the Imperial HeartRisk survey calculates the fasting glucose in mg per dL from mmol per L`() {
+        // given
+        val response = QuestionnaireResponseFixtures.create(
+            items = listOf(answered(linkId = IMPERIAL_GLUCOSE_MMOL_LINK_ID, quantity = quantity(value = 5.5, code = "mmol/L"))),
+        )
+
+        // when
+        val validation = QuestionnaireValidator.create().validate(heartRisk(studyBundle = imperialBundle, locale = Locale.UK), response)
+
+        // then
+        assertThat(validation.issues).isEmpty()
+        val glucose = requireNotNull(validation.response).item
+            .firstNotNullOfOrNull { answerOf(item = it, linkId = HEART_RISK_GLUCOSE_LINK_ID) }
+        assertThat((glucose as Quantity).value?.value.toString().toDouble()).isWithin(GLUCOSE_TOLERANCE).of(99.0858)
+    }
+
+    private fun shippedQuestionnaireIssues(bundleDir: File): Map<String, List<QuestionnaireIssue>> {
+        val validator = QuestionnaireValidator.create()
+        return File(bundleDir, QUESTIONNAIRE_DIRECTORY)
+            .listFiles { file -> file.isFile && file.extension == JSON_EXTENSION }
+            .orEmpty()
+            .sortedBy { it.name }
+            .associate { file ->
+                file.name to validator.validate(questionnaire(json = file.readText())).issues
+            }
+    }
+
+    private fun questionnaireFileNames(
+        studyBundle: StudyBundle,
+        locale: Locale,
+    ): List<String> = studyBundle.studyDefinition.components
+        .filterIsInstance<Component.Questionnaire>()
+        .map { requireNotNull(studyBundle.resolve(it.fileRef, locale)).name }
+
+    private fun heartRisk(
+        studyBundle: StudyBundle,
+        locale: Locale,
+    ): Questionnaire {
+        val fileRef = studyBundle.studyDefinition.components
+            .filterIsInstance<Component.Questionnaire>()
+            .map { it.fileRef }
+            .single { it.filename == HEART_RISK_FILENAME }
+        return questionnaire(json = requireNotNull(studyBundle.resolve(fileRef, locale)).readText())
+    }
+
+    private fun heartRiskResponse(
+        systolic: Quantity?,
+        diastolic: Quantity?,
+        glucose: Quantity?,
+    ): QuestionnaireResponse = QuestionnaireResponseFixtures.create(
+        items = listOf(
+            HEART_RISK_SYSTOLIC_LINK_ID to systolic,
+            HEART_RISK_DIASTOLIC_LINK_ID to diastolic,
+            HEART_RISK_GLUCOSE_LINK_ID to glucose,
+        ).mapNotNull { (linkId, value) -> value?.let { answered(linkId = linkId, quantity = it) } },
+    )
+
+    private fun answered(
+        linkId: String,
+        quantity: Quantity,
+    ): QuestionnaireResponse.Item = QuestionnaireResponseItemFixtures.create(
+        linkId = linkId,
+        answers = listOf(quantity),
+    )
+
+    private fun answerOf(
+        item: QuestionnaireResponse.Item,
+        linkId: String,
+    ): Any? = if (item.linkId.value == linkId) {
+        item.answer.firstOrNull()?.value?.value
+    } else {
+        (item.item + item.answer.flatMap { it.item }).firstNotNullOfOrNull { answerOf(item = it, linkId = linkId) }
+    }
+
+    private fun questionnaire(json: String): Questionnaire = Json.decodeFromString(Questionnaire.serializer(), json)
+
+    private fun quantity(value: Double, code: String): Quantity = QuantityFixtures.create(
+        value = value,
+        system = "http://unitsofmeasure.org",
+        code = code,
+    )
 
     /**
      * The ids of every consent element in [text], including options nested inside selects.
@@ -358,6 +474,8 @@ class MHCStudyBundleTest {
         const val GENERATED_ROOT = "build/generated"
         const val ARCHIVE_SUFFIX = ".tar.zst"
         const val DEFINITION_FILENAME = "definition.json"
+        const val QUESTIONNAIRE_DIRECTORY = "questionnaire"
+        const val JSON_EXTENSION = "json"
         const val HEART_RISK_FILENAME = "HeartRisk"
         const val HEART_RISK_SYSTOLIC_LINK_ID = "7cec349c-495c-4ef6-834e-cc9708625736"
         const val HEART_RISK_DIASTOLIC_LINK_ID = "b25ac0aa-4528-47dc-951f-97f411ec5cc2"
@@ -366,9 +484,8 @@ class MHCStudyBundleTest {
         const val IMPERIAL_GLUCOSE_MMOL_LINK_ID = "30f4d33d-b4a1-4a56-9e89-717034b64efa"
         const val GLUCOSE_TOLERANCE = 0.0001
         const val SCHEMA_VERSION_KEY = "schemaVersion"
-        const val ITEM_CONTROL_URL = "http://hl7.org/fhir/StructureDefinition/questionnaire-itemControl"
-        const val ITEM_CONTROL_SYSTEM = "http://hl7.org/fhir/questionnaire-item-control"
-        const val CHECK_BOX_CODE = "check-box"
+        const val PRESSURE_UNIT = "mm[Hg]"
+        const val GLUCOSE_UNIT = "mg/dL"
 
         /**
          * The oldest revision known to decode. Raise this only alongside a bundle update.

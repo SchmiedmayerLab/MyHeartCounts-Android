@@ -53,23 +53,20 @@ import org.grovealliance.ui.theme.ThemePreviews
 
 /**
  * The demographics questions: the health import card above the question [sections], each shown as
- * its own card, with the [datePicker] open on one of the questions, if any.
+ * its own card.
  *
  * @param sections the health import card and the question sections, in display order, following
  *   the questions the answers so far call for
- * @param datePicker the date picker currently open
  * @param scaffoldState carries the sheets shown above the layout
  */
 data class DemographicsLayout(
     val sections: StateFlow<GroveSectionList>,
-    val datePicker: StateFlow<DemographicsDatePicker?>,
     val scaffoldState: GroveScaffoldState,
 ) : ComposableContent {
 
     @Composable
     override fun Content(modifier: Modifier) {
         val sections by sections.collectAsStateWithLifecycle()
-        val datePicker by datePicker.collectAsStateWithLifecycle()
 
         GroveScaffold(state = scaffoldState) {
             sections.Content(
@@ -78,7 +75,6 @@ data class DemographicsLayout(
                     .background(Colors.surfaceContainer),
             )
         }
-        datePicker?.Content()
     }
 
     /**
@@ -269,7 +265,6 @@ private class DemographicsLayoutPreviewProvider : PreviewParameterProvider<Demog
                 }
             },
         ),
-        datePicker = MutableStateFlow(null),
         scaffoldState = GroveScaffoldState(),
     )
     override val values = sequenceOf(

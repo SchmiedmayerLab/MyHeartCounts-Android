@@ -31,7 +31,6 @@ SPDX-License-Identifier: MIT
     <string name="heart_score_sheet_with_data_title">Components With Data</string>
     <string name="heart_score_sheet_complete_title">Complete Your Score</string>
     <string name="heart_score_sheet_complete_footer">Adding data makes your score more complete. Your score may go up or down as a result.</string>
-    <string name="heart_score_add_data_error">The data entry could not be opened. Please try again.</string>
     <string name="heart_score_hint_one_question">One question</string>
     <string name="heart_score_hint_height_weight">Your height and weight</string>
     <string name="heart_score_hint_five_questions">Five questions</string>
@@ -251,10 +250,6 @@ SPDX-License-Identifier: MIT
     <string name="home_error_message">Something went wrong while loading the study. Please try again.</string>
     <string name="home_error_retry">Try Again</string>
     <string name="task_article_error">Unable to open this article. Please try again.</string>
-    <string name="task_questionnaire_error">Unable to open this survey. Please try again.</string>
-    <string name="perform_task_error_title">This task is no longer open</string>
-    <string name="perform_task_error_message">Return to your tasks to start it again.</string>
-    <string name="perform_task_error_close">Close</string>
     <string name="missed_tasks_title">Missed Tasks</string>
     <string name="missed_tasks_subtitle">Past 2 Weeks</string>
     <string name="missed_tasks_empty_title">No Missed Tasks</string>
@@ -359,7 +354,7 @@ SPDX-License-Identifier: MIT
     <string name="account_feedback_title">Feedback</string>
     <string name="account_feedback_send">Send</string>
     <string name="account_feedback_footer">Your feedback helps us improve My Heart Counts and all feedback is greatly appreciated.\n\nThe feedback you share with us will be associated with your email address. This allows us to reach out to you if required.</string>
-    <string name="account_footer" translatable="false">Made with ❤️ in Stanford🎸, Hamburg⚓️, and Munich🥨</string>
+    <string name="account_footer" translatable="false">Made with ❤️ in\nStanford🎸, Hamburg⚓️, Munich🥨, and London🎡</string>
     <string name="account_feedback_error">Your feedback could not be sent. Please check your connection and try again.</string>
     <string name="account_privacy_policy">Privacy Policy</string>
     <string name="privacy_policy_title">Privacy Policy</string>
@@ -453,8 +448,8 @@ SPDX-License-Identifier: MIT
     <string name="heart_entry_out_of_range">Only values from %1$s to %2$s are allowed</string>
     <string name="heart_entry_future_time">Choose a date and time in the past.</string>
     <string name="heart_entry_confirm">OK</string>
+    <string name="heart_entry_time_header">Set when this measurement was taken</string>
     <string name="heart_entry_cancel">Cancel</string>
-    <string name="heart_entry_time">Time</string>
     <string name="heart_entry_date">Date</string>
     <string name="heart_entry_enter_component">Enter %1$s</string>
     <string name="heart_entry_bmi_title">Enter BMI</string>
@@ -807,9 +802,8 @@ SPDX-License-Identifier: MIT
     <string name="workout_preference_type_sport">Sport</string>
     <string name="workout_preference_type_other">Other</string>
     <string name="workout_preference_notification_time">Notification Time</string>
+    <string name="workout_preference_time_header">Set your preferred notification time</string>
     <string name="workout_preference_notification_time_subtitle">The preferred time for activity-related notifications.</string>
-    <string name="workout_preference_time_confirm">OK</string>
-    <string name="workout_preference_time_cancel">Cancel</string>
     <string name="workout_preference_continue">Continue</string>
     <string name="workout_preference_save">Save</string>
     <string name="workout_preference_save_failed">Your workout preference couldn\'t be saved. Please check your connection and try again.</string>

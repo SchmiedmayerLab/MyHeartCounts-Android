@@ -203,10 +203,10 @@ sealed interface MHCRoute : NavKey {
     data object WorkoutPreference : MHCRoute
 
     /**
-     * The task being performed, shown over the active root phase.
+     * The questionnaire named [questionnaireId], shown over the active root phase.
      */
     @Serializable
-    data object PerformTask : MHCRoute
+    data class Questionnaire(val questionnaireId: String) : MHCRoute
 
     /**
      * The tasks the participant missed recently, shown over the study phase.

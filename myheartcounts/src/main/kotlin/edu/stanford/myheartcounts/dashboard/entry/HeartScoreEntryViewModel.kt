@@ -22,7 +22,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import org.grovealliance.core.coroutines.runCatchingAsync
-import org.grovealliance.core.time.TimeProvider
+import org.grovealliance.core.foundation.TimeProvider
 import org.grovealliance.ui.ActionSource
 import org.grovealliance.ui.StringResource
 import org.grovealliance.ui.mutableScaffoldState
@@ -41,20 +41,19 @@ class HeartScoreEntryViewModel(
     private val healthAccess: HealthAccess,
     private val unitsProvider: MeasurementUnitsProvider,
     private val timeProvider: TimeProvider,
-    mapper: HeartScoreEntryContentMapper,
+    private val mapper: HeartScoreEntryContentMapper,
 ) : ViewModel() {
     private val component = HeartScoreComponent.valueOf(requireNotNull(savedStateHandle.get<String>(KEY_COMPONENT)))
     private val actions = ActionSource(::onAction)
     private val sink = actions.sink<HeartScoreEntryAction>()
     private val state = MutableStateFlow(state(form = restoredForm()))
-    private val mapped = mapper.map(
-        input = HeartScoreEntryContentInput(
-            state = state.asStateFlow(),
-            scope = viewModelScope,
-            actionSink = sink,
-            onSave = ::save,
-        ),
+    private val input = HeartScoreEntryContentInput(
+        state = state.asStateFlow(),
+        scope = viewModelScope,
+        actionSink = sink,
+        onSave = ::save,
     )
+    private val mapped = mapper.map(input = input)
     private val scaffold = mutableScaffoldState(appBar = mapped.appBar)
 
     val screen = HeartScoreEntryScreenContent(
@@ -100,8 +99,12 @@ class HeartScoreEntryViewModel(
                 action = action,
             )
             is HeartScoreEntryAction.DateChanged -> update(form = form.copy(date = action.value))
-            is HeartScoreEntryAction.PickerRequested -> state.value = state.value.copy(picker = action.picker)
-            HeartScoreEntryAction.PickerDismissed -> state.value = state.value.copy(picker = null)
+            is HeartScoreEntryAction.PickerRequested -> scaffold.showDialog(
+                dialog = when (action.picker) {
+                    HeartScoreEntryAction.Picker.Date -> mapper.mapDatePicker(input = input)
+                    HeartScoreEntryAction.Picker.Time -> mapper.mapTimePicker(input = input)
+                },
+            )
             is HeartScoreEntryAction.ModeChanged -> update(form = form.copy(directBmi = action.direct))
             HeartScoreEntryAction.Close -> navigator.push(
                 event = NavigationEvent.Close(route = MHCRoute.HeartScoreEntry(component = component)),

@@ -8,14 +8,16 @@
 package edu.stanford.myheartcounts.task
 
 import com.google.common.truth.Truth.assertThat
+import edu.stanford.myheartcounts.navigation.FakeNavigator
+import edu.stanford.myheartcounts.navigation.MHCRoute
+import edu.stanford.myheartcounts.navigation.NavigationEvent
 import edu.stanford.myheartcounts.study.FakeStudyArticleSource
-import edu.stanford.myheartcounts.study.FakeStudyQuestionnaireSource
 import edu.stanford.myheartcounts.study.FakeStudyVariantProvider
 import edu.stanford.myheartcounts.ui.ArticleMapperImpl
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import org.grovealliance.core.coroutines.CoroutinesLauncher
-import org.grovealliance.core.time.FakeTimeProvider
+import org.grovealliance.core.foundation.FakeTimeProvider
 import org.grovealliance.scheduler.Event
 import org.grovealliance.scheduler.FakeScheduler
 import org.grovealliance.scheduler.TaskContext
@@ -29,8 +31,8 @@ import org.junit.Test
 
 class EventPerformerTest {
 
-    private val questionnaireSource = FakeStudyQuestionnaireSource()
-    private val taskPerformer = FakeTaskPerformer()
+    private val navigator = FakeNavigator()
+    private val requestMapper = QuestionnaireRequestMapperImpl()
     private val scheduler = FakeScheduler()
     private val performer = EventPerformerImpl(
         articleSource = FakeStudyArticleSource(),
@@ -38,75 +40,51 @@ class EventPerformerTest {
             timeProvider = FakeTimeProvider(),
             variantProvider = FakeStudyVariantProvider(),
         ),
-        questionnaireSource = questionnaireSource,
-        taskPerformer = taskPerformer,
+        navigator = navigator,
+        requestMapper = requestMapper,
         scheduler = scheduler,
     )
 
     @Test
-    fun `completes a questionnaire event once it is submitted`() = runTest {
+    fun `opens the questionnaire of an event, leaving its completion to the submit`() = runTest {
         // given
-        taskPerformer.setPerformResult(didSucceed = true)
+        val event = eventWith(action = ScheduledTaskActionFixtures.createAnswerQuestionnaire())
 
         // when
         performer.perform(
-            event = eventWith(action = ScheduledTaskActionFixtures.createAnswerQuestionnaire()),
+            event = event,
             completesEvent = true,
             scaffoldState = scaffoldState(),
         )
 
         // then
-        assertThat(taskPerformer.performedTasks).hasSize(1)
-        assertThat(scheduler.outcomes).hasSize(1)
-    }
-
-    @Test
-    fun `leaves a questionnaire event open when it is not submitted`() = runTest {
-        // given
-        taskPerformer.setPerformResult(didSucceed = false)
-
-        // when
-        performer.perform(
-            event = eventWith(action = ScheduledTaskActionFixtures.createAnswerQuestionnaire()),
+        val request = QuestionnaireRequest.ScheduledEvent(
+            taskId = event.task.id,
+            occurrenceStartMillis = event.occurrence.start.toEpochMilli(),
             completesEvent = true,
-            scaffoldState = scaffoldState(),
         )
-
-        // then
+        assertThat(navigator.pushedEvents).containsExactly(
+            NavigationEvent.NavigateTo(route = MHCRoute.Questionnaire(questionnaireId = requestMapper.mapId(request = request))),
+        )
         assertThat(scheduler.outcomes).isEmpty()
     }
 
     @Test
-    fun `leaves the event open when performing it does not complete it`() = runTest {
+    fun `opens a questionnaire that does not complete its event when asked not to`() = runTest {
         // given
-        taskPerformer.setPerformResult(didSucceed = true)
+        val event = eventWith(action = ScheduledTaskActionFixtures.createAnswerQuestionnaire())
 
         // when
         performer.perform(
-            event = eventWith(action = ScheduledTaskActionFixtures.createAnswerQuestionnaire()),
+            event = event,
             completesEvent = false,
             scaffoldState = scaffoldState(),
         )
 
         // then
-        assertThat(scheduler.outcomes).isEmpty()
-    }
-
-    @Test
-    fun `presents nothing when the questionnaire cannot be loaded`() = runTest {
-        // given
-        questionnaireSource.setResult(result = Result.failure(IllegalStateException("missing")))
-
-        // when
-        performer.perform(
-            event = eventWith(action = ScheduledTaskActionFixtures.createAnswerQuestionnaire()),
-            completesEvent = true,
-            scaffoldState = scaffoldState(),
-        )
-
-        // then
-        assertThat(taskPerformer.performedTasks).isEmpty()
-        assertThat(scheduler.outcomes).isEmpty()
+        val route = navigator.pushedEvents.filterIsInstance<NavigationEvent.NavigateTo>().single().route as MHCRoute.Questionnaire
+        val request = requestMapper.mapRequest(id = route.questionnaireId).getOrThrow() as QuestionnaireRequest.ScheduledEvent
+        assertThat(request.completesEvent).isFalse()
     }
 
     @Test
@@ -119,7 +97,7 @@ class EventPerformerTest {
         )
 
         // then
-        assertThat(taskPerformer.performedTasks).isEmpty()
+        assertThat(navigator.pushedEvents).isEmpty()
         assertThat(scheduler.outcomes).isEmpty()
     }
 

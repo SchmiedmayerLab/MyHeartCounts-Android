@@ -12,23 +12,18 @@ import edu.stanford.myheartcounts.dashboard.HeartScoreComponent
 import edu.stanford.myheartcounts.navigation.FakeNavigator
 import edu.stanford.myheartcounts.navigation.MHCRoute
 import edu.stanford.myheartcounts.navigation.NavigationEvent
-import edu.stanford.myheartcounts.study.FakeStudyQuestionnaireSource
-import edu.stanford.myheartcounts.study.StudyQuestionnaire
-import edu.stanford.myheartcounts.task.FakeTaskPerformer
-import edu.stanford.myheartcounts.task.PerformableTask
-import kotlinx.coroutines.test.runTest
-import org.hl7.fhir.r4.model.Questionnaire
+import edu.stanford.myheartcounts.study.StudyBundleFiles
+import edu.stanford.myheartcounts.task.QuestionnaireRequest
+import edu.stanford.myheartcounts.task.QuestionnaireRequestMapperImpl
 import org.junit.Test
 
 class HeartScoreDataEntryTest {
 
     private val navigator = FakeNavigator()
-    private val questionnaires = FakeStudyQuestionnaireSource()
-    private val taskPerformer = FakeTaskPerformer()
+    private val requestMapper = QuestionnaireRequestMapperImpl()
     private val dataEntry = HeartScoreDataEntryImpl(
         navigator = navigator,
-        questionnaires = questionnaires,
-        taskPerformer = taskPerformer,
+        requestMapper = requestMapper,
     )
 
     @Test
@@ -46,43 +41,27 @@ class HeartScoreDataEntryTest {
     }
 
     @Test
-    fun `opens the entry form for a measurement`() = runTest {
+    fun `opens the entry form for a measurement`() {
         // when
-        val result = dataEntry.addData(component = HeartScoreComponent.BloodPressure)
+        dataEntry.addData(component = HeartScoreComponent.BloodPressure)
 
         // then
-        assertThat(result.isSuccess).isTrue()
         assertThat(navigator.pushedEvents).containsExactly(
             NavigationEvent.NavigateTo(route = MHCRoute.HeartScoreEntry(component = HeartScoreComponent.BloodPressure)),
         )
     }
 
     @Test
-    fun `answers the questionnaire of a factor scored from one`() = runTest {
-        // given
-        val questionnaire = StudyQuestionnaire.prepare(questionnaire = Questionnaire())
-        questionnaires.setResult(result = Result.success(questionnaire))
-
+    fun `opens the questionnaire of a factor scored from one`() {
         // when
-        val result = dataEntry.addData(component = HeartScoreComponent.NicotineExposure)
+        dataEntry.addData(component = HeartScoreComponent.NicotineExposure)
 
         // then
-        assertThat(result.isSuccess).isTrue()
-        assertThat(taskPerformer.performedTasks).containsExactly(
-            PerformableTask.AnswerQuestionnaire(questionnaire = questionnaire),
+        val id = requestMapper.mapId(
+            request = QuestionnaireRequest.StudyFile(fileRef = StudyBundleFiles.Questionnaire.NICOTINE_EXPOSURE),
         )
-    }
-
-    @Test
-    fun `fails when the questionnaire cannot be loaded`() = runTest {
-        // given
-        questionnaires.setResult(result = Result.failure(IllegalStateException("missing")))
-
-        // when
-        val result = dataEntry.addData(component = HeartScoreComponent.Diet)
-
-        // then
-        assertThat(result.isFailure).isTrue()
-        assertThat(taskPerformer.performedTasks).isEmpty()
+        assertThat(navigator.pushedEvents).containsExactly(
+            NavigationEvent.NavigateTo(route = MHCRoute.Questionnaire(questionnaireId = id)),
+        )
     }
 }

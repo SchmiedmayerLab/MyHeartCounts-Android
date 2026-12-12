@@ -12,7 +12,7 @@ import edu.stanford.myheartcounts.ui.choice.ChoiceFollowUpRow
 import edu.stanford.myheartcounts.ui.choice.ChoiceRow
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.grovealliance.testing.screenshot.ScreenshotTest
-import org.grovealliance.ui.GroveSectionsBuilderScope
+import org.grovealliance.ui.GroveSectionListBuilderScope
 import org.grovealliance.ui.StringResource
 import org.grovealliance.ui.groveAppBar
 import org.grovealliance.ui.groveSectionList
@@ -153,7 +153,7 @@ class ComorbiditiesScreenContentScreenshotTest : ScreenshotTest() {
         screenshot { content.Content() }
     }
 
-    private fun GroveSectionsBuilderScope.conditions(
+    private fun GroveSectionListBuilderScope.conditions(
         key: String,
         conditions: List<ChoiceRow>,
     ) {

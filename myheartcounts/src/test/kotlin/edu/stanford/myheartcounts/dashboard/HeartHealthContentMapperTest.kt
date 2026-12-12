@@ -15,7 +15,7 @@ import edu.stanford.myheartcounts.dashboard.ui.GaugeTile
 import edu.stanford.myheartcounts.dashboard.ui.GaugeTileGrid
 import edu.stanford.myheartcounts.ui.MHCColors
 import edu.stanford.myheartcounts.ui.MarkdownCard
-import org.grovealliance.core.time.FakeTimeProvider
+import org.grovealliance.core.foundation.FakeTimeProvider
 import org.grovealliance.markdown.MarkdownDocument
 import org.grovealliance.ui.ActionSource
 import org.grovealliance.ui.GroveSectionList

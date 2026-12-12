@@ -27,7 +27,6 @@ import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import edu.stanford.myheartcounts.ui.TextRow
-import edu.stanford.myheartcounts.ui.ValueBadge
 import edu.stanford.myheartcounts.ui.choice.ChoiceRow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -36,6 +35,7 @@ import org.grovealliance.ui.ComposableContent
 import org.grovealliance.ui.GroveSectionList
 import org.grovealliance.ui.ImageResource
 import org.grovealliance.ui.StringResource
+import org.grovealliance.ui.ValueBadge
 import org.grovealliance.ui.groveSectionList
 import org.grovealliance.ui.theme.Colors
 import org.grovealliance.ui.theme.GroveTheme
@@ -43,28 +43,23 @@ import org.grovealliance.ui.theme.ThemePreviews
 
 /**
  * The workout preference form: the introduction, the workout types to choose from, the notification
- * time and, if any, the continue button in [sections], scrolling together, with the [timePicker], if
- * any, open above them.
+ * time and, if any, the continue button in [sections], scrolling together.
  *
  * @param sections the form's sections, following the preference as it changes
- * @param timePicker the notification time picker currently open
  */
 data class WorkoutPreferenceLayout(
     val sections: StateFlow<GroveSectionList>,
-    val timePicker: StateFlow<NotificationTimePicker?>,
 ) : ComposableContent {
 
     @Composable
     override fun Content(modifier: Modifier) {
         val sections by sections.collectAsStateWithLifecycle()
-        val timePicker by timePicker.collectAsStateWithLifecycle()
 
         sections.Content(
             modifier = modifier
                 .fillMaxSize()
                 .background(Colors.surfaceContainer),
         )
-        timePicker?.Content()
     }
 }
 
@@ -92,25 +87,10 @@ private class WorkoutPreferenceLayoutPreviewProvider : PreviewParameterProvider<
     )
     private val base = WorkoutPreferenceLayout(
         sections = MutableStateFlow(sections(selected = setOf("Walking", "Running", "Yoga / Pilates"))),
-        timePicker = MutableStateFlow(null),
     )
     override val values = sequenceOf(
         base,
         base.copy(sections = MutableStateFlow(sections(selected = emptySet()))),
-        base.copy(
-            timePicker = MutableStateFlow(
-                NotificationTimePicker(
-                    selection = NotificationTimePicker.State(
-                        hour = 9,
-                        minute = 0,
-                    ),
-                    confirmTitle = StringResource("OK"),
-                    dismissTitle = StringResource("Cancel"),
-                    onSelect = {},
-                    onDismiss = {},
-                ),
-            ),
-        ),
     )
 
     private fun sections(selected: Set<String>) = groveSectionList {

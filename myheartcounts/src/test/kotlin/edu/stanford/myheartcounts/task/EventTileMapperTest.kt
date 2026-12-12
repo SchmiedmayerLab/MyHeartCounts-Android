@@ -11,7 +11,7 @@ import com.google.common.truth.Truth.assertThat
 import edu.stanford.myheartcounts.MHCPlurals
 import edu.stanford.myheartcounts.MHCStrings
 import kotlinx.coroutines.test.runTest
-import org.grovealliance.core.time.FakeTimeProvider
+import org.grovealliance.core.foundation.FakeTimeProvider
 import org.grovealliance.scheduler.Event
 import org.grovealliance.scheduler.FakeScheduleCalculator
 import org.grovealliance.scheduler.Schedule

@@ -10,7 +10,7 @@ package edu.stanford.myheartcounts.dashboard
 import com.google.common.truth.Truth.assertThat
 import edu.stanford.myheartcounts.customsamples.CustomQuantitySampleType
 import edu.stanford.myheartcounts.healthstats.HealthStatsDiagnostic
-import org.grovealliance.core.time.FakeTimeProvider
+import org.grovealliance.core.foundation.FakeTimeProvider
 import org.junit.Test
 import java.time.Duration
 

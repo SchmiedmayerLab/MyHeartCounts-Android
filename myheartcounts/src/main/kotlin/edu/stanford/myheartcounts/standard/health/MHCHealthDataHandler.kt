@@ -8,8 +8,9 @@
 package edu.stanford.myheartcounts.standard.health
 
 import androidx.health.connect.client.records.Record
-import ca.uhn.fhir.context.FhirContext
 import com.github.luben.zstd.Zstd
+import dev.ohs.fhir.model.r4.FhirDateTime
+import dev.ohs.fhir.model.r4.Observation
 import edu.stanford.myheartcounts.firebase.MHCFirestore
 import edu.stanford.myheartcounts.firebase.mhcFirebaseLogger
 import edu.stanford.myheartcounts.standard.health.exchange.HealthExchangePipeline
@@ -17,13 +18,13 @@ import edu.stanford.myheartcounts.standard.health.exchange.StagedExchangeRecord
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.tasks.await
+import kotlinx.datetime.toJavaLocalDateTime
+import kotlinx.datetime.toJavaZoneOffset
+import kotlinx.serialization.json.Json
 import org.grovealliance.core.Module
 import org.grovealliance.core.coroutines.runCatchingAsync
-import org.grovealliance.core.time.TimeProvider
+import org.grovealliance.core.foundation.TimeProvider
 import org.grovealliance.health.RecordType
-import org.hl7.fhir.r4.model.DateTimeType
-import org.hl7.fhir.r4.model.Observation
-import org.hl7.fhir.r4.model.Period
 import java.util.UUID
 
 /**
@@ -46,7 +47,6 @@ class MHCHealthDataHandler(
 ) : Module {
 
     private val logger by mhcFirebaseLogger()
-    private val fhirParser by lazy { FhirContext.forR4().newJsonParser() }
 
     /**
      * Serializes upload runs. Signing in both recovers interrupted uploads and starts the upload
@@ -75,7 +75,7 @@ class MHCHealthDataHandler(
         val provenance = provenance()
         val observationsByRecord = records.associateWith { record ->
             mapper.map(record = record, sampleType = sampleType, issuedAt = issuedAt)
-                .onEach { provenance.applyTo(observation = it) }
+                .map { provenance.applyTo(observation = it) }
         }
         val observations = observationsByRecord.values.flatten()
         if (observations.isEmpty()) return
@@ -90,7 +90,7 @@ class MHCHealthDataHandler(
                 accountId = firestore.accountId(),
                 sampleTypeIdentifier = sampleType.identifier,
                 json = observations.joinToString(separator = ",", prefix = "[", postfix = "]") {
-                    fhirParser.encodeResourceToString(it)
+                    Json.encodeToString(Observation.serializer(), it)
                 },
                 category = HealthUploadCategory.LIVE,
             )
@@ -228,7 +228,7 @@ class MHCHealthDataHandler(
         val now = timeProvider.currentTimeMillis()
         val readings = observationsByRecord.mapNotNull { (record, observations) ->
             val recordId = record.metadata.id.ifEmpty { null } ?: return@mapNotNull null
-            val readingIds = observations.map { it.id }.filter { it != recordId }
+            val readingIds = observations.mapNotNull { it.id }.filter { it != recordId }
             if (readingIds.isEmpty()) return@mapNotNull null
             val known = series.readings(recordId = recordId, sampleTypeIdentifier = sampleType.identifier)
                 ?.observationIds
@@ -271,10 +271,10 @@ class MHCHealthDataHandler(
         staging.observations().stage(
             observations = observations.map { observation ->
                 StagedObservation(
-                    id = observation.id,
+                    id = checkNotNull(observation.id),
                     sampleTypeIdentifier = sampleType.identifier,
                     accountId = accountId,
-                    json = fhirParser.encodeResourceToString(observation),
+                    json = Json.encodeToString(Observation.serializer(), observation),
                     effectiveAtMillis = observation.effectiveEndMillis() ?: timeProvider.currentTimeMillis(),
                 )
             },
@@ -386,8 +386,8 @@ class MHCHealthDataHandler(
                 val batch = collection.firestore.batch()
                 chunk.forEach { observation ->
                     batch.set(
-                        collection.document(observation.id),
-                        FhirJson.toFirestoreMap(json = fhirParser.encodeResourceToString(observation)),
+                        collection.document(checkNotNull(observation.id)),
+                        FhirJson.toFirestoreMap(json = Json.encodeToString(Observation.serializer(), observation)),
                     )
                 }
                 batch.commit().await()
@@ -479,7 +479,10 @@ object HealthUploadSchedule {
  * is genuinely [HealthUploadSchedule.RETENTION_OFFSET_DAYS] old.
  */
 internal fun Observation.effectiveEndMillis(): Long? = when (val effective = effective) {
-    is DateTimeType -> effective.value?.time
-    is Period -> effective.end?.time ?: effective.start?.time
+    is Observation.Effective.DateTime -> effective.value.value?.epochMillis()
+    is Observation.Effective.Period -> (effective.value.end ?: effective.value.start)?.value?.epochMillis()
     else -> null
 }
+
+private fun FhirDateTime.epochMillis(): Long? =
+    (this as? FhirDateTime.DateTime)?.let { it.dateTime.toJavaLocalDateTime().toInstant(it.utcOffset.toJavaZoneOffset()).toEpochMilli() }

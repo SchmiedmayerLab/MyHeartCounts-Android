@@ -7,6 +7,7 @@
 
 package edu.stanford.myheartcounts.demographics
 
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.ui.text.input.KeyboardType
 import com.google.common.truth.Truth.assertThat
 import edu.stanford.myheartcounts.MHCStrings
@@ -18,7 +19,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import org.grovealliance.core.time.FakeTimeProvider
+import org.grovealliance.core.foundation.FakeTimeProvider
 import org.grovealliance.ui.ActionSource
 import org.grovealliance.ui.GroveAppBar
 import org.grovealliance.ui.StringResource
@@ -103,6 +104,7 @@ class DemographicsPickerMapperTest {
     }
 
     @Test
+    @OptIn(ExperimentalMaterial3Api::class)
     fun `the date of birth picker opens on the answer and allows no date after today`() {
         // given
         response.value = DemographicsResponse.empty.copy(dateOfBirth = birthday)
@@ -112,23 +114,34 @@ class DemographicsPickerMapperTest {
 
         // then
         assertThat(picker.selection).isEqualTo(birthday)
-        assertThat(picker.latest).isEqualTo(today)
+        assertThat(picker.displayedMonth).isEqualTo(birthday)
+        assertThat(
+            listOf(today, today.plusDays(1)).map { day ->
+                picker.selectableDates.isSelectableDate(day.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli())
+            },
+        ).containsExactly(true, false).inOrder()
     }
 
     @Test
-    fun `the date of birth picker reports the chosen date and dismissal`() {
+    fun `the date of birth picker opens on today without an answer`() {
+        // when
+        val picker = mapper.mapDateOfBirthPicker(input = input())
+
+        // then
+        assertThat(picker.selection).isNull()
+        assertThat(picker.displayedMonth).isEqualTo(today)
+    }
+
+    @Test
+    fun `the date of birth picker reports the chosen date`() {
         // given
         val picker = mapper.mapDateOfBirthPicker(input = input())
 
         // when
         picker.onSelect(birthday)
-        picker.onDismiss()
 
         // then
-        assertThat(pushedActions).containsExactly(
-            DemographicsAction.DateOfBirthChanged(value = birthday),
-            DemographicsAction.DatePickerDismissed,
-        ).inOrder()
+        assertThat(pushedActions).containsExactly(DemographicsAction.DateOfBirthChanged(value = birthday))
     }
 
     @Test

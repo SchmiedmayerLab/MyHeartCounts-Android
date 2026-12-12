@@ -7,7 +7,6 @@
 
 package edu.stanford.myheartcounts.demographics
 
-import edu.stanford.myheartcounts.demographics.ui.DemographicsDatePicker
 import edu.stanford.myheartcounts.demographics.ui.DemographicsEntrySheet
 import edu.stanford.myheartcounts.demographics.ui.DemographicsLayout
 import edu.stanford.myheartcounts.demographics.ui.DemographicsMenu
@@ -50,11 +49,6 @@ sealed interface DemographicsAction {
      * The participant dismissed the open [DemographicsMenu] without choosing an answer.
      */
     data object MenuDismissed : DemographicsAction
-
-    /**
-     * The participant closed the open [DemographicsDatePicker] without choosing a date.
-     */
-    data object DatePickerDismissed : DemographicsAction
 
     /**
      * The participant changed the field at [index] of the open [DemographicsEntrySheet] to [text].

@@ -142,9 +142,9 @@ dependencies {
     implementation(libs.grove.consent)
     implementation(libs.grove.core)
     implementation(libs.grove.core.coroutines)
+    implementation(libs.grove.core.foundation)
     implementation(libs.grove.core.lifecycle)
     implementation(libs.grove.core.logging)
-    implementation(libs.grove.core.time)
     implementation(libs.grove.core.viewmodel)
     implementation(libs.grove.fhir.contract)
     implementation(libs.grove.firebase)
@@ -191,19 +191,12 @@ dependencies {
     // plain jar carries rather than the on-device ones in the AAR.
     testImplementation(libs.zstd.jni)
     testImplementation(testFixtures(libs.grove.account))
-    testImplementation(testFixtures(libs.grove.core.time))
+    testImplementation(testFixtures(libs.grove.core.foundation))
     testImplementation(testFixtures(libs.grove.firebase))
     testImplementation(testFixtures(libs.grove.foundation))
     testImplementation(testFixtures(libs.grove.health))
+    testImplementation(testFixtures(libs.grove.questionnaire))
     testImplementation(testFixtures(libs.grove.scheduler))
     testImplementation(testFixtures(libs.grove.study))
     testImplementation(testFixtures(libs.grove.study.definition))
-}
-
-// HAPI FHIR ships an older Guava than the rest of the graph resolves to; the questionnaire module
-// pins it for the same reason.
-configurations.configureEach {
-    resolutionStrategy {
-        force(libs.guava)
-    }
 }

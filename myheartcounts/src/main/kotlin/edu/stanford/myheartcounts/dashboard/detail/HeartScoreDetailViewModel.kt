@@ -43,7 +43,6 @@ import org.grovealliance.ui.ImageResource
 import org.grovealliance.ui.StringResource
 import org.grovealliance.ui.groveAppBar
 import org.grovealliance.ui.mutableScaffoldState
-import org.grovealliance.ui.showErrorToast
 
 /**
  * Backs the details of one factor of the participant's heart health score, read from
@@ -195,12 +194,7 @@ class HeartScoreDetailViewModel(
     }
 
     private fun addData() {
-        viewModelScope.launch {
-            dataEntry.addData(component = component).onFailure { throwable ->
-                logger.e(throwable) { "Failed to open the data entry for $component" }
-                scaffoldState.showErrorToast(message = StringResource(MHCStrings.heart_score_add_data_error))
-            }
-        }
+        dataEntry.addData(component = component)
     }
 
     private fun errorLayout() = GroveErrorLayout(

@@ -9,7 +9,6 @@ package edu.stanford.myheartcounts.demographics
 
 import androidx.annotation.StringRes
 import edu.stanford.myheartcounts.MHCStrings
-import edu.stanford.myheartcounts.demographics.ui.DemographicsDatePicker
 import edu.stanford.myheartcounts.demographics.ui.DemographicsLayout
 import edu.stanford.myheartcounts.demographics.ui.DemographicsMenu
 import edu.stanford.myheartcounts.demographics.ui.HealthImportCard
@@ -48,7 +47,6 @@ interface DemographicsLayoutMapper {
  * @param response the participant's answers; every row follows it
  * @param completion whether each question is answered and needs to be; every row follows it
  * @param menu the menu of answers currently open, if any; it opens on the row of its question
- * @param datePicker the date picker currently open, if any
  * @param monthYearPicker the month and year picker currently open, if any
  * @param scaffoldState presents the sheets opened from the layout
  * @param scope the scope the rows follow [response] and [completion] in
@@ -59,7 +57,6 @@ data class DemographicsLayoutInput(
     val response: StateFlow<DemographicsResponse>,
     val completion: StateFlow<Map<DemographicsField, DemographicsCompletion>>,
     val menu: StateFlow<DemographicsMenu?>,
-    val datePicker: StateFlow<DemographicsDatePicker?>,
     val monthYearPicker: StateFlow<MonthYearPicker?>,
     val scaffoldState: GroveScaffoldState,
     val scope: CoroutineScope,
@@ -80,7 +77,6 @@ class DemographicsLayoutMapperImpl(
 
     override fun map(input: DemographicsLayoutInput) = DemographicsLayout(
         sections = sections(input = input),
-        datePicker = input.datePicker,
         scaffoldState = input.scaffoldState,
     )
 

@@ -36,6 +36,11 @@ data class NotificationTime(val hour: Int, val minute: Int) {
 
     companion object {
         /**
+         * Notification times are chosen in steps of this many minutes.
+         */
+        const val STEP_MINUTES = 15
+
+        /**
          * Parses a `"HH:mm"` string, or `null` if invalid.
          */
         fun parse(value: String): NotificationTime? {

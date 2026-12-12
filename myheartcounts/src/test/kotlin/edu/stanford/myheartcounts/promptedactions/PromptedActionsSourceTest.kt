@@ -17,7 +17,7 @@ import org.grovealliance.account.AccountKeys
 import org.grovealliance.account.FakeAccount
 import org.grovealliance.account.isIncomplete
 import org.grovealliance.account.isVerified
-import org.grovealliance.core.time.FakeTimeProvider
+import org.grovealliance.core.foundation.FakeTimeProvider
 import org.grovealliance.storage.local.InMemoryKeyValueStorage
 import org.grovealliance.study.FakeStudyManager
 import org.grovealliance.study.fixtures.StudyEnrollmentFixtures

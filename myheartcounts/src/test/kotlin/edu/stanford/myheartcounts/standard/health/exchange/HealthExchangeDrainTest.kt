@@ -15,7 +15,7 @@ import edu.stanford.myheartcounts.standard.health.FakeManagedFileUpload
 import edu.stanford.myheartcounts.standard.health.HealthUploadCategory
 import edu.stanford.myheartcounts.standard.health.RecordedUpload
 import kotlinx.coroutines.test.runTest
-import org.grovealliance.core.time.FakeTimeProvider
+import org.grovealliance.core.foundation.FakeTimeProvider
 import org.grovealliance.fhir.contract.ExchangeGraph
 import org.grovealliance.fhir.contract.ExchangeRecord
 import org.grovealliance.study.FakeStudyManager

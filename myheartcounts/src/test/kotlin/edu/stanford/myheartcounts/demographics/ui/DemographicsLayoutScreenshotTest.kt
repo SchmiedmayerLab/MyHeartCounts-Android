@@ -196,7 +196,6 @@ class DemographicsLayoutScreenshotTest : ScreenshotTest() {
                 ),
             ),
         ),
-        datePicker = MutableStateFlow(null),
         scaffoldState = GroveScaffoldState(),
     )
 

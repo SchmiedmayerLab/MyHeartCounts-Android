@@ -11,15 +11,7 @@ SPDX-License-Identifier: MIT
 
 <resources>
     <!--
-    The app theme: Grove's Cardinal Red theme, rendering questionnaires in the app palette. Views
-    inflated from XML are Material components, so the questionnaire's buttons take its styles.
+    The app theme: Grove's Cardinal Red theme.
     -->
-    <style name="Theme.MyHeartCounts" parent="Theme.Grove.CardinalRed">
-        <item name="questionnaire_theme">@style/Theme.Grove.Questionnaire</item>
-        <item name="materialTimePickerTheme">@style/ThemeOverlay.Grove.Questionnaire.TimePicker</item>
-        <item name="materialCalendarTheme">@style/ThemeOverlay.Grove.Questionnaire.Calendar</item>
-        <item name="materialCalendarFullscreenTheme">@style/ThemeOverlay.Grove.Questionnaire.Calendar.Fullscreen</item>
-        <item name="materialAlertDialogTheme">@style/ThemeOverlay.Grove.Questionnaire.AlertDialog</item>
-        <item name="viewInflaterClass">com.google.android.material.theme.MaterialComponentsViewInflater</item>
-    </style>
+    <style name="Theme.MyHeartCounts" parent="Theme.Grove.CardinalRed" />
 </resources>

@@ -10,6 +10,7 @@ package edu.stanford.myheartcounts.study
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import org.grovealliance.core.foundation.LocaleProvider
 import org.grovealliance.study.StudyManager
 import java.time.Instant
 
@@ -46,6 +47,7 @@ class EnrolledStudySourceImpl(
     private val studyManager: StudyManager,
     private val studyBundleProvider: MHCStudyBundleProvider,
     private val variantProvider: StudyVariantProvider,
+    private val localeProvider: LocaleProvider,
 ) : EnrolledStudySource {
 
     override fun enrolledStudy(): Flow<EnrolledStudy?> =
@@ -55,7 +57,7 @@ class EnrolledStudySourceImpl(
                 ?.studyDefinition
                 ?.takeIf { it.id == enrollment.studyId }
                 ?.metadata
-            val locale = variantProvider.contentLocale()
+            val locale = localeProvider.getCurrentLocale()
             EnrolledStudy(
                 title = metadata?.title?.resolve(locale = locale),
                 shortExplanation = metadata?.shortExplanationText?.resolve(locale = locale),

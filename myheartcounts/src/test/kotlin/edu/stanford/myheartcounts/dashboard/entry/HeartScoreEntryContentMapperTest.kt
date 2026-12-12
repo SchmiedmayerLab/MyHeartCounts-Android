@@ -7,19 +7,23 @@
 
 package edu.stanford.myheartcounts.dashboard.entry
 
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.ui.text.input.KeyboardType
 import com.google.common.truth.Truth.assertThat
 import edu.stanford.myheartcounts.MHCStrings
 import edu.stanford.myheartcounts.dashboard.HeartScoreComponent
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
-import org.grovealliance.core.time.FakeTimeProvider
+import org.grovealliance.core.foundation.FakeTimeProvider
 import org.grovealliance.ui.ActionSource
 import org.grovealliance.ui.StringResource
+import org.grovealliance.ui.TimePickerDialog
 import org.junit.Test
 import java.time.Instant
+import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneId
 import java.time.ZoneOffset
@@ -217,56 +221,38 @@ class HeartScoreEntryContentMapperTest {
     }
 
     @Test
-    fun `calendar offers only days up to the participant's local today`() = runTest {
+    @OptIn(ExperimentalMaterial3Api::class)
+    fun `calendar opens on the entry's date and offers only days up to the participant's local today`() = runTest {
         // given
         time.setZone(ZoneId.of("America/Los_Angeles"))
         time.setNow(Instant.parse("2026-01-03T03:00:00Z"))
-        val state = MutableStateFlow(
-            HeartScoreEntryState(
-                form = form,
-                canSave = false,
-                bmi = null,
-            ),
-        )
 
         // when
-        val row = mapper.map(
-            input = HeartScoreEntryContentInput(
-                state = state,
-                scope = backgroundScope,
-                actionSink = actions,
-                onSave = {},
-            ),
-        ).layout.dateRow
+        val picker = mapper.mapDatePicker(input = input(scope = backgroundScope))
 
         // then
-        assertThat(row.isSelectableDate(Instant.parse("2026-01-01T00:00:00Z"))).isTrue()
-        assertThat(row.isSelectableDate(Instant.parse("2026-01-02T00:00:00Z"))).isTrue()
-        assertThat(row.isSelectableDate(Instant.parse("2026-01-03T00:00:00Z"))).isFalse()
+        assertThat(picker.selection).isEqualTo(LocalDate.of(2026, 1, 2))
+        assertThat(picker.displayedMonth).isEqualTo(LocalDate.of(2026, 1, 2))
+        assertThat(
+            listOf("2026-01-01", "2026-01-02", "2026-01-03").map { day ->
+                picker.selectableDates.isSelectableDate(LocalDate.parse(day).atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli())
+            },
+        ).containsExactly(true, true, false).inOrder()
     }
 
     @Test
-    fun `date and time callbacks preserve the other part of the selected timestamp`() = runTest {
+    fun `the pickers keep the other part of the entry's timestamp`() = runTest {
         // given
-        val state = MutableStateFlow(
-            HeartScoreEntryState(
-                form = form,
-                canSave = false,
-                bmi = null,
-            ),
-        )
-        val row = mapper.map(
-            input = HeartScoreEntryContentInput(
-                state = state,
-                scope = backgroundScope,
-                actionSink = actions,
-                onSave = {},
-            ),
-        ).layout.dateRow
+        val input = input(scope = backgroundScope)
 
         // when
-        row.onDateSelected(Instant.parse("2026-01-01T00:00:00Z"))
-        row.onTimeSelected(8, 30)
+        mapper.mapDatePicker(input = input).onSelect(LocalDate.of(2026, 1, 1))
+        mapper.mapTimePicker(input = input).onSelect(
+            TimePickerDialog.Time(
+                hour = 8,
+                minute = 30,
+            ),
+        )
 
         // then
         assertThat(events).containsExactly(
@@ -276,41 +262,40 @@ class HeartScoreEntryContentMapperTest {
     }
 
     @Test
-    fun `date and time badges request their pickers and the time picker opens on the entry's time`() = runTest {
+    fun `date and time badges request their pickers and the clock opens on the entry's time`() = runTest {
         // given
-        val state = MutableStateFlow(
+        val input = input(scope = backgroundScope)
+        val row = mapper.map(input = input).layout.dateRow
+
+        // when
+        row.date.value.onClick()
+        row.time.value.onClick()
+
+        // then
+        assertThat(events).containsExactly(
+            HeartScoreEntryAction.PickerRequested(picker = HeartScoreEntryAction.Picker.Date),
+            HeartScoreEntryAction.PickerRequested(picker = HeartScoreEntryAction.Picker.Time),
+        ).inOrder()
+        assertThat(row.date.value.text).isEqualTo(StringResource("Jan 2, 2026"))
+        assertThat(mapper.mapTimePicker(input = input).selection).isEqualTo(
+            TimePickerDialog.Time(
+                hour = 9,
+                minute = 15,
+            ),
+        )
+        assertThat(mapper.mapTimePicker(input = input).header).isEqualTo(StringResource(MHCStrings.heart_entry_time_header))
+    }
+
+    private fun input(scope: CoroutineScope) = HeartScoreEntryContentInput(
+        state = MutableStateFlow(
             HeartScoreEntryState(
                 form = form,
                 canSave = false,
                 bmi = null,
             ),
-        )
-        val row = mapper.map(
-            input = HeartScoreEntryContentInput(
-                state = state,
-                scope = backgroundScope,
-                actionSink = actions,
-                onSave = {},
-            ),
-        ).layout.dateRow
-
-        // when
-        row.date.value.onClick()
-        row.time.value.onClick()
-        state.value = state.value.copy(picker = HeartScoreEntryState.Picker.Time)
-        runCurrent()
-
-        // then
-        assertThat(events).containsExactly(
-            HeartScoreEntryAction.PickerRequested(picker = HeartScoreEntryState.Picker.Date),
-            HeartScoreEntryAction.PickerRequested(picker = HeartScoreEntryState.Picker.Time),
-        ).inOrder()
-        assertThat(row.date.value.text).isEqualTo(StringResource("Jan 2, 2026"))
-        assertThat(row.picker.value).isEqualTo(
-            EntryDateRow.Picker.Time(
-                hour = 9,
-                minute = 15,
-            ),
-        )
-    }
+        ),
+        scope = scope,
+        actionSink = actions,
+        onSave = {},
+    )
 }

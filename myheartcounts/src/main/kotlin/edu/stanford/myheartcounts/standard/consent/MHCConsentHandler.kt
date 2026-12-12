@@ -29,7 +29,7 @@ import org.grovealliance.account.AccountDetails
 import org.grovealliance.account.AccountModifications
 import org.grovealliance.consent.ConsentResponses
 import org.grovealliance.core.coroutines.runCatchingAsync
-import org.grovealliance.core.time.TimeProvider
+import org.grovealliance.core.foundation.TimeProvider
 import org.grovealliance.foundation.JsonSerializer
 import org.grovealliance.markdown.MarkdownDocument
 import org.grovealliance.markdown.MarkdownMetadata

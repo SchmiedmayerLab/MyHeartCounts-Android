@@ -15,14 +15,14 @@ import edu.stanford.myheartcounts.model.workout.WorkoutTypes
 import edu.stanford.myheartcounts.workoutpreference.ui.WorkoutPreferenceLayout
 import edu.stanford.myheartcounts.workoutpreference.ui.WorkoutPreferenceScreenMode
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.grovealliance.account.AccountDetails
 import org.grovealliance.account.FakeAccount
 import org.grovealliance.account.FakeAccountService
 import org.grovealliance.testing.concurrency.MainDispatcherRule
+import org.grovealliance.ui.TimePickerDialog
 import org.grovealliance.ui.consumeAll
+import org.grovealliance.ui.getDialog
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -75,19 +75,17 @@ class WorkoutPreferenceViewModelTest {
     }
 
     @Test
-    fun `the time picker opens from the badge and closes on a selection`() = runTest {
+    fun `the time picker opens over the screen from the badge and stores the selection`() = runTest {
         // given
         val viewModel = viewModel()
         viewModel.screen.onOpened()
-        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.screen.layout.timePicker.collect {} }
 
         // when
         viewModel.screen.layout.notificationTime().badge.value.onClick()
-        val picker = requireNotNull(viewModel.screen.layout.timePicker.value)
+        val picker = viewModel.screen.scaffoldState.getDialog() as TimePickerDialog
         picker.onSelect(picker.selection.copy(hour = 20))
 
         // then
-        assertThat(viewModel.screen.layout.timePicker.value).isNull()
         assertThat(editor.state.value.notificationTime.description).isEqualTo("20:00")
     }
 
@@ -182,5 +180,7 @@ class WorkoutPreferenceViewModelTest {
         }
 
         override fun mapAppBar(input: WorkoutPreferenceLayoutInput) = mapper.mapAppBar(input = input)
+
+        override fun mapTimePicker(input: WorkoutPreferenceLayoutInput) = mapper.mapTimePicker(input = input)
     }
 }

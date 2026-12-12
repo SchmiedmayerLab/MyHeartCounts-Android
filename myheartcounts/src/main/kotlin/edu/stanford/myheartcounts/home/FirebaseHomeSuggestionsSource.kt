@@ -18,7 +18,7 @@ import edu.stanford.myheartcounts.promptedactions.PromptedActionsSource
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
-import org.grovealliance.core.time.TimeProvider
+import org.grovealliance.core.foundation.TimeProvider
 import org.grovealliance.ui.StringResource
 import java.time.Duration
 

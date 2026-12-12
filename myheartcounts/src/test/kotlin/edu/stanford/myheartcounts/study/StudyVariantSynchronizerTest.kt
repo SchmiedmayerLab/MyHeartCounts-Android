@@ -17,6 +17,7 @@ import org.grovealliance.account.AccountDetails
 import org.grovealliance.account.FakeAccount
 import org.grovealliance.account.FakeAccountService
 import org.grovealliance.account.isAnonymousUser
+import org.grovealliance.core.foundation.FakeLocaleProvider
 import org.grovealliance.study.FakeStudyManager
 import org.junit.Test
 import java.util.Locale
@@ -26,13 +27,14 @@ class StudyVariantSynchronizerTest {
     private val account = FakeAccount()
     private val accountService = FakeAccountService()
     private val variantProvider = FakeStudyVariantProvider()
+    private val localeProvider = FakeLocaleProvider()
     private val studyManager = FakeStudyManager()
 
     @Test
     fun `resolves study content in the content locale of the current variant`() = runTest {
         // given
         start()
-        variantProvider.setContentLocale(locale = Locale.UK)
+        localeProvider.setCurrentLocale(locale = Locale.UK)
 
         // when
         variantProvider.select(variant = StudyVariant.Imperial)
@@ -107,6 +109,7 @@ class StudyVariantSynchronizerTest {
             account = account,
             accountService = accountService,
             variantProvider = variantProvider,
+            localeProvider = localeProvider,
             studyManager = studyManager,
             scope = backgroundScope,
         ).configure()

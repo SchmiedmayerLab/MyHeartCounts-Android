@@ -12,9 +12,8 @@ import edu.stanford.myheartcounts.navigation.MHCRoute
 import edu.stanford.myheartcounts.navigation.NavigationEvent
 import edu.stanford.myheartcounts.navigation.Navigator
 import edu.stanford.myheartcounts.study.StudyBundleFiles
-import edu.stanford.myheartcounts.study.StudyQuestionnaireSource
-import edu.stanford.myheartcounts.task.PerformableTask
-import edu.stanford.myheartcounts.task.TaskPerformer
+import edu.stanford.myheartcounts.task.QuestionnaireRequest
+import edu.stanford.myheartcounts.task.QuestionnaireRequestMapper
 
 /**
  * Lets the participant add data for a factor of their heart health score: by answering its
@@ -29,9 +28,9 @@ interface HeartScoreDataEntry {
     fun canAddData(component: HeartScoreComponent): Boolean
 
     /**
-     * Opens the way to add data for [component]. Fails when its questionnaire cannot be loaded.
+     * Opens the way to add data for [component].
      */
-    suspend fun addData(component: HeartScoreComponent): Result<Unit>
+    fun addData(component: HeartScoreComponent)
 }
 
 /**
@@ -39,26 +38,23 @@ interface HeartScoreDataEntry {
  */
 class HeartScoreDataEntryImpl(
     private val navigator: Navigator,
-    private val questionnaires: StudyQuestionnaireSource,
-    private val taskPerformer: TaskPerformer,
+    private val requestMapper: QuestionnaireRequestMapper,
 ) : HeartScoreDataEntry {
 
     override fun canAddData(component: HeartScoreComponent): Boolean = component !in COLLECTED_COMPONENTS
 
-    override suspend fun addData(component: HeartScoreComponent): Result<Unit> {
+    override fun addData(component: HeartScoreComponent) {
         val questionnaire = when (component) {
             HeartScoreComponent.Diet -> StudyBundleFiles.Questionnaire.DIET
             HeartScoreComponent.MentalWellbeing -> StudyBundleFiles.Questionnaire.WHO5
             HeartScoreComponent.NicotineExposure -> StudyBundleFiles.Questionnaire.NICOTINE_EXPOSURE
             else -> null
         }
-        if (questionnaire == null) {
-            navigator.push(event = NavigationEvent.NavigateTo(route = MHCRoute.HeartScoreEntry(component = component)))
-            return Result.success(Unit)
-        }
-        return questionnaires.questionnaire(fileRef = questionnaire)
-            .onSuccess { taskPerformer.perform(task = PerformableTask.AnswerQuestionnaire(questionnaire = it)) }
-            .map { }
+        val route = questionnaire
+            ?.let { requestMapper.mapId(request = QuestionnaireRequest.StudyFile(fileRef = it)) }
+            ?.let { MHCRoute.Questionnaire(questionnaireId = it) }
+            ?: MHCRoute.HeartScoreEntry(component = component)
+        navigator.push(event = NavigationEvent.NavigateTo(route = route))
     }
 
     private companion object {

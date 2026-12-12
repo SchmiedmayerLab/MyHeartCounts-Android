@@ -12,7 +12,7 @@ import edu.stanford.myheartcounts.account.UsRegionKey
 import edu.stanford.myheartcounts.account.WeightInKgKey
 import org.grovealliance.account.AccountKeys
 import org.grovealliance.account.dateOfBirth
-import org.grovealliance.core.time.FakeTimeProvider
+import org.grovealliance.core.foundation.FakeTimeProvider
 import org.junit.Before
 import org.junit.Test
 import java.time.LocalDate

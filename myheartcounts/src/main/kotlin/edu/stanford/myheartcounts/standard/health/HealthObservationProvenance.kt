@@ -7,12 +7,12 @@
 
 package edu.stanford.myheartcounts.standard.health
 
+import dev.ohs.fhir.model.r4.Extension
+import dev.ohs.fhir.model.r4.Integer
+import dev.ohs.fhir.model.r4.Observation
 import edu.stanford.myheartcounts.standard.MHCAppRevision
-import org.hl7.fhir.r4.model.Extension
-import org.hl7.fhir.r4.model.IntegerType
-import org.hl7.fhir.r4.model.Observation
-import org.hl7.fhir.r4.model.StringType
 import java.util.TimeZone
+import dev.ohs.fhir.model.r4.String as FhirString
 
 /**
  * The provenance every uploaded observation carries.
@@ -36,44 +36,38 @@ data class HealthObservationProvenance(
 ) {
 
     /**
-     * Stamps [observation] with this provenance, replacing any extension it already carries under
+     * [observation] stamped with this provenance, replacing any extension it already carries under
      * the same URL.
      */
-    fun applyTo(observation: Observation) {
-        observation.replaceExtension(
-            url = SAMPLE_UPLOAD_TIME_ZONE_URL,
-            extension = Extension(SAMPLE_UPLOAD_TIME_ZONE_URL, StringType(TimeZone.getDefault().id)),
+    fun applyTo(observation: Observation): Observation {
+        val stamped = listOfNotNull(
+            string(url = SAMPLE_UPLOAD_TIME_ZONE_URL, value = TimeZone.getDefault().id),
+            appRevision.toExtension(),
+            string(url = PLATFORM_URL, value = platform),
+            enrollment(),
         )
-        observation.replaceExtension(
-            url = MHCAppRevision.URL,
-            extension = appRevision.toExtension(),
-        )
-        observation.replaceExtension(
-            url = PLATFORM_URL,
-            extension = Extension(PLATFORM_URL, StringType(platform)),
-        )
+        val replaced = setOf(SAMPLE_UPLOAD_TIME_ZONE_URL, MHCAppRevision.URL, PLATFORM_URL, STUDY_ENROLLMENT_URL)
+        return observation.copy(extension = observation.extension.filterNot { it.url in replaced } + stamped)
+    }
 
-        if (studyId == null || studyRevision == null) {
-            observation.removeExtension(url = STUDY_ENROLLMENT_URL)
-            return
-        }
-        observation.replaceExtension(
+    private fun enrollment(): Extension? {
+        if (studyId == null || studyRevision == null) return null
+        return Extension(
             url = STUDY_ENROLLMENT_URL,
-            extension = Extension(STUDY_ENROLLMENT_URL).apply {
-                addExtension(Extension("$STUDY_ENROLLMENT_URL/study-id", StringType(studyId)))
-                addExtension(Extension("$STUDY_ENROLLMENT_URL/study-revision", IntegerType(studyRevision)))
-            },
+            extension = listOf(
+                string(url = "$STUDY_ENROLLMENT_URL/study-id", value = studyId),
+                Extension(
+                    url = "$STUDY_ENROLLMENT_URL/study-revision",
+                    `value` = Extension.Value.Integer(Integer(value = studyRevision)),
+                ),
+            ),
         )
     }
 
-    private fun Observation.replaceExtension(url: String, extension: Extension) {
-        removeExtension(url = url)
-        addExtension(extension)
-    }
-
-    private fun Observation.removeExtension(url: String) {
-        extension.removeAll { it.url == url }
-    }
+    private fun string(url: String, value: String): Extension = Extension(
+        url = url,
+        `value` = Extension.Value.String(FhirString(value = value)),
+    )
 
     companion object {
         /**

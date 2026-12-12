@@ -11,21 +11,16 @@ import edu.stanford.myheartcounts.model.StudyVariant
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import java.util.Locale
 
 /**
- * [StudyVariantProvider] holding the variant in memory, resolving content in the locale set through
- * [setContentLocale] and United States English until then.
+ * [StudyVariantProvider] holding the variant in memory.
  */
 class FakeStudyVariantProvider : StudyVariantProvider {
     private val current = MutableStateFlow(StudyVariant.Stanford)
-    private var contentLocale: Locale = Locale.US
 
     override val variant: StateFlow<StudyVariant> = current.asStateFlow()
 
     override val currentVariant: StudyVariant get() = current.value
-
-    override fun contentLocale(): Locale = contentLocale
 
     override fun select(variant: StudyVariant) {
         current.value = variant
@@ -33,12 +28,5 @@ class FakeStudyVariantProvider : StudyVariantProvider {
 
     override fun clear() {
         current.value = StudyVariant.Stanford
-    }
-
-    /**
-     * Sets the locale [contentLocale] returns.
-     */
-    fun setContentLocale(locale: Locale) {
-        contentLocale = locale
     }
 }

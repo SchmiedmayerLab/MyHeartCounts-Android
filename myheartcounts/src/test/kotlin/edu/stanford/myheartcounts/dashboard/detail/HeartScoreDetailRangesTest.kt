@@ -9,7 +9,7 @@ package edu.stanford.myheartcounts.dashboard.detail
 
 import com.google.common.truth.Truth.assertThat
 import edu.stanford.myheartcounts.dashboard.FakeHeartHealthQueryRanges
-import org.grovealliance.core.time.FakeTimeProvider
+import org.grovealliance.core.foundation.FakeTimeProvider
 import org.junit.Test
 import java.time.Duration
 import java.time.Instant

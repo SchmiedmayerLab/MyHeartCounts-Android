@@ -14,7 +14,7 @@ import edu.stanford.myheartcounts.firebase.mhcFirebaseLogger
 import kotlinx.coroutines.tasks.await
 import org.grovealliance.core.Module
 import org.grovealliance.core.coroutines.runCatchingAsync
-import org.grovealliance.core.time.TimeProvider
+import org.grovealliance.core.foundation.TimeProvider
 import org.grovealliance.scheduler.OpenedTaskNotification
 import java.math.BigDecimal
 import java.util.TimeZone

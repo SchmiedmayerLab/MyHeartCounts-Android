@@ -12,7 +12,6 @@ import edu.stanford.myheartcounts.MHCStrings
 import edu.stanford.myheartcounts.model.workout.NotificationTime
 import edu.stanford.myheartcounts.model.workout.WorkoutType
 import edu.stanford.myheartcounts.ui.AppBarTextAction
-import edu.stanford.myheartcounts.workoutpreference.ui.NotificationTimePicker
 import edu.stanford.myheartcounts.workoutpreference.ui.WorkoutPreferenceScreenMode
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -26,6 +25,7 @@ import kotlinx.coroutines.test.runTest
 import org.grovealliance.ui.ActionSource
 import org.grovealliance.ui.GroveAppBarWidgets
 import org.grovealliance.ui.StringResource
+import org.grovealliance.ui.TimePickerDialog
 import org.junit.Test
 import java.util.Locale
 
@@ -37,7 +37,6 @@ class WorkoutPreferenceLayoutMapperTest {
     private var confirmations = 0
     private val actionSink = ActionSource<WorkoutPreferenceAction> { pushedActions.add(it) }.sink<WorkoutPreferenceAction>()
     private val preference = MutableStateFlow(WorkoutPreferenceFixtures.create())
-    private val isTimePickerOpen = MutableStateFlow(false)
     private val hasChanges = MutableStateFlow(false)
     private val onConfirm: suspend () -> Unit = { confirmations++ }
 
@@ -123,28 +122,25 @@ class WorkoutPreferenceLayoutMapperTest {
                 minute = 45,
             ),
         )
-        val layout = mapper.map(input = input(scope = backgroundScope))
-        subscribe(flow = layout.timePicker)
 
         // when
-        isTimePickerOpen.value = true
-        runCurrent()
-        val picker = requireNotNull(layout.timePicker.value)
+        val picker = mapper.mapTimePicker(input = input(scope = backgroundScope))
         picker.onSelect(
-            NotificationTimePicker.State(
+            TimePickerDialog.Time(
                 hour = 7,
                 minute = 30,
             ),
         )
-        picker.onDismiss()
 
         // then
         assertThat(picker.selection).isEqualTo(
-            NotificationTimePicker.State(
+            TimePickerDialog.Time(
                 hour = 18,
                 minute = 45,
             ),
         )
+        assertThat(picker.header).isEqualTo(StringResource(MHCStrings.workout_preference_time_header))
+        assertThat(picker.minuteStep).isEqualTo(15)
         assertThat(pushedActions).containsExactly(
             WorkoutPreferenceAction.TimeSelected(
                 time = NotificationTime(
@@ -152,18 +148,7 @@ class WorkoutPreferenceLayoutMapperTest {
                     minute = 30,
                 ),
             ),
-            WorkoutPreferenceAction.TimePickerDismissed,
-        ).inOrder()
-    }
-
-    @Test
-    fun `the picker is closed until requested`() = runTest {
-        // when
-        val layout = mapper.map(input = input(scope = backgroundScope))
-        runCurrent()
-
-        // then
-        assertThat(layout.timePicker.value).isNull()
+        )
     }
 
     @Test
@@ -235,7 +220,6 @@ class WorkoutPreferenceLayoutMapperTest {
     ) = WorkoutPreferenceLayoutInput(
         mode = mode,
         preference = preference,
-        isTimePickerOpen = isTimePickerOpen,
         hasChanges = hasChanges,
         scope = scope,
         actionSink = actionSink,

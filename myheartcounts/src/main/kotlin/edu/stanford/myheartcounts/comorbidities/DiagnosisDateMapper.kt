@@ -9,7 +9,7 @@ package edu.stanford.myheartcounts.comorbidities
 
 import edu.stanford.myheartcounts.MHCStrings
 import edu.stanford.myheartcounts.ui.choice.MonthYearPicker
-import org.grovealliance.core.time.TimeProvider
+import org.grovealliance.core.foundation.TimeProvider
 import org.grovealliance.ui.StringResource
 import java.time.Month
 import java.time.YearMonth

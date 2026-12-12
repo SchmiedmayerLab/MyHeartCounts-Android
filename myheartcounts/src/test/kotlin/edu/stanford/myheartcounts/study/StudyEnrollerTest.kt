@@ -10,7 +10,7 @@ package edu.stanford.myheartcounts.study
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.test.runTest
 import org.grovealliance.account.FakeAccount
-import org.grovealliance.core.time.FakeTimeProvider
+import org.grovealliance.core.foundation.FakeTimeProvider
 import org.grovealliance.storage.local.InMemoryKeyValueStorage
 import org.grovealliance.study.FakeStudyManager
 import org.grovealliance.studydefinition.StudyBundle

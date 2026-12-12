@@ -13,7 +13,7 @@ import edu.stanford.myheartcounts.navigation.MHCRoute
 import edu.stanford.myheartcounts.navigation.NavigationEvent
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.runTest
-import org.grovealliance.core.time.FakeTimeProvider
+import org.grovealliance.core.foundation.FakeTimeProvider
 import org.grovealliance.testing.concurrency.MainDispatcherRule
 import org.grovealliance.ui.ActionSink
 import org.grovealliance.ui.GroveAppBar

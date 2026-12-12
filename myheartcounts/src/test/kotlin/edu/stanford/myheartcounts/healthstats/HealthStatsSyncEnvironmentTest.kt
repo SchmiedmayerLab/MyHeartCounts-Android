@@ -9,8 +9,8 @@ package edu.stanford.myheartcounts.healthstats
 
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.test.runTest
+import org.grovealliance.core.foundation.FakeTimeProvider
 import org.grovealliance.core.lifecycle.AppLifecycle
-import org.grovealliance.core.time.FakeTimeProvider
 import org.grovealliance.health.FakeHealth
 import org.grovealliance.health.RecordType
 import org.grovealliance.storage.local.InMemoryKeyValueStorage

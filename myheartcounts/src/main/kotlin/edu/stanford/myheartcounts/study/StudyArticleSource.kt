@@ -8,6 +8,7 @@
 package edu.stanford.myheartcounts.study
 
 import org.grovealliance.core.coroutines.runCatchingAsync
+import org.grovealliance.core.foundation.LocaleProvider
 import org.grovealliance.markdown.MarkdownDocument
 import org.grovealliance.scheduler.Event
 import org.grovealliance.study.ScheduledTaskAction
@@ -26,7 +27,7 @@ interface StudyArticleSource {
 }
 
 /**
- * Reads articles from the study bundle, resolving each in the [StudyVariantProvider.contentLocale].
+ * Reads articles from the study bundle, resolving each in the [LocaleProvider.getCurrentLocale].
  */
 class StudyArticleSourceImpl(
     private val studyBundleProvider: MHCStudyBundleProvider,
