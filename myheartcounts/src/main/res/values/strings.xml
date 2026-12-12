@@ -365,6 +365,12 @@ SPDX-License-Identifier: MIT
     <string name="timed_test_result_feet">%1$s ft</string>
     <string name="timed_test_result_vo2_max">Estimated VO₂ max (ml/kg/min)</string>
     <string name="timed_test_result_vo2_max_value">%1$s</string>
+    <string name="timed_test_past_new_test">New Test</string>
+    <string name="timed_test_past_tests">Past Tests</string>
+    <string name="timed_test_past_empty">You haven’t taken a walk or run test yet.</string>
+    <string name="timed_test_past_error_title">Results Unavailable</string>
+    <string name="timed_test_past_error_message">Your past results couldn’t be loaded. Please check your connection and try again.</string>
+    <string name="timed_test_past_retry">Try Again</string>
     <string name="feature_flag_timed_walk_test_title" translatable="false">Timed Walk Test</string>
     <string name="feature_flag_timed_walk_test_description" translatable="false">Lets participants take the 6-minute walk and 12-minute run tests.</string>
 

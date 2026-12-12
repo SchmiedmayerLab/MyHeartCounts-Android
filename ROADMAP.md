@@ -43,7 +43,7 @@ As of 2026-12-11. A ticket counts as done once it is ✅ here.
 | App tickets (`T`) | 67 | 91 | 74% |
 | Grove tickets (`G`) | 19 | 25 | 76% |
 | **All tickets** | **86** | **116** | **74%** |
-| Feature parity (rows of 2.1–2.13, without ➖, 💤 and the Android-only rows) | 100 ✅ · 16 🟡 · 15 ❌ | 131 | 76% (82% counting 🟡 as half) |
+| Feature parity (rows of 2.1–2.13, without ➖, 💤 and the Android-only rows) | 100 ✅ · 17 🟡 · 14 ❌ | 131 | 76% (83% counting 🟡 as half) |
 
 | Phase | Done | Open |
 |---|---|---|
@@ -277,7 +277,7 @@ logic, and the consent PDF.
 | Apple Watch companion (workout session, countdown UI) | `MyHeartCountsWatchApp/*`, `WatchConnection.swift` | ➖ N/A | Optional analog: Wear OS app |
 | Result as FHIR Observation (LOINC 6MWT, steps, distance, duration, activity), uploaded directly to Firestore | `TimedWalkingTestResult+FHIR.swift` | ✅ Done | T31: `timedtest/TimedTestObservationMapper` and `TimedTestResultUploader`, to `HealthObservations_MHCHealthObservationTimedWalkingTestResultIdentifier`. Android also names the distance method in `Observation.method` |
 | VO₂max estimate for the running test | `PastTimedWalkTestResultInfo.swift` | ✅ Done | T31: on the result of a run (`timedtest/TimedTestResultRowMapper`); left out when it isn't positive |
-| Past timed test results list and details, start a new test | `Heart Health Dashboard/PastTimedWalkTestResults.swift` | ❌ Missing | |
+| Past timed test results list and details, start a new test | `Heart Health Dashboard/PastTimedWalkTestResults.swift` | 🟡 Partial | T32: `dashboard/pastdata/`. "New Test" only while the `TimedWalkTest` flag is on; not yet checked with results from both platforms |
 | ECG task: instructions, auto-detect a new Apple Watch ECG, manual "Mark as Complete" | `Active Tasks/ECG/ECGInstructions.swift` | ➖ N/A | Health Connect has no ECG type. Decision D2. |
 
 ### 2.10 Heart Health dashboard
@@ -721,7 +721,7 @@ iOS: `Account/Demographics/*` (`EthnicityUK.swift`, `CHINumber.swift`, `UKPostco
 **Tags:** `tasks`, `feature`
 **Description:** When an always-available activity (ECG, 6MWT, 12-min run) finishes, complete the first matching open scheduled event within the next 2 weeks, if the completion policy allows. iOS: `PerformTask.reportCompletion`.
 **Acceptance:** A 6MWT run from "Other Tasks" completes the scheduled 6MWT.
-**Progress:** Built for the timed tests. A test remembers what it completes (`timedtest/TimedTestCompletion`): the task occurrence it was started from, the next matching one when it was started from "Other Tasks" or the always-available menu, or nothing for a repeat. `timedtest/TimedTestTaskCompleter` completes it once the test is over; the matching task is the first open one for the same test from today to 2 weeks ahead whose completion policy allows completing it. The test's controller does this rather than its screen, so it happens after the app was closed too, and only once. Deliberate difference: a test started from a scheduled task completes that task itself, where iOS, for a test picked up after the app was closed, looks for a matching one. The ECG part waits for T29. Covered by `TimedTestTaskCompleterTest` and `TimedTestControllerTest`. Not yet checked on a device, including whether completing the walk test schedules the next one 14 days later.
+**Progress:** Built for the timed tests. A test remembers what it completes (`timedtest/TimedTestCompletion`): the task occurrence it was started from, the next matching one when it was started from "Other Tasks", the always-available menu or the past results, or nothing for a repeat. `timedtest/TimedTestTaskCompleter` completes it once the test is over; the matching task is the first open one for the same test from today to 2 weeks ahead whose completion policy allows completing it. The test's controller does this rather than its screen, so it happens after the app was closed too, and only once. Deliberate difference: a test started from a scheduled task completes that task itself, where iOS, for a test picked up after the app was closed, looks for a matching one. The ECG part waits for T29. Covered by `TimedTestTaskCompleterTest` and `TimedTestControllerTest`. Not yet checked on a device, including whether completing the walk test schedules the next one 14 days later.
 
 #### T28: Article presentation parity ✅ Done
 **Tags:** `tasks`, `feature`
@@ -787,7 +787,7 @@ Recheck after implementation:
 - The running test is saved every 5 seconds (`TimedTestStorage`). Reopened before its end, it continues and can be cancelled. Its result is stored when the saved progress reaches its end. Otherwise, or after a restart of the phone, the test is interrupted and has no result: unlike iOS's pedometer, the step counter can't be read back for a past period. A background launch only stores results; continuing waits until the app is open.
 - The result uploads as on iOS (T12) and stays saved in a list of pending uploads until it arrived, so starting another test loses nothing. Signing out cancels a test and any upload in progress, and removes what was saved.
 - The screen (`MHCRoute.TimedTest`) shows the instructions with the safety warning, the countdown and the result with the VO₂max estimate for runs, and asks for the permission. `StudyViewModel` reopens it for a test that runs, ended or was interrupted without it; `MainActivity` never shows it twice.
-- The scheduled 6MWT and 12-minute run tiles, "Other Tasks" and the always-available menu open it (T27).
+- The scheduled 6MWT and 12-minute run tiles, "Other Tasks", the always-available menu and the past results (T32) open it (T27).
 
 Covered by `TimedTestControllerTest`, `TimedTestViewModelTest`, `TimedTestResultRowMapperTest`, `StudyViewModelTest`, `EventPerformerTest`, `EventTileMapperTest` and `TimedTestScreenshotTest`. Not yet checked on a device: the step counter, the service, the vibration and the recovery.
 **Open:** before the tests are turned on in a release, agreed with the team first:
@@ -798,7 +798,7 @@ Covered by `TimedTestControllerTest`, `TimedTestViewModelTest`, `TimedTestResult
 **Tags:** `active-tasks`, `dashboard`, `feature`
 **Description:** A screen reachable from Heart Health → "Past Data" that lists results from Firestore (newest first) with details and "New Test" buttons. iOS: `PastTimedWalkTestResults.swift`, `PastTimedWalkTestResultInfo.swift`. Depends on T12 and T31.
 **Acceptance:** Results from both platforms for the same account are listed.
-**Progress:** Heart Health now includes the "Past Data" section after the score explainer, with "Past Timed Walk/Run Test Results" linking to `MHCRoute.PastTimedWalkTestResults`. The destination has an app bar, back navigation and placeholder content. Firestore results, details and new-test actions remain open.
+**Progress:** Built in `dashboard/pastdata/`, reached from Heart Health → "Past Data". `timedtest/TimedTestResultSource` follows the results in Firestore, newest first, including results not yet uploaded; results stored by the other platform are read too (T12). The list opens each result's details (date and time, steps, distance, and VO₂max for runs) on a page of its own. "New Test" starts either test like "Other Tasks" (T27), and is only shown while the `TimedWalkTest` feature flag is on; the list itself is shown to everyone. Deliberate differences: the list shows only the date, as the date and time don't fit next to the test's name; the details show both. Without results, "Past Tests" says so instead of being left out, since with the flag off the screen would otherwise be empty. Covered by `PastTimedWalkTestResultsViewModelTest`, `PastTimedWalkTestResultsMapperTest`, `TimedTestResultRowMapperTest` and `PastTimedWalkTestResultsScreenshotTest` (list, details, empty). Not yet checked with an account holding results from both platforms.
 
 ### Phase 6: account sheet and prompted actions
 
@@ -916,7 +916,7 @@ Covered by `TimedTestControllerTest`, `TimedTestViewModelTest`, `TimedTestResult
 **Tags:** `dashboard`, `feature`
 **Description:** Replace the placeholder with the overall gauge (0–100, grey when unavailable) and header text; a "Score Components" grid of 9 tiles (the exercise *or* steps tile chosen by data availability), each with a gauge and last date or "Tap to learn more…", plus the Apple-Watch footer adapted for Android; "Understanding Your Heart Health Score" from `hhdExplainer/LearnMore`; and "Past Data" linking to T32. iOS: `HeartHealthDashboard.swift`. Depends on T41, T42 and G07 (gauge).
 **Acceptance:** The dashboard shows scores with parity to iOS.
-**Progress:** the tab follows the Home pattern — `HeartHealthViewModel` (action sink, Loading/Error/Content state with retry), `HeartHealthContentMapper` (`dashboard/ui/GaugeCard` with 0–100 range and header footnote; "Score Components" `GaugeTileGrid` with the footer adapted to Health Connect; captions time today / "Yesterday" / date, "Tap to learn more…" without a score; tap → `MHCRoute.HeartScoreDetail`), `HeartHealthScreenContent`, `HeartHealthAction`, `HeartScoreComponent` (10 factors), `HeartHealthScores`. `HeartHealthContentLayout` renders an ordered `sections: List<DashboardSection>` in a `LazyColumn`, omitting the optional explainer when absent. The "Understanding Your Heart Health Score" section is done (`HeartHealthExplainerSource` reads the localized `hhdExplainer/LearnMore` from the study bundle; `ui/MarkdownCard`). A medal app-bar action opens `MHCRoute.ParticipationStats`. Scores now come from `HeartHealthScoreSourceImpl`, which combines T42/T62 and Health Connect glucose with T41 scoring; the temporary ViewModel probe is removed. Open: past-results list/detail and new-test actions (T32). The "Past Data" section and "Past Timed Walk/Run Test Results" disclosure row are now wired to `MHCRoute.PastTimedWalkTestResults` with a back-enabled placeholder destination. The app bar orders Stats and Achievements before Account.
+**Progress:** the tab follows the Home pattern — `HeartHealthViewModel` (action sink, Loading/Error/Content state with retry), `HeartHealthContentMapper` (`dashboard/ui/GaugeCard` with 0–100 range and header footnote; "Score Components" `GaugeTileGrid` with the footer adapted to Health Connect; captions time today / "Yesterday" / date, "Tap to learn more…" without a score; tap → `MHCRoute.HeartScoreDetail`), `HeartHealthScreenContent`, `HeartHealthAction`, `HeartScoreComponent` (10 factors), `HeartHealthScores`. `HeartHealthContentLayout` renders an ordered `sections: List<DashboardSection>` in a `LazyColumn`, omitting the optional explainer when absent. The "Understanding Your Heart Health Score" section is done (`HeartHealthExplainerSource` reads the localized `hhdExplainer/LearnMore` from the study bundle; `ui/MarkdownCard`). A medal app-bar action opens `MHCRoute.ParticipationStats`. Scores now come from `HeartHealthScoreSourceImpl`, which combines T42/T62 and Health Connect glucose with T41 scoring; the temporary ViewModel probe is removed. The "Past Data" section and "Past Timed Walk/Run Test Results" disclosure row open `MHCRoute.PastTimedWalkTestResults`, which lists the results with their details and new-test actions; what is open there is tracked in T32. The app bar orders Stats and Achievements before Account.
 
 #### T45: Score component detail screen ✅ Fully implemented
 **Tags:** `dashboard`, `feature`
@@ -1355,7 +1355,7 @@ Recheck after implementation (open issues the rewrite has to resolve):
 | Home | 7 | 2 | 0 | – |
 | Tasks tab | 4 | 3 | 0 | – |
 | Questionnaires | 3 | – | – | – |
-| Active tasks | 2 | 2 | 1 | 3 ➖ |
+| Active tasks | 2 | 3 | – | 3 ➖ |
 | Heart Health dashboard | 10 | 2 | 3 | – |
 | Health data | 6 | 3 | 1 | 3 ➖ |
 | Backend, notifications, environment | 7 | 0 | 0 | – |

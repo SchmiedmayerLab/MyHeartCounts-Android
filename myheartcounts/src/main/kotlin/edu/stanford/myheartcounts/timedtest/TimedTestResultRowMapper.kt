@@ -8,6 +8,9 @@
 package edu.stanford.myheartcounts.timedtest
 
 import androidx.annotation.StringRes
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.DirectionsRun
+import androidx.compose.material.icons.automirrored.filled.DirectionsWalk
 import edu.stanford.myheartcounts.MHCStrings
 import edu.stanford.myheartcounts.model.HealthUnit
 import edu.stanford.myheartcounts.standard.MeasurementUnits
@@ -16,6 +19,7 @@ import edu.stanford.myheartcounts.task.AlwaysAvailableTask
 import org.grovealliance.core.time.TimeProvider
 import org.grovealliance.studydefinition.TimedWalkingTestConfiguration
 import org.grovealliance.ui.CardRow
+import org.grovealliance.ui.ImageResource
 import org.grovealliance.ui.ItemDisplayRow
 import org.grovealliance.ui.StringResource
 import java.text.NumberFormat
@@ -32,6 +36,19 @@ interface TimedTestResultRowMapper {
      * The name of [test].
      */
     fun mapTitle(test: TimedWalkingTestConfiguration): StringResource
+
+    /**
+     * The icon of [test]: a walking or a running person.
+     */
+    fun mapIcon(test: TimedWalkingTestConfiguration): ImageResource
+
+    /**
+     * When [result]'s test started, as a short date, followed by the time if [includesTime].
+     */
+    fun mapDate(
+        result: TimedTestResult,
+        includesTime: Boolean,
+    ): StringResource
 
     /**
      * The date, steps and distance of [result], and the aerobic fitness estimated from a run.
@@ -52,10 +69,20 @@ class TimedTestResultRowMapperImpl(
             ?.let { StringResource(it.titleId) }
             ?: StringResource(test.displayTitle)
 
+    override fun mapIcon(test: TimedWalkingTestConfiguration): ImageResource = ImageResource(
+        image = when (test.kind) {
+            TimedWalkingTestConfiguration.Kind.WALKING -> Icons.AutoMirrored.Filled.DirectionsWalk
+            TimedWalkingTestConfiguration.Kind.RUNNING -> Icons.AutoMirrored.Filled.DirectionsRun
+        },
+    )
+
     override fun map(result: TimedTestResult): List<CardRow<ItemDisplayRow>> = listOfNotNull(
         row(
             label = MHCStrings.timed_test_result_date,
-            value = StringResource(date(result = result)),
+            value = mapDate(
+                result = result,
+                includesTime = true,
+            ),
         ),
         row(
             label = MHCStrings.timed_test_result_steps,
@@ -88,11 +115,18 @@ class TimedTestResultRowMapperImpl(
         ),
     )
 
-    private fun date(result: TimedTestResult): String = DateTimeFormatter
-        .ofLocalizedDateTime(FormatStyle.SHORT)
-        .withLocale(Locale.getDefault())
-        .withZone(timeProvider.currentZone())
-        .format(result.start)
+    override fun mapDate(
+        result: TimedTestResult,
+        includesTime: Boolean,
+    ): StringResource = StringResource(
+        when {
+            includesTime -> DateTimeFormatter.ofLocalizedDateTime(FormatStyle.SHORT)
+            else -> DateTimeFormatter.ofLocalizedDate(FormatStyle.SHORT)
+        }
+            .withLocale(Locale.getDefault())
+            .withZone(timeProvider.currentZone())
+            .format(result.start),
+    )
 
     private fun distance(meters: Double): StringResource = when (unitsProvider.currentUnits.height) {
         MeasurementUnits.Height.Centimetres -> StringResource(MHCStrings.timed_test_result_meters, number(value = meters))
