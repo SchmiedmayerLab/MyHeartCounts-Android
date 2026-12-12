@@ -43,12 +43,12 @@ As of 2026-12-11. A ticket counts as done once it is ✅ here.
 | App tickets (`T`) | 67 | 91 | 74% |
 | Grove tickets (`G`) | 19 | 25 | 76% |
 | **All tickets** | **86** | **116** | **74%** |
-| Feature parity (rows of 2.1–2.13, without ➖, 💤 and the Android-only rows) | 100 ✅ · 16 🟡 · 15 ❌ | 131 | 74% (79% counting 🟡 as half) |
+| Feature parity (rows of 2.1–2.13, without ➖, 💤 and the Android-only rows) | 100 ✅ · 16 🟡 · 15 ❌ | 131 | 76% (82% counting 🟡 as half) |
 
 | Phase | Done | Open |
 |---|---|---|
 | 1. Correctness bugs | 10 / 10 | — |
-| 2. Data-collection foundations | 8 / 13 | T11, T12, T78, T82, T93, T94 |
+| 2. Data-collection foundations | 8 / 13 | T11, T78, T82, T93, T94 |
 | 3. Onboarding parity | 19 / 19 | — |
 | 4. Questionnaires and tasks | 7 / 9 | T27, T92 |
 | 5. Active tasks | 0 / 4 | T29–T32 |
