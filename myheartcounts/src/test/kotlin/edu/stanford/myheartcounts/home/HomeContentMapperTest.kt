@@ -8,6 +8,7 @@
 package edu.stanford.myheartcounts.home
 
 import com.google.common.truth.Truth.assertThat
+import edu.stanford.myheartcounts.featureflag.FakeFeatureFlags
 import edu.stanford.myheartcounts.promptedactions.PromptedAction
 import edu.stanford.myheartcounts.promptedactions.PromptedActionFixtures
 import edu.stanford.myheartcounts.promptedactions.PromptedActionsMapperImpl
@@ -49,6 +50,7 @@ class HomeContentMapperTest {
         tileMapper = EventTileMapperImpl(
             scheduleCalculator = calculator,
             timeProvider = timeProvider,
+            featureFlags = FakeFeatureFlags(),
         ),
     )
     private val pushedActions = mutableListOf<HomeAction>()

@@ -10,6 +10,8 @@ package edu.stanford.myheartcounts.task
 import edu.stanford.myheartcounts.MHCStrings
 import edu.stanford.myheartcounts.study.StudyArticleSource
 import edu.stanford.myheartcounts.study.StudyQuestionnaireSource
+import edu.stanford.myheartcounts.timedtest.TimedTestCompletion
+import edu.stanford.myheartcounts.timedtest.TimedTestLauncher
 import edu.stanford.myheartcounts.ui.ArticleMapper
 import kotlinx.coroutines.CompletableDeferred
 import org.grovealliance.core.logging.groveLogger
@@ -24,8 +26,8 @@ import org.grovealliance.ui.groveAppBar
 import org.grovealliance.ui.showErrorToast
 
 /**
- * Performs the action of a scheduled event: presents its article or questionnaire and, when asked
- * to, completes the event once the participant has done what it asks.
+ * Performs the participant's tasks: presents an article, questionnaire or timed test and, when asked
+ * to, completes the scheduled event once the participant has done what it asks.
  */
 interface EventPerformer {
     /**
@@ -34,18 +36,25 @@ interface EventPerformer {
      * finishes it; a questionnaire is finished once submitted.
      *
      * Suspends until the action ends. When its content cannot be loaded, an error toast is shown on
-     * [scaffoldState] and [event] is left open.
+     * [scaffoldState] and [event] is left open. A timed test only opens here, and completes [event]
+     * by itself once it is over.
      */
     suspend fun perform(
         event: Event,
         completesEvent: Boolean,
         scaffoldState: MutableGroveScaffoldState,
     )
+
+    /**
+     * Performs [task], which was not started from a scheduled event. Finishing it completes the next
+     * open event that asks for the same.
+     */
+    fun perform(task: AlwaysAvailableTask)
 }
 
 /**
- * Presents articles as a bottom sheet on the calling screen and questionnaires through
- * [taskPerformer].
+ * Presents articles as a bottom sheet on the calling screen, questionnaires through [taskPerformer]
+ * and timed tests on a screen of their own.
  */
 class EventPerformerImpl(
     private val articleSource: StudyArticleSource,
@@ -53,6 +62,7 @@ class EventPerformerImpl(
     private val questionnaireSource: StudyQuestionnaireSource,
     private val taskPerformer: TaskPerformer,
     private val scheduler: Scheduler,
+    private val timedTestLauncher: TimedTestLauncher,
 ) : EventPerformer {
     private val logger by groveLogger()
 
@@ -61,9 +71,23 @@ class EventPerformerImpl(
         completesEvent: Boolean,
         scaffoldState: MutableGroveScaffoldState,
     ) {
-        val didFinish = when (event.task.context[ScheduledTaskActionKey]) {
+        val didFinish = when (val action = event.task.context[ScheduledTaskActionKey]) {
             is ScheduledTaskAction.PresentInformational -> readArticle(event = event, scaffoldState = scaffoldState)
             is ScheduledTaskAction.AnswerQuestionnaire -> answerQuestionnaire(event = event, scaffoldState = scaffoldState)
+            is ScheduledTaskAction.PromptTimedWalkingTest -> {
+                timedTestLauncher.launch(
+                    test = action.component.test,
+                    completion = if (completesEvent) {
+                        TimedTestCompletion.ScheduledTask(
+                            taskId = event.task.id,
+                            occurrenceStart = event.occurrence.start,
+                        )
+                    } else {
+                        TimedTestCompletion.None
+                    },
+                )
+                false
+            }
             else -> {
                 logger.w { "The task ${event.task.id} cannot be performed." }
                 false
@@ -72,6 +96,18 @@ class EventPerformerImpl(
         if (didFinish && completesEvent) {
             scheduler.complete(event = event)
                 .onFailure { logger.e(it) { "Failed to complete ${event.task.id}" } }
+        }
+    }
+
+    override fun perform(task: AlwaysAvailableTask) {
+        val test = task.timedTest
+        if (test == null) {
+            logger.w { "The task $task cannot be performed." }
+        } else {
+            timedTestLauncher.launch(
+                test = test,
+                completion = TimedTestCompletion.NextMatchingTask,
+            )
         }
     }
 

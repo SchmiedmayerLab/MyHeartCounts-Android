@@ -8,6 +8,7 @@
 package edu.stanford.myheartcounts.upcoming
 
 import com.google.common.truth.Truth.assertThat
+import edu.stanford.myheartcounts.featureflag.FakeFeatureFlags
 import edu.stanford.myheartcounts.task.AlwaysAvailableTask
 import edu.stanford.myheartcounts.task.EventTileMapperImpl
 import org.grovealliance.core.time.FakeTimeProvider
@@ -49,6 +50,7 @@ class UpcomingTasksMapperTest {
         tileMapper = EventTileMapperImpl(
             scheduleCalculator = calculator,
             timeProvider = timeProvider,
+            featureFlags = FakeFeatureFlags(),
         ),
     )
     private val pushedActions = mutableListOf<UpcomingTasksAction>()

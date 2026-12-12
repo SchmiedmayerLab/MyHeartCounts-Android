@@ -8,9 +8,16 @@
 package edu.stanford.myheartcounts.task
 
 import com.google.common.truth.Truth.assertThat
+import edu.stanford.myheartcounts.featureflag.FakeFeatureFlags
+import edu.stanford.myheartcounts.featureflag.FeatureFlag
+import edu.stanford.myheartcounts.navigation.FakeNavigator
+import edu.stanford.myheartcounts.navigation.NavigationEvent
 import edu.stanford.myheartcounts.study.FakeStudyArticleSource
 import edu.stanford.myheartcounts.study.FakeStudyQuestionnaireSource
 import edu.stanford.myheartcounts.study.FakeStudyVariantProvider
+import edu.stanford.myheartcounts.timedtest.TimedTestCompletion
+import edu.stanford.myheartcounts.timedtest.TimedTestLauncherImpl
+import edu.stanford.myheartcounts.timedtest.TimedTestRequestFixtures
 import edu.stanford.myheartcounts.ui.ArticleMapperImpl
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
@@ -24,6 +31,7 @@ import org.grovealliance.scheduler.fixtures.TaskFixtures
 import org.grovealliance.study.ScheduledTaskAction
 import org.grovealliance.study.ScheduledTaskActionKey
 import org.grovealliance.study.fixtures.ScheduledTaskActionFixtures
+import org.grovealliance.studydefinition.TimedWalkingTestConfiguration
 import org.grovealliance.ui.MutableGroveScaffoldState
 import org.junit.Test
 
@@ -32,6 +40,8 @@ class EventPerformerTest {
     private val questionnaireSource = FakeStudyQuestionnaireSource()
     private val taskPerformer = FakeTaskPerformer()
     private val scheduler = FakeScheduler()
+    private val navigator = FakeNavigator()
+    private val featureFlags = FakeFeatureFlags().apply { setEnabled(flag = FeatureFlag.TimedWalkTest, enabled = true) }
     private val performer = EventPerformerImpl(
         articleSource = FakeStudyArticleSource(),
         articleMapper = ArticleMapperImpl(
@@ -41,6 +51,10 @@ class EventPerformerTest {
         questionnaireSource = questionnaireSource,
         taskPerformer = taskPerformer,
         scheduler = scheduler,
+        timedTestLauncher = TimedTestLauncherImpl(
+            navigator = navigator,
+            featureFlags = featureFlags,
+        ),
     )
 
     @Test
@@ -113,15 +127,76 @@ class EventPerformerTest {
     fun `performs nothing for a task without a performer`() = runTest {
         // when
         performer.perform(
-            event = eventWith(action = ScheduledTaskActionFixtures.createPromptTimedWalkingTest()),
+            event = eventWith(action = ScheduledTaskActionFixtures.createPerformCustomActiveTask()),
+            completesEvent = true,
+            scaffoldState = scaffoldState(),
+        )
+        performer.perform(task = AlwaysAvailableTask.ELECTROCARDIOGRAM)
+
+        // then
+        assertThat(taskPerformer.performedTasks).isEmpty()
+        assertThat(navigator.pushedEvents).isEmpty()
+        assertThat(scheduler.outcomes).isEmpty()
+    }
+
+    @Test
+    fun `opens a timed test, which completes its event by itself`() = runTest {
+        // given
+        val action = ScheduledTaskActionFixtures.createPromptTimedWalkingTest()
+        val event = eventWith(action = action)
+
+        // when
+        performer.perform(
+            event = event,
             completesEvent = true,
             scaffoldState = scaffoldState(),
         )
 
         // then
-        assertThat(taskPerformer.performedTasks).isEmpty()
+        assertThat(navigator.pushedEvents).containsExactly(
+            opening(
+                test = action.component.test,
+                completion = TimedTestCompletion.ScheduledTask(
+                    taskId = event.task.id,
+                    occurrenceStart = event.occurrence.start,
+                ),
+            ),
+        )
         assertThat(scheduler.outcomes).isEmpty()
     }
+
+    @Test
+    fun `opens a timed test chosen at any time for the next matching event`() {
+        // when
+        performer.perform(task = AlwaysAvailableTask.SIX_MINUTE_WALK)
+
+        // then
+        assertThat(navigator.pushedEvents).containsExactly(
+            opening(
+                test = requireNotNull(AlwaysAvailableTask.SIX_MINUTE_WALK.timedTest),
+                completion = TimedTestCompletion.NextMatchingTask,
+            ),
+        )
+    }
+
+    @Test
+    fun `opens no timed test while they are not available`() {
+        // given
+        featureFlags.setEnabled(flag = FeatureFlag.TimedWalkTest, enabled = false)
+
+        // when
+        performer.perform(task = AlwaysAvailableTask.SIX_MINUTE_WALK)
+
+        // then
+        assertThat(navigator.pushedEvents).isEmpty()
+    }
+
+    private fun opening(test: TimedWalkingTestConfiguration, completion: TimedTestCompletion) = NavigationEvent.NavigateTo(
+        route = TimedTestRequestFixtures.create(
+            test = test,
+            completion = completion,
+        ).toRoute(),
+    )
 
     private fun TestScope.scaffoldState() = MutableGroveScaffoldState(
         coroutinesLauncher = CoroutinesLauncher(scope = backgroundScope),

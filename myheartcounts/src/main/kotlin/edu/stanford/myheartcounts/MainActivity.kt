@@ -50,6 +50,7 @@ import edu.stanford.myheartcounts.promptedactions.ui.PromptedActionsScreen
 import edu.stanford.myheartcounts.stats.ParticipationStatsScreen
 import edu.stanford.myheartcounts.study.StudyScreen
 import edu.stanford.myheartcounts.task.PerformTaskScreen
+import edu.stanford.myheartcounts.timedtest.ui.TimedTestScreen
 import edu.stanford.myheartcounts.ui.MHCAppTheme
 import edu.stanford.myheartcounts.withdrawal.ui.WithdrawalFormScreen
 import edu.stanford.myheartcounts.workoutpreference.ui.WorkoutPreferenceScreen
@@ -230,6 +231,9 @@ class MainActivity : AppCompatActivity() {
                 entry<MHCRoute.PerformTask> {
                     PerformTaskScreen()
                 }
+                modal<MHCRoute.TimedTest> { route ->
+                    TimedTestScreen(request = route.request)
+                }
                 entry<MHCRoute.MissedTasks> {
                     MissedTasksScreen()
                 }
@@ -267,7 +271,12 @@ class MainActivity : AppCompatActivity() {
                 is NavigationEvent.ExternalApp -> startActivity(externalAppIntents.mapIntent(app = event))
                 NavigationEvent.RestartApp -> restartApp()
 
-                is NavigationEvent.NavigateTo -> backStack.add(event.route)
+                is NavigationEvent.NavigateTo -> {
+                    // There is only one timed test at a time. Its screen may already be on a back
+                    // stack restored after the app was closed when the study content asks for it.
+                    val isTimedTestShown = event.route is MHCRoute.TimedTest && backStack.any { it is MHCRoute.TimedTest }
+                    if (!isTimedTestShown) backStack.add(event.route)
+                }
                 is NavigationEvent.Close -> backStack.remove(event.route)
             }
         }

@@ -70,6 +70,11 @@ sealed interface NavigationEvent {
     data class LaunchAppSettings(val action: String) : ExternalApp
 
     /**
+     * Opens the app's page in the system settings, where its permissions can be changed.
+     */
+    data object OpenAppDetailsSettings : ExternalApp
+
+    /**
      * Opens the system setting for choosing the app's language.
      */
     data object OpenAppLanguageSettings : ExternalApp
@@ -207,6 +212,13 @@ sealed interface MHCRoute : NavKey {
      */
     @Serializable
     data object PerformTask : MHCRoute
+
+    /**
+     * A timed walking or running test, shown over the active root phase. [request] is the encoded
+     * [TimedTestRequest][edu.stanford.myheartcounts.timedtest.TimedTestRequest].
+     */
+    @Serializable
+    data class TimedTest(val request: String) : MHCRoute
 
     /**
      * The tasks the participant missed recently, shown over the study phase.

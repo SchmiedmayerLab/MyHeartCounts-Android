@@ -40,15 +40,15 @@ As of 2026-12-11. A ticket counts as done once it is ✅ here.
 
 | | Done | Total | |
 |---|---|---|---|
-| App tickets (`T`) | 66 | 91 | 73% |
+| App tickets (`T`) | 67 | 91 | 74% |
 | Grove tickets (`G`) | 19 | 25 | 76% |
-| **All tickets** | **85** | **116** | **73%** |
-| Feature parity (rows of 2.1–2.13, without ➖, 💤 and the Android-only rows) | 97 ✅ · 13 🟡 · 21 ❌ | 131 | 74% (79% counting 🟡 as half) |
+| **All tickets** | **86** | **116** | **74%** |
+| Feature parity (rows of 2.1–2.13, without ➖, 💤 and the Android-only rows) | 100 ✅ · 16 🟡 · 15 ❌ | 131 | 76% (82% counting 🟡 as half) |
 
 | Phase | Done | Open |
 |---|---|---|
 | 1. Correctness bugs | 10 / 10 | — |
-| 2. Data-collection foundations | 7 / 13 | T11, T12, T78, T82, T93, T94 |
+| 2. Data-collection foundations | 8 / 13 | T11, T78, T82, T93, T94 |
 | 3. Onboarding parity | 19 / 19 | — |
 | 4. Questionnaires and tasks | 7 / 9 | T27, T92 |
 | 5. Active tasks | 0 / 4 | T29–T32 |
@@ -241,9 +241,9 @@ logic, and the consent PDF.
 | Prompted actions digest card and checklist sheet | `Home Tab/Prompted Actions/*` | ✅ Done | T39: `promptedactions/`; Complete Demographics and Verify Account Email (SensorKit and clinical records are not ported) |
 | Today's tasks, including open one-off tasks since enrollment | `Upcoming Tasks Tab/MHCTodaysEventsQuery.swift` | ✅ Done | `home/HomeTasksSource.kt` |
 | Event interaction rules (today vs. late ≤ 14 days, active tasks repeatable, button titles) | `TasksList.eventInteractionConfig` | ✅ Done | `task/EventTileMapper.kt`, shared by Home, Tasks and missed tasks. Performing an uncompleted event completes it, as iOS does (`TasksList.swift:519`) |
-| Performing a task (questionnaire / ECG / timed test) | `Task Handling/PerformTaskAnchor.swift` | 🟡 Partial | `task/EventPerformer.kt`, `task/TaskPerformer.kt`. Questionnaires and articles work (T23). ECG and timed-test actions are disabled until T29 and T31 (B2) |
+| Performing a task (questionnaire / ECG / timed test) | `Task Handling/PerformTaskAnchor.swift` | 🟡 Partial | `task/EventPerformer.kt`, `task/TaskPerformer.kt`. Questionnaires and articles work (T23). Timed tests open their own screen while the `TimedWalkTest` feature flag is on (T31). ECG actions stay disabled until T29 (B2) |
 | Article presentation (completes event on display) | `News Tab/ArticleSheet.swift` | ✅ Done | `MarkdownSheet` and `ArticleHeader`: image, title, localized date and tags from front matter (T28); completion remains on display |
-| Empty state "You're All Set", plus always-available tasks when nothing is scheduled | `TasksList.Impl` | 🟡 Partial | Section shown; tapping only logs (needs T27, T29, T31) |
+| Empty state "You're All Set", plus always-available tasks when nothing is scheduled | `TasksList.Impl` | 🟡 Partial | Section shown; the walk and run tests open while the `TimedWalkTest` flag is on (T31); ECG only logs (T29) |
 | Missed tasks row (count, past 2 weeks) opening a list grouped by day | `HomeTab.missedEventsSection`, `MissedEventQuery.swift` | ✅ Done | T26: `task/MissedEventsSource.kt` (iOS rule, B9), full-screen `missed/MissedTasksScreen`. The list's window is fixed to the day it opened; Home's rolls at midnight |
 | "About the study" link | `HomeTab.learnMoreSection` | ✅ Done | |
 
@@ -252,9 +252,9 @@ logic, and the consent PDF.
 | Feature (iOS) | iOS reference | Android | Evidence / notes |
 |---|---|---|---|
 | Next 2 weeks of tasks grouped by day, with action buttons | `Upcoming Tasks Tab/UpcomingTasksTab.swift`, `TasksList.swift` | ✅ Done | T25: `upcoming/*`; tab labelled "Tasks", as on iOS. Tile timing follows iOS: hours below a day, then calendar days, weeks and months, and the year once it differs ("Last week, 9:00 AM", "In 2 weeks, 9:00 AM"); no time for a task lasting all of today; start and end for a fixed duration (`task/EventTileMapper.kt`). One known difference: 4 calendar weeks ahead but less than a month reads "Next month" rather than "In 4 weeks" |
-| "Other Tasks – Always Available" section (ECG, 6MWT, 12-min run) | `TasksList.fallbackSections`, `AlwaysAvailableTaskActions.swift` | 🟡 Partial | Shown, excluding activities already scheduled; tapping only logs (needs T27, T29, T31) |
-| Toolbar menu "Perform always-available task" (plus a 30-second walk test in debug) | `AlwaysAvailableTaskActionsMenu.swift` | 🟡 Partial | Menu with ECG, 6MWT and 12-min run; selections only log. No debug walk test (T49) |
-| Unscheduled completion reporting (completes the matching open event in the next 2 weeks) | `PerformTask.reportCompletion` | ❌ Missing | |
+| "Other Tasks – Always Available" section (ECG, 6MWT, 12-min run) | `TasksList.fallbackSections`, `AlwaysAvailableTaskActions.swift` | 🟡 Partial | Shown, excluding activities already scheduled; the walk and run tests open while the `TimedWalkTest` flag is on (T31); ECG only logs (T29) |
+| Toolbar menu "Perform always-available task" (plus a 30-second walk test in debug) | `AlwaysAvailableTaskActionsMenu.swift` | 🟡 Partial | Menu with ECG, 6MWT and 12-min run; the tests open while the `TimedWalkTest` flag is on (T31), ECG only logs. No debug walk test (T49) |
+| Unscheduled completion reporting (completes the matching open event in the next 2 weeks) | `PerformTask.reportCompletion` | 🟡 Partial | T27: `timedtest/TimedTestTaskCompleter`; a timed test not started from a task completes the next open task for the same test within 2 weeks, when its completion policy allows. ECG waits for T29 |
 | Task state after reinstall | SpeziScheduler (local store), SpeziStudy `StudyManager.enroll` | ✅ Done | T59: as on iOS, completions live only on the device and aren't restored, re-enrolling reuses `dateOfEnrollment` for repeated schedules, and tasks start from the re-enrollment, so earlier occurrences and their missed state don't return. Deliberate difference: Android dates the `activation` event at the original enrollment, so a reinstall doesn't replay the first week's content as iOS does |
 | Local task reminders at the scheduled time (e.g. 09:00) | Spezi Scheduler notifications | ✅ Done | `scheduler(notifications = DEFAULT)`. Grove schedules reminders from the study's `notifications` config (thread and time), with exact alarms and reschedule on boot |
 | Tapping a notification opens the app (iOS also tracks it and logs task-bound taps) | `MyHeartCountsStandard+Notifications.swift` | ✅ Done | T54: nudge and task reminder taps are tracked (`MainActivity.trackNotificationOpen`); as on iOS, a tap opens the app without routing to the task. Reminders and nudges carry the app's monochrome heart icon and accent |
@@ -271,12 +271,12 @@ logic, and the consent PDF.
 
 | Feature (iOS) | iOS reference | Android | Evidence / notes |
 |---|---|---|---|
-| Timed walking/running test (6MWT, 12-min Cooper run): motion permission, countdown, phone step counting and distance, vibration at end, restart | `Task Handling/Active Tasks/Timed Walk Test/*` | ❌ Missing | |
-| Crash/kill recovery of an in-progress test (persist; resume or finalize; cancel recovered test) | `TimedWalkingTest.recover`, `TaskContinuationAnchor.swift` | ❌ Missing | |
+| Timed walking/running test (6MWT, 12-min Cooper run): motion permission, countdown, phone step counting and distance, vibration at end, restart | `Task Handling/Active Tasks/Timed Walk Test/*` | 🟡 Partial | T31: `timedtest/`, while the `TimedWalkTest` feature flag is on. The phone's step counter counts the steps; the distance is estimated from steps and height until GPS follows. A foreground service shows the remaining time and keeps the test going with the screen off. Not yet checked on a device |
+| Crash/kill recovery of an in-progress test (persist; resume or finalize; cancel recovered test) | `TimedWalkingTest.recover`, `TaskContinuationAnchor.swift` | 🟡 Partial | T31: a test reopened in time continues and can be cancelled. Deliberate difference: a test whose end wasn't measured, or that a restart of the phone cut short, has no result, as the step counter can't be read back for a past period |
 | Live Activity with countdown and result | `TimedWalkingTest.startLiveActivity` | ➖ N/A | Android analog: foreground service with an ongoing notification |
 | Apple Watch companion (workout session, countdown UI) | `MyHeartCountsWatchApp/*`, `WatchConnection.swift` | ➖ N/A | Optional analog: Wear OS app |
-| Result as FHIR Observation (LOINC 6MWT, steps, distance, duration, activity), uploaded directly to Firestore | `TimedWalkingTestResult+FHIR.swift` | ❌ Missing | |
-| VO₂max estimate for the running test | `PastTimedWalkTestResultInfo.swift` | ❌ Missing | |
+| Result as FHIR Observation (LOINC 6MWT, steps, distance, duration, activity), uploaded directly to Firestore | `TimedWalkingTestResult+FHIR.swift` | ✅ Done | T31: `timedtest/TimedTestObservationMapper` and `TimedTestResultUploader`, to `HealthObservations_MHCHealthObservationTimedWalkingTestResultIdentifier`. Android also names the distance method in `Observation.method` |
+| VO₂max estimate for the running test | `PastTimedWalkTestResultInfo.swift` | ✅ Done | T31: on the result of a run (`timedtest/TimedTestResultRowMapper`); left out when it isn't positive |
 | Past timed test results list and details, start a new test | `Heart Health Dashboard/PastTimedWalkTestResults.swift` | ❌ Missing | |
 | ECG task: instructions, auto-detect a new Apple Watch ECG, manual "Mark as Complete" | `Active Tasks/ECG/ECGInstructions.swift` | ➖ N/A | Health Connect has no ECG type. Decision D2. |
 
@@ -309,7 +309,7 @@ logic, and the consent PDF.
 | Local staging DB (dedup, elide samples deleted before upload), 3-day retention, 6 h upload | `Modules/HealthUploadStaging*.swift` | ✅ Done | `HealthStagingDatabase.kt`, `HealthUploadWorker.kt` |
 | Batched zstd JSON upload to `liveHealthSamples`; deletions as zstd CSV to `healthDeletions` | `HealthUploadStagingUploader.swift` | 🟡 Partial | Android uploads the per-sample format iOS used before #204. Since #239 iOS uploads one record-centric FHIR Bundle per batch (wire format v0, built by Grove's FHIR exchange to the grove-fhir IG, content-derived identities), retractions instead of deletion CSVs, and, when the Firebase config names one, to a separate data-collection bucket (#249) (T78, G17) |
 | Managed file upload with resume of orphaned files | `Modules/ManagedFileUpload.swift` | ✅ Done | `standard/health/ManagedFileUpload.kt` |
-| Direct-Firestore upload for custom samples and timed-walk results (`HealthObservations_{type}/{id}`, batches of 100) | `uploadHealthObservations(.directFirestore)` | ❌ Missing | Needed by the dashboard, data entry and the timed walk test |
+| Direct-Firestore upload for custom samples and timed-walk results (`HealthObservations_{type}/{id}`, batches of 100) | `uploadHealthObservations(.directFirestore)` | ✅ Done | T12: `customsamples/CustomSampleUploader` for custom samples, `timedtest/TimedTestResultUploader` for timed test results |
 | FHIR extensions: upload time zone, study enrollment (ID + revision), app revision | `MyHeartCountsStandard+HealthKit.swift`, `Utils/FHIR/MHCAppRevision.swift` | ✅ Done | `standard/MHCAppRevision.kt` (T05), on health samples and questionnaire responses. Android also adds a `source-platform` extension |
 | Monthly stats documents: per-metric summaries (hourly sums and min/max/avg, sleep sessions, individual readings, workouts, ECGs) kept current from enrollment, with at least 12 months of history, at `/users/{uid}/stats/{metric}/months/YYYY-MM`, one contribution per source; read back with source selection and merging by the dashboard, participation stats and achievements | `Modules/HealthKitStatsCalculator*.swift`, `Modules/StatsStore*.swift`, `Health Dashboard/StatsDocument*.swift`, `docs/MHCDataSpec.md` (User Data Statistics) | ✅ Done | T61 writes all 13 supported metrics; T62 reads and processes monthly documents with source selection, merging and live account-scoped updates. |
 | Historical backfill (10 years), resumable, to `historicalHealthSamples` | `Health Import/HistoricalHealthSamplesExportManager.swift` | ❌ Missing | `HealthUploadCategory.HISTORICAL` defined but unused; needs the Health Connect history permission. Since #223 iOS records completion as the `historicalHealthUploadCompletedDate` account key (T11) |
@@ -390,10 +390,10 @@ ticket is: merge in Grove, bump the pin, then use it in MHC.
 | Phase | MHC tickets | Grove tickets needed first |
 |---|---|---|
 | 1 | T01–T07 ✅, **T10** ✅, T57 ✅, T73 ✅ | G01 ✅ (for T10) |
-| 2 | T08 ✅, T09 ✅, T11, T12 🟡, T13 ✅, T61 ✅, T62 ✅, T78, T79 ✅, T80 ✅, T82, T93, T94 | G04 ✅, G03 ✅ (for T11), G02 ✅ (for T61), G17 ✅ (for T78), G18 (follow-ups; does not block T78), G26 (for T93) |
+| 2 | T08 ✅, T09 ✅, T11, T12 ✅, T13 ✅, T61 ✅, T62 ✅, T78, T79 ✅, T80 ✅, T82, T93, T94 | G04 ✅, G03 ✅ (for T11), G02 ✅ (for T61), G17 ✅ (for T78), G18 (follow-ups; does not block T78) |
 | 3 | T14–T17 ✅, T18–T22 ✅, T56 ✅, T63 ✅, T64 ✅, T74 ✅, T75 ✅, T76 ✅, T83 ✅, T86 ✅, T87 ✅, T88 ✅ | G09 ✅ (for T08/T16 locale correctness) |
-| 4 | T23 ✅, T24 ✅, T25–T26 ✅, T27, T28 ✅, T54 ✅, T59 ✅, T92 | G06 ✅ (for T54), G11 ✅ (replaces MHC's copied survey palette), G23 ✅ and G24 ✅ (questionnaire rendering bugs), G25 (for T92) |
-| 5 | T29–T31, T32 🟡 | — |
+| 4 | T23 ✅, T24 ✅, T25–T26 ✅, T27 🟡, T28 ✅, T54 ✅, T59 ✅, T92 | G06 ✅ (for T54), G11 ✅ (replaces MHC's copied survey palette), G23 ✅ and G24 ✅ (questionnaire rendering bugs), G25 (for T92) |
+| 5 | T29–T30, T31 🟡, T32 🟡 | — |
 | 6 | T33 ✅, T34 ✅, T35 ✅, T36 ✅, T37 ✅, T38 ✅, T39 ✅, T40 ✅, T58 🟡, T66 ✅, T68 ✅, T69 ✅, T70, T71 ✅, T72 ✅ | G08 ✅ (for T38), G20 ✅ (for T69) |
 | 7 | T41–T43 ✅, T44 🟡, T45–T46 ✅, T77 ✅, T84, T85 | G07 ✅ (for T43/T44/T45), G13 ✅ (for T45), G19 (for T85's exchange records) |
 | 8 | T47 | — |
@@ -495,11 +495,11 @@ No Android build reached participants before this fix, so nobody onboarded witho
 **Description:** Port `HistoricalHealthSamplesExportManager` on top of Grove's bulk export (G03, module `health-bulk-export`). Grove runs a session only in the current process, so drive it from a WorkManager worker (charging and storage constraints, like iOS's wait for charging) that is enqueued again until the session completes. After enrollment (and on launch if it isn't finished), export every collected type from `historicalDataCollection` (10 years) in resumable time batches. Map each batch to FHIR (the same mapper as live data). Upload zstd JSON to `historicalHealthSamples` via `ManagedFileUpload` (the `HISTORICAL` category exists). Reset the session on sign-out by adding the reset to `MHCStandard.clearLocalStudyState` (T13). While the export session runs (not while paused, since iOS #207), the account sheet's data processing indicator (T40) shows, as on iOS. Pause the export while storage is low (from T79). Once everything is uploaded, write the `historicalHealthUploadCompletedDate` account key (iOS #223). Depends on T10 (history permission) and G03.
 **Acceptance:** A new participant with years of Health Connect data has it uploaded, and the backfill survives process death.
 
-#### T12: Direct-Firestore upload for custom observations 🟡 Partial
+#### T12: Direct-Firestore upload for custom observations ✅ Done
 **Tags:** `health-data`, `backend`, `feature`
 **Description:** Add the iOS `directFirestore` strategy. Write FHIR Observations to `users/{id}/HealthObservations_{sampleTypeId}/{uuid}` in batches of 100, with the standard extensions. Use it for custom quantity samples (`MHCCustomSampleType{BloodLipidMeasurement,DietMEPAScore,WHO5Score,NicotineExposure}`) and `MHCHealthObservationTimedWalkingTestResultIdentifier`. Include the FHIR encode/decode of `QuantitySample` (LOINC 18262-6 for LDL; Spezi coding system for the others). iOS: `MyHeartCountsStandard+HealthKit.swift`, `QuantitySample+FHIR.swift`.
 **Acceptance:** Round-trip tests. Documents are readable by the iOS dashboard query code.
-**As built:** `CustomSampleUploader` writes all four custom quantity types in batches of 100, with UUID document identities, LOINC 18262-6 for LDL, Spezi coding for custom types, dates and standard provenance extensions. T46 uses it for LDL. Timed-walk result upload remains open with T31.
+**As built:** `CustomSampleUploader` writes all four custom quantity types in batches of 100, with UUID document identities, LOINC 18262-6 for LDL, Spezi coding for custom types, dates and standard provenance extensions. T46 uses it for LDL. Timed test results go to `HealthObservations_MHCHealthObservationTimedWalkingTestResultIdentifier` through `timedtest/TimedTestResultUploader` (T31), one document per result, with the same provenance extensions. Covered by `TimedTestObservationMapperTest` and `TimedTestResultDecoderTest` (an Android result reads back unchanged, and results stored by the other platform, older ones without unit codes included, are read); `TimedTestResultUploadTest` (emulator) compiles but hasn't been run.
 
 #### T13: Study activation date and logout cleanup parity ✅ Done
 **Tags:** `app-shell`, `feature`
@@ -717,10 +717,11 @@ iOS: `Account/Demographics/*` (`EthnicityUK.swift`, `CHINumber.swift`, `UKPostco
 **Acceptance:** The count on Home equals the entries in the list.
 **As built:** `task/MissedEventsSource` queries past and upcoming events with `Scheduler.queryEvents` and matches each past event's next occurrence (`ScheduleCalculator.nextOccurrence`). Grove `queryMissedEvents` isn't used, because it counts every elapsed, uncompleted event (B9). Tile mapping and event performing were extracted into `task/` and are shared with Home and the Tasks tab.
 
-#### T27: Unscheduled task completion reporting
+#### T27: Unscheduled task completion reporting 🟡 Partial
 **Tags:** `tasks`, `feature`
 **Description:** When an always-available activity (ECG, 6MWT, 12-min run) finishes, complete the first matching open scheduled event within the next 2 weeks, if the completion policy allows. iOS: `PerformTask.reportCompletion`.
 **Acceptance:** A 6MWT run from "Other Tasks" completes the scheduled 6MWT.
+**Progress:** Built for the timed tests. A test remembers what it completes (`timedtest/TimedTestCompletion`): the task occurrence it was started from, the next matching one when it was started from "Other Tasks" or the always-available menu, or nothing for a repeat. `timedtest/TimedTestTaskCompleter` completes it once the test is over; the matching task is the first open one for the same test from today to 2 weeks ahead whose completion policy allows completing it. The test's controller does this rather than its screen, so it happens after the app was closed too, and only once. Deliberate difference: a test started from a scheduled task completes that task itself, where iOS, for a test picked up after the app was closed, looks for a matching one. The ECG part waits for T29. Covered by `TimedTestTaskCompleterTest` and `TimedTestControllerTest`. Not yet checked on a device, including whether completing the walk test schedules the next one 14 days later.
 
 #### T28: Article presentation parity ✅ Done
 **Tags:** `tasks`, `feature`
@@ -775,10 +776,23 @@ Recheck after implementation:
 **Description:** If D5 is yes, start a Wear OS exercise session with heart rate and a countdown when the phone test starts. iOS: `MyHeartCountsWatchApp/*`, `WatchConnection.swift`.
 **Acceptance:** A watch session records the test workout.
 
-#### T31: Timed walking/running test
+#### T31: Timed walking/running test 🟡 Partial
 **Tags:** `active-tasks`, `feature`
 **Description:** Port `TimedWalkingTest` for the 6MWT and the 12-minute Cooper run. Request the `ACTIVITY_RECOGNITION` permission, with an error section and a settings link. Count steps with the step counter sensor (or the Recording API); estimate distance from steps × stride, or use GPS if the product team agrees. Show a large countdown. Run a foreground service with an ongoing notification (the Live Activity analog). Vibrate at the end. Persist the in-progress test and on relaunch resume it or finalize it; a recovered test can be cancelled. Show a result section with steps, distance and the VO₂max estimate `(distance − 504.9) / 44.73` for runs. Upload a FHIR Observation with the iOS LOINC components via T12. Allow restart. iOS: `Timed Walk Test/*`.
 **Acceptance:** A test survives app kill and uploads a result compatible with iOS.
+**Progress:** Built behind the `TimedWalkTest` feature flag (off by default), in `timedtest/`:
+- `TimedTestController` (a Grove module) runs one test at a time. It needs the activity recognition permission, a step counter and the participant's height, and says which is missing.
+- `StepCounter` reads the phone's step counter sensor; `TimedTestDistanceStrategy` turns steps into distance. `StepsDistanceStrategy` uses a step length of 41.4% of the height for walking and 65% for running, a rough average to be confirmed by the study team. GPS follows as a second strategy.
+- `TimedTestService`, a foreground service of type `health`, shows the remaining time in a notification and holds a wake lock, so the test ends on time with the screen off. The phone vibrates at the end.
+- The running test is saved every 5 seconds (`TimedTestStorage`). Reopened before its end, it continues and can be cancelled. Its result is stored when the saved progress reaches its end. Otherwise, or after a restart of the phone, the test is interrupted and has no result: unlike iOS's pedometer, the step counter can't be read back for a past period. A background launch only stores results; continuing waits until the app is open.
+- The result uploads as on iOS (T12) and stays saved in a list of pending uploads until it arrived, so starting another test loses nothing. Signing out cancels a test and any upload in progress, and removes what was saved.
+- The screen (`MHCRoute.TimedTest`) shows the instructions with the safety warning, the countdown and the result with the VO₂max estimate for runs, and asks for the permission. `StudyViewModel` reopens it for a test that runs, ended or was interrupted without it; `MainActivity` never shows it twice.
+- The scheduled 6MWT and 12-minute run tiles, "Other Tasks" and the always-available menu open it (T27).
+
+Covered by `TimedTestControllerTest`, `TimedTestViewModelTest`, `TimedTestResultRowMapperTest`, `StudyViewModelTest`, `EventPerformerTest`, `EventTileMapperTest` and `TimedTestScreenshotTest`. Not yet checked on a device: the step counter, the service, the vibration and the recovery.
+**Open:** before the tests are turned on in a release, agreed with the team first:
+- Declare the `health` foreground service in the Play Console (Policy and programs → App content → Foreground service permissions): what it is for (counting steps for a fixed time while the phone may be locked; stopping or deferring it would end the test early or miss steps) and a link to a short video of a test on a phone (starting it, the countdown notification, locking the screen, the vibration at the end). If the form doesn't list the type yet, upload a build to internal testing first, which merging to `main` does.
+- Data safety: check that Health and fitness → Fitness info is declared as collected, since the results upload steps and distance.
 
 #### T32: Past timed test results 🟡 Partial
 **Tags:** `active-tasks`, `dashboard`, `feature`
@@ -1339,11 +1353,11 @@ Recheck after implementation (open issues the rewrite has to resolve):
 | Account and settings | 16 | 1 | 2 | 1 ➖ |
 | Demographics | 8 | 0 | 0 | – |
 | Home | 7 | 2 | 0 | – |
-| Tasks tab | 4 | 2 | 1 | – |
+| Tasks tab | 4 | 3 | 0 | – |
 | Questionnaires | 3 | – | – | – |
-| Active tasks | – | – | 5 | 3 ➖ |
+| Active tasks | 2 | 2 | 1 | 3 ➖ |
 | Heart Health dashboard | 10 | 2 | 3 | – |
-| Health data | 5 | 3 | 2 | 3 ➖ |
+| Health data | 6 | 3 | 1 | 3 ➖ |
 | Backend, notifications, environment | 7 | 0 | 0 | – |
 | Tooling | – | – | 4 | 1 ➖ |
 

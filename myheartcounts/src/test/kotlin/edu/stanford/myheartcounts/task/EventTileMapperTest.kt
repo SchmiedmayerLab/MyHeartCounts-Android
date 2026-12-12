@@ -10,12 +10,15 @@ package edu.stanford.myheartcounts.task
 import com.google.common.truth.Truth.assertThat
 import edu.stanford.myheartcounts.MHCPlurals
 import edu.stanford.myheartcounts.MHCStrings
+import edu.stanford.myheartcounts.featureflag.FakeFeatureFlags
+import edu.stanford.myheartcounts.featureflag.FeatureFlag
 import kotlinx.coroutines.test.runTest
 import org.grovealliance.core.time.FakeTimeProvider
 import org.grovealliance.scheduler.Event
 import org.grovealliance.scheduler.FakeScheduleCalculator
 import org.grovealliance.scheduler.Schedule
 import org.grovealliance.scheduler.ScheduleDuration
+import org.grovealliance.scheduler.TaskCategory
 import org.grovealliance.scheduler.fixtures.EventFixtures
 import org.grovealliance.scheduler.fixtures.OccurrenceFixtures
 import org.grovealliance.scheduler.fixtures.TaskFixtures
@@ -39,13 +42,30 @@ class EventTileMapperTest {
         setZone(zone)
         setNow(now)
     }
+    private val featureFlags = FakeFeatureFlags()
     private val mapper = EventTileMapperImpl(
         scheduleCalculator = FakeScheduleCalculator().apply {
             setZone(zone)
             setNow(now)
         },
         timeProvider = timeProvider,
+        featureFlags = featureFlags,
     )
+
+    @Test
+    fun `offers timed tests only while they are available`() {
+        // given
+        val event = eventAt(start = nineAm, category = StudyTaskCategories.timedWalkingTest)
+
+        // when
+        val unavailable = tileOf(event = event, onPerform = { _, _ -> })
+        featureFlags.setEnabled(flag = FeatureFlag.TimedWalkTest, enabled = true)
+        val available = tileOf(event = event, onPerform = { _, _ -> })
+
+        // then
+        assertThat(unavailable.action?.enabled).isFalse()
+        assertThat(available.action?.enabled).isTrue()
+    }
 
     @Test
     fun `shows only the time of an occurrence today`() {
@@ -226,6 +246,7 @@ class EventTileMapperTest {
         start: Instant,
         duration: ScheduleDuration = ScheduleDuration.TillEndOfDay,
         end: Instant = start.plusSeconds(SECONDS_PER_HOUR),
+        category: TaskCategory = StudyTaskCategories.questionnaire,
     ): Event {
         val schedule = Schedule.once(
             at = start,
@@ -233,7 +254,7 @@ class EventTileMapperTest {
         )
         return EventFixtures.create(
             task = TaskFixtures.create(
-                category = StudyTaskCategories.questionnaire,
+                category = category,
                 schedule = schedule,
             ),
             occurrence = OccurrenceFixtures.create(
