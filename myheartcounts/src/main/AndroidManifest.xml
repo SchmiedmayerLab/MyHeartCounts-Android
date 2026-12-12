@@ -24,6 +24,14 @@ SPDX-License-Identifier: MIT
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
 
+    <!--
+    Timed tests measuring their distance by GPS, only while the app is open or the test's service runs.
+    No position is uploaded; only the latest one stays on the device while the test runs, until its result is uploaded.
+    -->
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
+
     <!-- Lets the app tell whether an email app is installed before offering to open one. -->
     <queries>
         <intent>
@@ -106,7 +114,7 @@ SPDX-License-Identifier: MIT
         <service
             android:name=".timedtest.TimedTestService"
             android:exported="false"
-            android:foregroundServiceType="health" />
+            android:foregroundServiceType="health|location" />
 
         <activity
             android:name=".MainActivity"

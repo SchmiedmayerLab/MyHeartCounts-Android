@@ -24,6 +24,16 @@ class FakeTimedTestController : TimedTestController {
 
     override val currentState: TimedTestState get() = mutableState.value
 
+    override var missingDistancePermissions: List<String> = emptyList()
+        private set
+
+    /**
+     * Sets the permissions that would let a test measure its distance more precisely.
+     */
+    fun setMissingDistancePermissions(permissions: List<String>) {
+        missingDistancePermissions = permissions
+    }
+
     /**
      * Every test asked to start, in order.
      */

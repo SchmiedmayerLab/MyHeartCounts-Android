@@ -57,6 +57,7 @@ class TimedTestViewModel(
     private val actionSink = ActionSource(::onAction).sink<TimedTestAction>()
     private val eventSink = EventSink<TimedTestEvent>()
     private val problem = MutableStateFlow<TimedTestProblem?>(null)
+    private var hasAskedForDistancePermissions = false
     private val scaffoldState = mutableScaffoldState(
         appBar = mapper.mapAppBar(
             state = controller.currentState,
@@ -129,13 +130,28 @@ class TimedTestViewModel(
                 is PermissionResult.Granted -> start()
                 is PermissionResult.Denied -> problem.value = TimedTestProblem.MissingPermission
             }
+            TimedTestAction.DistancePermissionsAnswered -> {
+                // The answer can reach a screen recreated after the app was closed, which hasn't asked yet.
+                hasAskedForDistancePermissions = true
+                start()
+            }
             TimedTestAction.SettingsSelected -> navigator.push(event = NavigationEvent.OpenAppDetailsSettings)
             TimedTestAction.DemographicsSelected -> navigator.push(event = NavigationEvent.NavigateTo(route = MHCRoute.Demographics))
             is TimedTestAction.ReferenceSelected -> navigator.push(event = NavigationEvent.OpenUrl(url = action.url))
         }
     }
 
+    /**
+     * Starts the test, first asking once for the permissions that let it measure its distance more
+     * precisely. Without them, the test starts all the same.
+     */
     private fun start() {
+        val distancePermissions = controller.missingDistancePermissions
+        if (distancePermissions.isNotEmpty() && !hasAskedForDistancePermissions) {
+            hasAskedForDistancePermissions = true
+            eventSink.push(TimedTestEvent.RequestDistancePermissions(permissions = distancePermissions))
+            return
+        }
         val completion = when (val current = controller.currentState) {
             // Once a test finished, its task is completed, and repeating the test completes nothing more.
             is TimedTestState.Finished -> TimedTestCompletion.None

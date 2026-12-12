@@ -7,6 +7,7 @@
 
 package edu.stanford.myheartcounts.timedtest
 
+import kotlinx.coroutines.flow.MutableStateFlow
 import org.grovealliance.studydefinition.TimedWalkingTestConfiguration
 
 /**
@@ -20,18 +21,41 @@ interface TimedTestDistanceStrategy {
     val method: TimedTestDistanceMethod
 
     /**
-     * The distance covered in [test] so far.
+     * Whether this strategy may be used on this device at all, given its hardware and settings.
      */
-    fun distanceInMeters(test: ActiveTimedTest): Double
+    val isEnabled: Boolean
+
+    /**
+     * The permissions this strategy needs that are not granted, all to be requested together.
+     */
+    val missingPermissions: List<String>
+
+    /**
+     * Records in [test] what this strategy measures while the test runs. Suspends until cancelled
+     * once the test is over.
+     */
+    suspend fun measure(test: MutableStateFlow<ActiveTimedTest>)
+
+    /**
+     * The distance covered in [test] so far, or `null` when this strategy couldn't measure it
+     * reliably.
+     */
+    fun distanceInMeters(test: ActiveTimedTest): Double?
 }
 
 /**
  * Estimates the distance from the steps taken and a step length typical for the participant's
- * height.
+ * height. Always gives a distance, as the steps are counted for every test.
  */
 class StepsDistanceStrategy : TimedTestDistanceStrategy {
 
     override val method = TimedTestDistanceMethod.Steps
+
+    override val isEnabled = true
+
+    override val missingPermissions = emptyList<String>()
+
+    override suspend fun measure(test: MutableStateFlow<ActiveTimedTest>) = Unit
 
     override fun distanceInMeters(test: ActiveTimedTest): Double {
         val stepLengthPerHeight = when (test.test.kind) {

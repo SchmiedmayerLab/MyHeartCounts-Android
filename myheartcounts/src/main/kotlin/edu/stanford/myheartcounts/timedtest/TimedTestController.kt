@@ -51,6 +51,12 @@ interface TimedTestController : Module {
     val currentState: TimedTestState
 
     /**
+     * Permissions not granted yet that would let the next test measure its distance more precisely,
+     * to be requested together, or none when no more precise method is enabled.
+     */
+    val missingDistancePermissions: List<String>
+
+    /**
      * Starts [test], which completes the task of [completion] once finished. Fails with a
      * [TimedTestStartException] when it cannot start.
      */
@@ -128,13 +134,18 @@ sealed class TimedTestStartException(message: String) : Exception(message) {
 
 /**
  * Default [TimedTestController] implementation.
+ *
+ * A test measures its distance with the first of [distanceStrategies] that is enabled and has its
+ * permissions, and keeps that method when it continues after the app was closed, unless the method
+ * can no longer be used then. The last of [distanceStrategies] must always give a distance; it is
+ * used whenever the chosen one couldn't measure reliably.
  */
 @Suppress("detekt:LongParameterList")
 class TimedTestControllerImpl(
     private val account: Account,
     private val permissionChecker: PermissionChecker,
     private val stepCounter: StepCounter,
-    private val distanceStrategy: TimedTestDistanceStrategy,
+    private val distanceStrategies: List<TimedTestDistanceStrategy>,
     private val storage: TimedTestStorage,
     private val foreground: TimedTestForeground,
     private val alert: TimedTestAlert,
@@ -154,6 +165,14 @@ class TimedTestControllerImpl(
     override val state: StateFlow<TimedTestState> = mutableState.asStateFlow()
 
     override val currentState: TimedTestState get() = state.value
+
+    override val missingDistancePermissions: List<String>
+        get() = distanceStrategies.firstOrNull { it.isEnabled }?.missingPermissions.orEmpty()
+
+    private val fallbackStrategy: TimedTestDistanceStrategy get() = distanceStrategies.last()
+
+    private val usableStrategy: TimedTestDistanceStrategy
+        get() = distanceStrategies.firstOrNull { it.isEnabled && it.missingPermissions.isEmpty() } ?: fallbackStrategy
 
     private val hasPermission: Boolean
         get() = permissionChecker.isPermissionGranted(permission = Manifest.permission.ACTIVITY_RECOGNITION)
@@ -190,7 +209,7 @@ class TimedTestControllerImpl(
                 test = test,
                 completion = completion,
                 start = now,
-                distanceMethod = distanceStrategy.method,
+                distanceMethod = usableStrategy.method,
                 heightInCm = height,
                 counterSession = stepCounter.session,
                 savedAt = now,
@@ -235,8 +254,10 @@ class TimedTestControllerImpl(
         foreground.awaitForeground()
         val canContinue = timeProvider.nowInstant() < test.end && stepCounter.session == test.counterSession && hasPermission
         if (canContinue) {
+            val strategy = strategy(test = test)
+            val canMeasureDistance = strategy.isEnabled && strategy.missingPermissions.isEmpty()
             run(
-                test = test,
+                test = if (canMeasureDistance) test else test.copy(distanceMethod = fallbackStrategy.method),
                 isRecovered = true,
             )
         } else {
@@ -278,10 +299,12 @@ class TimedTestControllerImpl(
                 lastMeasured.value = reading.measuredAt
             }
         }
+        val distance = launch { strategy(test = initial).measure(test = test) }
         while (timeProvider.nowInstant() < initial.end) {
             delay(minOf(SAVE_INTERVAL, Duration.between(timeProvider.nowInstant(), initial.end)).toMillis().coerceAtLeast(1))
             storage.save(test = test.updateAndGet { it.copy(savedAt = timeProvider.nowInstant()) })
         }
+        distance.cancel()
         // Saved once the time is up, which tells a later launch that the test was measured to its end.
         storage.save(test = test.updateAndGet { it.copy(savedAt = timeProvider.nowInstant()) })
         alert.signalEnd()
@@ -312,15 +335,32 @@ class TimedTestControllerImpl(
         )
     }
 
-    private fun result(test: ActiveTimedTest) = TimedTestResult(
-        id = test.id,
-        test = test.test,
-        start = test.start,
-        end = test.end,
-        steps = test.steps,
-        distanceInMeters = distanceStrategy.distanceInMeters(test = test),
-        distanceMethod = test.distanceMethod,
-    )
+    /**
+     * The result of [test], with the distance its method measured, or the fallback's distance when
+     * that method couldn't measure it reliably.
+     */
+    private fun result(test: ActiveTimedTest): TimedTestResult {
+        val measured = strategy(test = test).let { strategy ->
+            strategy.distanceInMeters(test = test)?.let { it to strategy.method }
+        }
+        val (distance, method) = measured
+            ?: (checkNotNull(fallbackStrategy.distanceInMeters(test = test)) to fallbackStrategy.method)
+        return TimedTestResult(
+            id = test.id,
+            test = test.test,
+            start = test.start,
+            end = test.end,
+            steps = test.steps,
+            distanceInMeters = distance,
+            distanceMethod = method,
+        )
+    }
+
+    /**
+     * The strategy of [test]'s distance method, or the fallback when no strategy implements it.
+     */
+    private fun strategy(test: ActiveTimedTest): TimedTestDistanceStrategy =
+        distanceStrategies.firstOrNull { it.method == test.distanceMethod } ?: fallbackStrategy
 
     /**
      * Completes the task of [test] and uploads its [result]. The test stays saved until its task was

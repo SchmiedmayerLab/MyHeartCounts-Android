@@ -31,6 +31,7 @@ object ActiveTimedTestFixtures {
         savedAt: Instant = start,
         firstReading: Long? = null,
         lastReading: Long? = null,
+        gpsTrack: GpsTrack? = null,
     ): ActiveTimedTest = ActiveTimedTest(
         id = id,
         test = test,
@@ -42,5 +43,6 @@ object ActiveTimedTestFixtures {
         savedAt = savedAt,
         firstReading = firstReading,
         lastReading = lastReading,
+        gpsTrack = gpsTrack,
     )
 }
