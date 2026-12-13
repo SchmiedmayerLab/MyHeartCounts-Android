@@ -264,7 +264,15 @@ private fun ConfigurationBuilder.dashboardViewModels() {
             mapper = dependency(),
         )
     }
-    viewModel { PastTimedWalkTestResultsViewModel(navigator = dependency()) }
+    viewModel {
+        PastTimedWalkTestResultsViewModel(
+            source = dependency(),
+            eventPerformer = dependency(),
+            navigator = dependency(),
+            featureFlags = dependency(),
+            mapper = dependency(),
+        )
+    }
     viewModel {
         ParticipationStatsViewModel(
             navigator = dependency(),
