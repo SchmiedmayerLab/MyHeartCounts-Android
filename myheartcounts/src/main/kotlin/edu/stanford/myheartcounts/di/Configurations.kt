@@ -533,6 +533,7 @@ private fun ConfigurationBuilder.taskConfigurations() {
         EventTileMapperImpl(
             scheduleCalculator = dependency(),
             timeProvider = dependency(),
+            featureFlags = dependency(),
         )
     }
     factory<MissedEventsSource> {
@@ -549,6 +550,7 @@ private fun ConfigurationBuilder.taskConfigurations() {
             navigator = dependency(),
             requestMapper = dependency(),
             scheduler = dependency(),
+            timedTestLauncher = dependency(),
         )
     }
 }

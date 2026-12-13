@@ -9,6 +9,7 @@ package edu.stanford.myheartcounts.upcoming
 
 import com.google.common.truth.Truth.assertThat
 import edu.stanford.myheartcounts.StudyAppBarProviderImpl
+import edu.stanford.myheartcounts.featureflag.FakeFeatureFlags
 import edu.stanford.myheartcounts.navigation.FakeNavigator
 import edu.stanford.myheartcounts.task.EventTileMapperImpl
 import edu.stanford.myheartcounts.task.FakeEventPerformer
@@ -51,6 +52,7 @@ class UpcomingTasksViewModelTest {
             setNow(now)
         },
         timeProvider = timeProvider,
+        featureFlags = FakeFeatureFlags(),
     )
 
     @Test

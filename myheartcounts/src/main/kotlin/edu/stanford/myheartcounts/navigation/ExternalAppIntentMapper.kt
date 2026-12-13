@@ -37,6 +37,8 @@ class ExternalAppIntentMapperImpl(
         is NavigationEvent.LaunchAppSettings -> Intent(app.action).apply {
             putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
         }
+        NavigationEvent.OpenAppDetailsSettings ->
+            Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts(PACKAGE_SCHEME, context.packageName, null))
         NavigationEvent.OpenAppLanguageSettings ->
             Intent(Settings.ACTION_APP_LOCALE_SETTINGS, Uri.fromParts(PACKAGE_SCHEME, context.packageName, null))
         NavigationEvent.OpenMailApp -> Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_EMAIL)
