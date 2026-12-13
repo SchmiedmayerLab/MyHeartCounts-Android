@@ -42,6 +42,22 @@ enum class AlwaysAvailableTask(
     ;
 
     /**
+     * The timed test this task consists of, or `null` when it is none.
+     */
+    val timedTest: TimedWalkingTestConfiguration?
+        get() = when (this) {
+            ELECTROCARDIOGRAM -> null
+            SIX_MINUTE_WALK -> TimedWalkingTestConfiguration(
+                duration = Duration.ofMinutes(SIX_MINUTES),
+                kind = TimedWalkingTestConfiguration.Kind.WALKING,
+            )
+            TWELVE_MINUTE_RUN -> TimedWalkingTestConfiguration(
+                duration = Duration.ofMinutes(TWELVE_MINUTES),
+                kind = TimedWalkingTestConfiguration.Kind.RUNNING,
+            )
+        }
+
+    /**
      * Whether one of [events] already asks for this task: the electrocardiogram by its category, a
      * timed test by its test configuration.
      */
@@ -50,21 +66,9 @@ enum class AlwaysAvailableTask(
             ELECTROCARDIOGRAM -> event.task.category == StudyTaskCategories.customActiveTask(ECG_IDENTIFIER)
             SIX_MINUTE_WALK, TWELVE_MINUTE_RUN -> {
                 val action = event.task.context[ScheduledTaskActionKey]
-                action is ScheduledTaskAction.PromptTimedWalkingTest && action.component.test == timedTest()
+                action is ScheduledTaskAction.PromptTimedWalkingTest && action.component.test == timedTest
             }
         }
-    }
-
-    private fun timedTest(): TimedWalkingTestConfiguration? = when (this) {
-        ELECTROCARDIOGRAM -> null
-        SIX_MINUTE_WALK -> TimedWalkingTestConfiguration(
-            duration = Duration.ofMinutes(SIX_MINUTES),
-            kind = TimedWalkingTestConfiguration.Kind.WALKING,
-        )
-        TWELVE_MINUTE_RUN -> TimedWalkingTestConfiguration(
-            duration = Duration.ofMinutes(TWELVE_MINUTES),
-            kind = TimedWalkingTestConfiguration.Kind.RUNNING,
-        )
     }
 
     companion object {
