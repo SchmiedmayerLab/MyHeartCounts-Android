@@ -7,6 +7,8 @@
 
 package edu.stanford.myheartcounts.di
 
+import edu.stanford.myheartcounts.study.EnrolledStudyBundleProvider
+import edu.stanford.myheartcounts.study.EnrolledStudyBundleProviderImpl
 import edu.stanford.myheartcounts.study.MHCStudyBundleProvider
 import edu.stanford.myheartcounts.study.MHCStudyBundleProviderImpl
 import edu.stanford.myheartcounts.study.NetworkConnectivityProvider
@@ -23,7 +25,8 @@ import org.grovealliance.core.ConfigurationBuilder
 import org.grovealliance.core.coroutines.Concurrency
 
 /**
- * Registers the study bundle: its provider, the source of published bundles with the archive
+ * Registers the study bundle: its provider, the provider of the bundle stored with the
+ * participant's enrollment, the source of published bundles with the archive
  * download and network connectivity it uses, and the scheduled refresh.
  */
 fun ConfigurationBuilder.studyBundleConfigurations() {
@@ -36,6 +39,14 @@ fun ConfigurationBuilder.studyBundleConfigurations() {
             ioDispatcher = dependency<Concurrency>().ioDispatcher(),
             remoteSource = dependency(),
             packagedSource = dependency(),
+        )
+    }
+    factory<EnrolledStudyBundleProvider> {
+        EnrolledStudyBundleProviderImpl(
+            studyManager = dependency(),
+            studyBundleProvider = dependency(),
+            localeProvider = dependency(),
+            ioDispatcher = dependency<Concurrency>().ioDispatcher(),
         )
     }
     factory<PackagedStudyBundleSource> { PackagedStudyBundleSourceImpl(context = appContext()) }

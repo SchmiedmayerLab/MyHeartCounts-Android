@@ -67,7 +67,7 @@ fun ConfigurationBuilder.heartScoreDetailConfigurations() {
         )
     }
     factory<HeartScoreExplainerSource> {
-        HeartScoreExplainerSourceImpl(studyBundleProvider = dependency())
+        HeartScoreExplainerSourceImpl(enrolledStudyBundleProvider = dependency())
     }
     factory<HeartScoreDebugSource> {
         HeartScoreDebugSourceImpl(

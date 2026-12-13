@@ -13,6 +13,7 @@ import org.grovealliance.markdown.MarkdownDocument
 import org.grovealliance.scheduler.Event
 import org.grovealliance.study.ScheduledTaskAction
 import org.grovealliance.study.ScheduledTaskActionKey
+import org.grovealliance.study.StudyContextKey
 
 /**
  * Supplies the article a participant is asked to read.
@@ -27,10 +28,11 @@ interface StudyArticleSource {
 }
 
 /**
- * Reads articles from the study bundle, resolving each in the [LocaleProvider.getCurrentLocale].
+ * Reads articles from the study bundle of the enrollment that scheduled them, resolving each in the
+ * [LocaleProvider.getCurrentLocale].
  */
 class StudyArticleSourceImpl(
-    private val studyBundleProvider: MHCStudyBundleProvider,
+    private val enrolledStudyBundleProvider: EnrolledStudyBundleProvider,
 ) : StudyArticleSource {
 
     override suspend fun article(event: Event): Result<MarkdownDocument> = runCatchingAsync {
@@ -38,7 +40,11 @@ class StudyArticleSourceImpl(
         require(action is ScheduledTaskAction.PresentInformational) {
             "The task ${event.task.id} does not present an article."
         }
-        val text = requireNotNull(studyBundleProvider.resolve(fileRef = action.component.fileRef).getOrThrow()) {
+        val text = enrolledStudyBundleProvider.resolve(
+            fileRef = action.component.fileRef,
+            enrollmentId = event.task.context[StudyContextKey]?.enrollmentId,
+        ).getOrThrow()
+        requireNotNull(text) {
             "The study bundle holds no article for the task ${event.task.id}."
         }
         MarkdownDocument.process(text = text)

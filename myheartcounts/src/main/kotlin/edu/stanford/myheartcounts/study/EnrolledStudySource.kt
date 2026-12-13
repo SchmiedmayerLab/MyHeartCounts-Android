@@ -40,12 +40,11 @@ data class EnrolledStudy(
 )
 
 /**
- * Default [EnrolledStudySource] implementation, describing the enrollment with the loaded study
- * bundle's metadata when the bundle describes the enrolled study.
+ * Default [EnrolledStudySource] implementation, describing the enrollment with the metadata of the
+ * study bundle stored with it.
  */
 class EnrolledStudySourceImpl(
     private val studyManager: StudyManager,
-    private val studyBundleProvider: MHCStudyBundleProvider,
     private val variantProvider: StudyVariantProvider,
     private val localeProvider: LocaleProvider,
 ) : EnrolledStudySource {
@@ -53,10 +52,7 @@ class EnrolledStudySourceImpl(
     override fun enrolledStudy(): Flow<EnrolledStudy?> =
         combine(studyManager.enrollments, variantProvider.variant) { enrollments, _ ->
             val enrollment = enrollments.firstOrNull() ?: return@combine null
-            val metadata = studyBundleProvider.get().getOrNull()
-                ?.studyDefinition
-                ?.takeIf { it.id == enrollment.studyId }
-                ?.metadata
+            val metadata = studyManager.studyBundle(enrollment = enrollment)?.studyDefinition?.metadata
             val locale = localeProvider.getCurrentLocale()
             EnrolledStudy(
                 title = metadata?.title?.resolve(locale = locale),
