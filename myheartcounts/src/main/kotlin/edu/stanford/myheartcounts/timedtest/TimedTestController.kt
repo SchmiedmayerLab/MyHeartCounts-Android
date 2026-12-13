@@ -27,8 +27,8 @@ import kotlinx.coroutines.withTimeoutOrNull
 import org.grovealliance.account.Account
 import org.grovealliance.core.Module
 import org.grovealliance.core.coroutines.runCatchingAsync
+import org.grovealliance.core.foundation.TimeProvider
 import org.grovealliance.core.logging.groveLogger
-import org.grovealliance.core.time.TimeProvider
 import org.grovealliance.studydefinition.TimedWalkingTestConfiguration
 import java.time.Duration
 import java.time.Instant

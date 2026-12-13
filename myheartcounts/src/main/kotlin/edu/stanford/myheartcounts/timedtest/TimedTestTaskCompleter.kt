@@ -10,7 +10,7 @@ package edu.stanford.myheartcounts.timedtest
 import edu.stanford.myheartcounts.task.todayRange
 import kotlinx.coroutines.flow.first
 import org.grovealliance.core.coroutines.runCatchingAsync
-import org.grovealliance.core.time.TimeProvider
+import org.grovealliance.core.foundation.TimeProvider
 import org.grovealliance.scheduler.Event
 import org.grovealliance.scheduler.InstantRange
 import org.grovealliance.scheduler.ScheduleCalculator
