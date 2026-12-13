@@ -56,7 +56,7 @@ class TimedTestService : Service() {
             this,
             NOTIFICATION_ID,
             notification(test = test),
-            if (buildInfo.sdkInt >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) ServiceInfo.FOREGROUND_SERVICE_TYPE_HEALTH else 0,
+            serviceType(test = test),
         )
         test?.let {
             wakeLock.acquire(Duration.between(timeProvider.nowInstant(), it.end).plus(WAKE_LOCK_MARGIN).toMillis())
@@ -73,6 +73,18 @@ class TimedTestService : Service() {
         scope.cancel()
         if (wakeLock.isHeld) wakeLock.release()
         super.onDestroy()
+    }
+
+    /**
+     * The types the service runs as: a health service, which also reads the location while [test]
+     * measures its distance by GPS. The health type only exists from Android 14 on; before, the
+     * service has no type unless it reads the location.
+     */
+    private fun serviceType(test: ActiveTimedTest?): Int {
+        val usesLocation = test?.distanceMethod == TimedTestDistanceMethod.Gps
+        val location = if (usesLocation) ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION else 0
+        val health = if (buildInfo.sdkInt >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) ServiceInfo.FOREGROUND_SERVICE_TYPE_HEALTH else 0
+        return health or location
     }
 
     private fun createChannel() {

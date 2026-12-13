@@ -49,4 +49,13 @@ enum class FeatureFlag(
         id = "timedWalkTest",
         defaultValue = false,
     ),
+
+    /**
+     * Measures the distance of timed tests along the device's location, where it is allowed and
+     * accurate enough, instead of estimating it from the steps.
+     */
+    GpsWalkTestDistance(
+        id = "gpsWalkTestDistance",
+        defaultValue = false,
+    ),
 }

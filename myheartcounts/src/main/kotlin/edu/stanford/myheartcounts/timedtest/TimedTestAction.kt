@@ -35,6 +35,12 @@ sealed interface TimedTestAction {
     data class PermissionChanged(val result: PermissionResult) : TimedTestAction
 
     /**
+     * The participant answered the request for the permissions that let the test measure its
+     * distance more precisely, whichever way.
+     */
+    data object DistancePermissionsAnswered : TimedTestAction
+
+    /**
      * The participant asked to change the app's permissions.
      */
     data object SettingsSelected : TimedTestAction
