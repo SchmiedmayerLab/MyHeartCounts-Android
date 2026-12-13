@@ -7,12 +7,13 @@
 
 package edu.stanford.myheartcounts.timedtest
 
-import ca.uhn.fhir.context.FhirContext
+import dev.ohs.fhir.model.r4.Observation
 import edu.stanford.myheartcounts.firebase.MHCFirestore
 import edu.stanford.myheartcounts.standard.MHCAppRevision
 import edu.stanford.myheartcounts.standard.health.FhirJson
 import edu.stanford.myheartcounts.standard.health.HealthObservationProvenance
 import kotlinx.coroutines.tasks.await
+import kotlinx.serialization.json.Json
 import org.grovealliance.core.coroutines.runCatchingAsync
 import org.grovealliance.study.StudyManager
 
@@ -37,19 +38,17 @@ class TimedTestResultUploaderImpl(
     private val studyManager: StudyManager,
     private val mapper: TimedTestObservationMapper,
 ) : TimedTestResultUploader {
-    private val parser by lazy { FhirContext.forR4().newJsonParser() }
 
     override suspend fun upload(result: TimedTestResult): Result<Unit> = runCatchingAsync {
         val enrollment = studyManager.studyEnrollments().firstOrNull()
-        val observation = mapper.map(result = result)
-        HealthObservationProvenance(
+        val observation = HealthObservationProvenance(
             appRevision = appRevision,
             studyId = enrollment?.studyId?.toString(),
             studyRevision = enrollment?.studyRevision?.toInt(),
-        ).applyTo(observation = observation)
+        ).applyTo(observation = mapper.map(result = result))
         firestore.healthObservations(sampleTypeIdentifier = TimedTestCoding.SAMPLE_TYPE)
             .document(result.id.toString())
-            .set(FhirJson.toFirestoreMap(json = parser.encodeResourceToString(observation)))
+            .set(FhirJson.toFirestoreMap(json = Json.encodeToString(Observation.serializer(), observation)))
             .await()
     }
 }

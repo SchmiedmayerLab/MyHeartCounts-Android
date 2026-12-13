@@ -7,19 +7,25 @@
 
 package edu.stanford.myheartcounts.timedtest
 
-import ca.uhn.fhir.context.FhirContext
 import com.google.common.truth.Truth.assertThat
+import dev.ohs.fhir.model.r4.CodeableConcept
+import dev.ohs.fhir.model.r4.Observation
 import edu.stanford.myheartcounts.healthstats.HealthStatsFixtures.fields
-import org.grovealliance.core.time.FakeTimeProvider
+import edu.stanford.myheartcounts.standard.health.FhirValueMapperImpl
+import kotlinx.serialization.json.Json
+import org.grovealliance.core.foundation.FakeTimeProvider
 import org.grovealliance.studydefinition.fixtures.TimedWalkingTestConfigurationFixtures
-import org.hl7.fhir.r4.model.Observation
 import org.junit.Assert.assertThrows
 import org.junit.Test
 import java.time.Duration
 
 class TimedTestObservationMapperTest {
 
-    private val mapper = TimedTestObservationMapperImpl(timeProvider = FakeTimeProvider())
+    private val timeProvider = FakeTimeProvider()
+    private val mapper = TimedTestObservationMapperImpl(
+        timeProvider = timeProvider,
+        fhirValueMapper = FhirValueMapperImpl(timeProvider = timeProvider),
+    )
     private val decoder = TimedTestResultDecoderImpl()
 
     @Test
@@ -28,8 +34,8 @@ class TimedTestObservationMapperTest {
         val observation = mapper.map(result = TimedTestResultFixtures.create())
 
         // then
-        assertThat(observation.code.coding.map { it.code }).containsExactly("62619-2", "55413-9").inOrder()
-        assertThat(observation.component.map { it.code.codingFirstRep.code })
+        assertThat(observation.code.coding.map { it.code?.value }).containsExactly("62619-2", "55413-9").inOrder()
+        assertThat(observation.component.map { it.code.firstCode() })
             .containsExactly("64098-7", "55423-8", "55430-3", "55411-3", "73985-4")
             .inOrder()
     }
@@ -40,8 +46,8 @@ class TimedTestObservationMapperTest {
         val observation = mapper.map(result = TimedTestResultFixtures.create(test = TimedTestResultFixtures.twelveMinuteRun))
 
         // then
-        assertThat(observation.code.coding.map { it.code }).containsExactly("55413-9")
-        assertThat(observation.component.map { it.code.codingFirstRep.code })
+        assertThat(observation.code.coding.map { it.code?.value }).containsExactly("55413-9")
+        assertThat(observation.component.map { it.code.firstCode() })
             .containsExactly("55423-8", "55430-3", "55411-3", "73985-4")
             .inOrder()
     }
@@ -50,12 +56,11 @@ class TimedTestObservationMapperTest {
     fun `stores measurements with unit codes`() {
         // when
         val quantities = mapper.map(result = TimedTestResultFixtures.create()).component
-            .filter { it.hasValueQuantity() }
-            .map { it.valueQuantity }
+            .mapNotNull { (it.value as? Observation.Component.Value.Quantity)?.value }
 
         // then
-        assertThat(quantities.map { it.system }.toSet()).containsExactly("http://unitsofmeasure.org")
-        assertThat(quantities.map { it.code }).containsExactly("m", "{steps}", "m", "min").inOrder()
+        assertThat(quantities.map { it.system?.value }.toSet()).containsExactly("http://unitsofmeasure.org")
+        assertThat(quantities.map { it.code?.value }).containsExactly("m", "{steps}", "m", "min").inOrder()
     }
 
     @Test
@@ -99,5 +104,7 @@ class TimedTestObservationMapperTest {
     }
 
     private fun stored(observation: Observation): Map<String, Any?> =
-        fields(json = FhirContext.forR4Cached().newJsonParser().encodeResourceToString(observation))
+        fields(json = Json.encodeToString(Observation.serializer(), observation))
+
+    private fun CodeableConcept.firstCode(): String? = coding.first().code?.value
 }

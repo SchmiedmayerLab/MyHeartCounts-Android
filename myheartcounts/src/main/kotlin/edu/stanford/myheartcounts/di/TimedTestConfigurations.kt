@@ -26,7 +26,9 @@ fun ConfigurationBuilder.timedTestConfigurations() {
  * Registers how timed test results are stored and read.
  */
 private fun ConfigurationBuilder.timedTestResultConfigurations() {
-    singleton<TimedTestObservationMapper> { TimedTestObservationMapperImpl(timeProvider = dependency()) }
+    singleton<TimedTestObservationMapper> {
+        TimedTestObservationMapperImpl(timeProvider = dependency(), fhirValueMapper = dependency())
+    }
     singleton<TimedTestResultDecoder> { TimedTestResultDecoderImpl() }
     singleton<TimedTestResultUploader> {
         TimedTestResultUploaderImpl(

@@ -7,17 +7,24 @@
 
 package edu.stanford.myheartcounts.timedtest
 
+import dev.ohs.fhir.model.r4.Code
+import dev.ohs.fhir.model.r4.CodeableConcept
+import dev.ohs.fhir.model.r4.Coding
+import dev.ohs.fhir.model.r4.Decimal
+import dev.ohs.fhir.model.r4.Enumeration
+import dev.ohs.fhir.model.r4.FhirDecimal
+import dev.ohs.fhir.model.r4.Observation
+import dev.ohs.fhir.model.r4.Period
+import dev.ohs.fhir.model.r4.Quantity
+import dev.ohs.fhir.model.r4.Uri
+import dev.ohs.fhir.model.r4.terminologies.ObservationStatus
+import edu.stanford.myheartcounts.standard.health.FhirValueMapper
 import edu.stanford.myheartcounts.standard.health.HealthObservationCoding
 import edu.stanford.myheartcounts.task.AlwaysAvailableTask
-import org.grovealliance.core.time.TimeProvider
-import org.hl7.fhir.r4.model.CodeableConcept
-import org.hl7.fhir.r4.model.Coding
-import org.hl7.fhir.r4.model.Observation
-import org.hl7.fhir.r4.model.Period
-import org.hl7.fhir.r4.model.Quantity
+import org.grovealliance.core.foundation.TimeProvider
 import java.math.BigDecimal
 import java.time.Duration
-import java.util.Date
+import dev.ohs.fhir.model.r4.String as FhirString
 
 /**
  * Turns timed test results into the observations they are stored as.
@@ -36,6 +43,7 @@ interface TimedTestObservationMapper {
  */
 class TimedTestObservationMapperImpl(
     private val timeProvider: TimeProvider,
+    private val fhirValueMapper: FhirValueMapper,
 ) : TimedTestObservationMapper {
 
     override fun map(result: TimedTestResult): Observation {
@@ -43,59 +51,75 @@ class TimedTestObservationMapperImpl(
         require(result.test.duration.toMillis() > 0) { "The test has no duration." }
         require(result.steps >= 0) { "The step count is negative." }
         require(result.distanceInMeters.isFinite() && result.distanceInMeters >= 0) { "The distance is invalid." }
-        return Observation().apply {
-            id = result.id.toString()
-            status = Observation.ObservationStatus.FINAL
-            effective = Period()
-                .setStart(Date.from(result.start))
-                .setEnd(Date.from(result.end))
-            issued = Date.from(timeProvider.nowInstant())
-            result.distanceMethod?.let {
-                method = CodeableConcept(Coding(TimedTestCoding.DISTANCE_METHOD_SYSTEM, it.code, null))
-            }
-            val distance = BigDecimal.valueOf(result.distanceInMeters)
-            if (result.test == AlwaysAvailableTask.SIX_MINUTE_WALK.timedTest) {
-                code.addCoding(loinc(code = TimedTestCoding.SIX_MINUTE_WALK_PROTOCOL))
-                addMeasurement(
-                    measurement = TimedTestCoding.Measurement.SixMinuteDistance,
-                    value = distance,
-                )
-            }
-            code.addCoding(loinc(code = TimedTestCoding.PEDOMETER_PANEL))
-            addMeasurement(
-                measurement = TimedTestCoding.Measurement.Steps,
-                value = BigDecimal.valueOf(result.steps.toLong()),
-            )
-            addMeasurement(
-                measurement = TimedTestCoding.Measurement.Distance,
-                value = distance,
-            )
-            addMeasurement(
-                measurement = TimedTestCoding.Measurement.Duration,
-                value = minutes(duration = result.test.duration),
-            )
-            addComponent()
-                .setCode(CodeableConcept(loinc(code = TimedTestCoding.EXERCISE_ACTIVITY)))
-                .setValue(CodeableConcept(loinc(code = TimedTestCoding.ACTIVITY_CODES.getValue(result.test.kind))))
-        }
+        val isSixMinuteWalk = result.test == AlwaysAvailableTask.SIX_MINUTE_WALK.timedTest
+        val distance = BigDecimal.valueOf(result.distanceInMeters)
+        return Observation(
+            id = result.id.toString(),
+            status = Enumeration(value = ObservationStatus.Final),
+            code = CodeableConcept(
+                coding = listOfNotNull(
+                    if (isSixMinuteWalk) loinc(code = TimedTestCoding.SIX_MINUTE_WALK_PROTOCOL) else null,
+                    loinc(code = TimedTestCoding.PEDOMETER_PANEL),
+                ),
+            ),
+            effective = Observation.Effective.Period(
+                Period(
+                    start = fhirValueMapper.mapDateTime(instant = result.start),
+                    end = fhirValueMapper.mapDateTime(instant = result.end),
+                ),
+            ),
+            issued = fhirValueMapper.mapInstant(instant = timeProvider.nowInstant()),
+            method = result.distanceMethod?.let {
+                CodeableConcept(coding = listOf(coding(system = TimedTestCoding.DISTANCE_METHOD_SYSTEM, code = it.code)))
+            },
+            component = listOfNotNull(
+                if (isSixMinuteWalk) {
+                    measurement(measurement = TimedTestCoding.Measurement.SixMinuteDistance, value = distance)
+                } else {
+                    null
+                },
+                measurement(
+                    measurement = TimedTestCoding.Measurement.Steps,
+                    value = BigDecimal.valueOf(result.steps.toLong()),
+                ),
+                measurement(measurement = TimedTestCoding.Measurement.Distance, value = distance),
+                measurement(measurement = TimedTestCoding.Measurement.Duration, value = minutes(duration = result.test.duration)),
+                Observation.Component(
+                    code = CodeableConcept(coding = listOf(loinc(code = TimedTestCoding.EXERCISE_ACTIVITY))),
+                    `value` = Observation.Component.Value.CodeableConcept(
+                        CodeableConcept(
+                            coding = listOf(loinc(code = TimedTestCoding.ACTIVITY_CODES.getValue(result.test.kind))),
+                        ),
+                    ),
+                ),
+            ),
+        )
     }
 
-    private fun Observation.addMeasurement(measurement: TimedTestCoding.Measurement, value: BigDecimal) {
-        addComponent()
-            .setCode(CodeableConcept(loinc(code = measurement.loinc)))
-            .setValue(
-                Quantity()
-                    .setValue(value)
-                    .setUnit(measurement.unit)
-                    .setSystem(HealthObservationCoding.UCUM_SYSTEM)
-                    .setCode(measurement.ucum),
-            )
-    }
+    private fun measurement(measurement: TimedTestCoding.Measurement, value: BigDecimal) = Observation.Component(
+        code = CodeableConcept(coding = listOf(loinc(code = measurement.loinc))),
+        `value` = Observation.Component.Value.Quantity(
+            Quantity(
+                `value` = decimal(value = value),
+                unit = FhirString(value = measurement.unit),
+                system = Uri(value = HealthObservationCoding.UCUM_SYSTEM),
+                code = Code(value = measurement.ucum),
+            ),
+        ),
+    )
+
+    /**
+     * [value] with its own digits, so whole numbers such as the step count are stored as integers, as
+     * iOS stores them, rather than with a trailing `.0`.
+     */
+    private fun decimal(value: BigDecimal) = Decimal(value = FhirDecimal.fromString(value.toPlainString()))
 
     private fun minutes(duration: Duration): BigDecimal =
         BigDecimal.valueOf(duration.toMillis() / MILLIS_PER_MINUTE).stripTrailingZeros()
 
-    private fun loinc(code: String) = Coding(HealthObservationCoding.LOINC_SYSTEM, code, null)
+    private fun loinc(code: String) = coding(system = HealthObservationCoding.LOINC_SYSTEM, code = code)
+
+    private fun coding(system: String, code: String) = Coding(system = Uri(value = system), code = Code(value = code))
 
     private companion object {
         const val MILLIS_PER_MINUTE = 60_000.0
