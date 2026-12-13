@@ -25,6 +25,7 @@ import edu.stanford.myheartcounts.privacy.PrivacyPolicyViewModel
 import edu.stanford.myheartcounts.promptedactions.PromptedActionsViewModel
 import edu.stanford.myheartcounts.stats.ParticipationStatsViewModel
 import edu.stanford.myheartcounts.study.StudyViewModel
+import edu.stanford.myheartcounts.task.ElectrocardiogramViewModel
 import edu.stanford.myheartcounts.upcoming.UpcomingTasksViewModel
 import edu.stanford.myheartcounts.withdrawal.WithdrawalFormViewModel
 import edu.stanford.myheartcounts.workoutpreference.WorkoutPreferenceViewModel
@@ -191,6 +192,14 @@ private fun ConfigurationBuilder.studyViewModels() {
             mapper = dependency(),
             timeProvider = dependency(),
             eventPerformer = dependency(),
+        )
+    }
+    viewModel {
+        ElectrocardiogramViewModel(
+            savedStateHandle = savedStateHandle(),
+            navigator = dependency(),
+            mapper = dependency(),
+            completer = dependency(),
         )
     }
     viewModel {

@@ -135,7 +135,7 @@ class HomeContentMapperTest {
         val tiles = mapper.map(input(events)).tasks.sections.single().tiles
 
         // then
-        assertThat(tiles.map { it.action?.enabled }).containsExactly(false, false, false)
+        assertThat(tiles.map { it.action?.enabled }).containsExactly(false, false)
     }
 
     @Test
@@ -238,6 +238,60 @@ class HomeContentMapperTest {
     }
 
     @Test
+    fun `presents the electrocardiogram rather than completing it from its tile`() = runTest {
+        // given
+        val event = eventAt(now, StudyTaskCategories.customActiveTask(identifier = AlwaysAvailableTask.ECG_IDENTIFIER))
+        val tile = mapper.map(input(listOf(event))).tasks.sections.single().tiles.single()
+
+        // when
+        tile.action?.action?.invoke()
+
+        // then
+        assertThat(tile.action?.enabled).isTrue()
+        assertThat(pushedActions).containsExactly(
+            HomeAction.PerformTaskSelected(
+                event = event,
+                completesEvent = true,
+            )
+        )
+    }
+
+    @Test
+    fun `omits the action of a completed electrocardiogram`() {
+        // given
+        val event = eventAt(now, StudyTaskCategories.customActiveTask(identifier = AlwaysAvailableTask.ECG_IDENTIFIER))
+            .completed()
+
+        // when
+        val tile = mapper.map(input(listOf(event))).tasks.sections.single().tiles.single()
+
+        // then
+        assertThat(tile.action).isNull()
+    }
+
+    @Test
+    fun `completes an outstanding electrocardiogram of an earlier day from its tile`() = runTest {
+        // given
+        val event = eventAt(
+            now.minusSeconds(SECONDS_PER_DAY),
+            StudyTaskCategories.customActiveTask(identifier = AlwaysAvailableTask.ECG_IDENTIFIER),
+        )
+        val tile = mapper.map(input(listOf(event))).tasks.sections.single().tiles.single()
+
+        // when
+        tile.action?.action?.invoke()
+
+        // then
+        assertThat(tile.action?.enabled).isTrue()
+        assertThat(pushedActions).containsExactly(
+            HomeAction.PerformTaskSelected(
+                event = event,
+                completesEvent = true,
+            )
+        )
+    }
+
+    @Test
     fun `presents a questionnaire rather than completing it from its tile`() = runTest {
         // given
         val event = eventAt(now, StudyTaskCategories.questionnaire)
@@ -320,10 +374,10 @@ class HomeContentMapperTest {
 
     private companion object {
         const val SECONDS_PER_HOUR = 3_600L
+        const val SECONDS_PER_DAY = 86_400L
         val UNPERFORMABLE_CATEGORIES = listOf(
             StudyTaskCategories.timedWalkingTest,
             StudyTaskCategories.timedRunningTest,
-            StudyTaskCategories.customActiveTask(identifier = "edu.stanford.MyHeartCounts.activeTask.ecg"),
         )
     }
 }

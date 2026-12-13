@@ -109,7 +109,7 @@ class UpcomingTasksViewModel(
     }
 
     private fun performAlwaysAvailableTask(task: AlwaysAvailableTask) {
-        logger.i { "Always-available task selected: $task" }
+        eventPerformer.performAlwaysAvailable(task = task)
     }
 
     private fun errorLayout() = GroveErrorLayout(

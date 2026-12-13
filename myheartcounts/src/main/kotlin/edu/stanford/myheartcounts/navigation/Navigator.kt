@@ -10,6 +10,7 @@ package edu.stanford.myheartcounts.navigation
 import androidx.navigation3.runtime.NavKey
 import edu.stanford.myheartcounts.dashboard.HeartScoreComponent
 import edu.stanford.myheartcounts.promptedactions.PromptedActionsMode
+import edu.stanford.myheartcounts.task.ElectrocardiogramRequest
 import kotlinx.serialization.Serializable
 import org.grovealliance.ui.EventSink
 import org.grovealliance.ui.EventSourceFlow
@@ -207,6 +208,12 @@ sealed interface MHCRoute : NavKey {
      */
     @Serializable
     data class Questionnaire(val questionnaireId: String) : MHCRoute
+
+    /**
+     * The electrocardiogram [request] asks for, shown over the study phase.
+     */
+    @Serializable
+    data class Electrocardiogram(val request: ElectrocardiogramRequest) : MHCRoute
 
     /**
      * The tasks the participant missed recently, shown over the study phase.

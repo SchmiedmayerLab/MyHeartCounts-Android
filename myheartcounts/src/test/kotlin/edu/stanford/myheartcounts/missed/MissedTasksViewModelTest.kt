@@ -9,6 +9,7 @@ package edu.stanford.myheartcounts.missed
 
 import com.google.common.truth.Truth.assertThat
 import edu.stanford.myheartcounts.navigation.FakeNavigator
+import edu.stanford.myheartcounts.task.AlwaysAvailableTask
 import edu.stanford.myheartcounts.task.EventTileMapperImpl
 import edu.stanford.myheartcounts.task.FakeEventPerformer
 import edu.stanford.myheartcounts.task.FakeMissedEventsSource
@@ -93,6 +94,20 @@ class MissedTasksViewModelTest {
                 completesEvent = true,
             )
         )
+    }
+
+    @Test
+    fun `performs an always-available task through the event performer`() = runTest {
+        // given
+        missedEventsSource.setEvents(events = emptyList())
+        val viewModel = viewModel()
+        val tile = viewModel.content().additionalSections.single().tiles.first()
+
+        // when
+        tile.action?.action?.invoke()
+
+        // then
+        assertThat(eventPerformer.alwaysAvailableTasks).containsExactly(AlwaysAvailableTask.ELECTROCARDIOGRAM)
     }
 
     private fun viewModel() = MissedTasksViewModel(

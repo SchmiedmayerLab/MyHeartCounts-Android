@@ -250,6 +250,13 @@ SPDX-License-Identifier: MIT
     <string name="home_error_message">Something went wrong while loading the study. Please try again.</string>
     <string name="home_error_retry">Try Again</string>
     <string name="task_article_error">Unable to open this article. Please try again.</string>
+    <string name="ecg_task_title">ECG</string>
+    <string name="ecg_task_instructions">## Taking an ECG with Your Watch\n\nSome smartwatches can record an electrocardiogram (ECG) to check your heart rhythm. A recording captures your heart’s electrical activity in about 30 seconds.\n\nTo take an ECG, make sure your watch is snug on your wrist. Open the ECG app on your watch and rest your arms on a table or in your lap. Follow the app’s instructions, which usually ask you to touch the watch with a finger of your other hand, and hold still while the recording completes.\n\nThe ECG app will classify your heart rhythm, for example as sinus rhythm, atrial fibrillation or inconclusive. Your results are saved in your watch’s app on your phone for you to review or share with your doctor.\n\nOnce you have recorded your ECG, open the menu at the top and choose Mark as Complete.\n\nRemember: An ECG app doesn’t constantly monitor for AFib and can’t detect heart attacks. If you experience chest pain, pressure, or other symptoms, call emergency services immediately.</string>
+    <string name="ecg_task_more">More</string>
+    <string name="ecg_task_mark_complete">Mark as Complete</string>
+    <string name="ecg_task_completed_title">Success</string>
+    <string name="ecg_task_completed_message">Your ECG has been marked as complete.</string>
+    <string name="ecg_task_completed_done">OK</string>
     <string name="missed_tasks_title">Missed Tasks</string>
     <string name="missed_tasks_subtitle">Past 2 Weeks</string>
     <string name="missed_tasks_empty_title">No Missed Tasks</string>

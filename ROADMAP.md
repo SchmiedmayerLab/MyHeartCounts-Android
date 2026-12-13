@@ -38,24 +38,24 @@ against the code before acting on it.
 
 ## Progress
 
-As of 2026-12-11. A ticket counts as done once it is ✅ here. Parity progress counts the `T` and `G`
+As of 2026-12-13. A ticket counts as done once it is ✅ here. Parity progress counts the `T` and `G`
 tickets only; the Android-only `A` tickets (section 5.2) are tracked on their own.
 
 | | Done | Total | |
 |---|---|---|---|
-| App tickets (`T`) | 66 | 98 | 67% |
+| App tickets (`T`) | 67 | 99 | 68% |
 | Grove tickets (`G`) | 19 | 24 | 79% |
-| **Parity tickets (`T` + `G`)** | **85** | **122** | **70%** |
+| **Parity tickets (`T` + `G`)** | **86** | **123** | **70%** |
 | Android-only tickets (`A`, not counted above) | 6 | 13 | 46% |
-| Feature parity (rows of 2.1–2.13, without ➖, 💤 and the Android-only rows) | 89 ✅ · 21 🟡 · 24 ❌ | 134 | 66% (74% counting 🟡 as half) |
+| Feature parity (rows of 2.1–2.13, without ➖, 💤 and the Android-only rows) | 89 ✅ · 23 🟡 · 23 ❌ | 135 | 66% (74% counting 🟡 as half) |
 
 | Phase | Done | Open |
 |---|---|---|
 | 1. Correctness bugs | 10 / 11 | T102 |
 | 2. Data-collection foundations | 7 / 13 | T11, T12, T78, T82, T93, T94 |
 | 3. Onboarding parity | 19 / 21 | T99, T100 |
-| 4. Questionnaires and tasks | 9 / 11 | T27, T95 |
-| 5. Active tasks | 0 / 4 | T29–T32 |
+| 4. Questionnaires and tasks | 9 / 12 | T27, T95, T105 |
+| 5. Active tasks | 1 / 4 | T30–T32 |
 | 6. Account sheet and prompted actions | 12 / 15 | T58, T70, T101 |
 | 7. Heart Health dashboard | 6 / 12 | T44, T84, T85, T96–T98 |
 | 8. Consent renewal | 0 / 1 | T47 |
@@ -96,6 +96,7 @@ damage study data or the participant's experience today.
 | B9 | **Home's missed-task count was higher than on iOS.** It used Grove `queryMissedEvents`, which counts every uncompleted elapsed event in the last 2 weeks. iOS counts only the latest outstanding occurrence of a recurring task, and never one-off tasks. *Found during T26.* | `home/HomeTasksSource.kt` (before T26); iOS `Upcoming Tasks Tab/MissedEventQuery.swift` | Participants saw an inflated count, one per missed day of a daily task. | T26 ✅ [#40](https://github.com/SchmiedmayerLab/MyHeartCounts-Android/pull/40) |
 | B10 | **Survey content doesn't render as intended in Android FHIR Data Capture.** (a) `itemControl` is coded under the ValueSet URL `http://hl7.org/fhir/ValueSet/questionnaire-item-control`; the renderer only reads the CodeSystem `http://hl7.org/fhir/questionnaire-item-control`, so pagination is lost and check-box questions appear as dropdowns. (b) Check-box items (10) lack `repeats`, which crashes the renderer on a second tick. (c) Quantity items (18) declare only `questionnaire-unit`, so no answer is ever recorded, and 8 HeartRisk items carry integer bounds on quantities, which throws on input. *Found during T23.* | `MyHeartCounts-StudyDefinitions` questionnaires; iOS ResearchKitOnFHIR treats `check-box` as multiple choice regardless of `repeats` | Surveys were unanswerable or crashed. Worked around in the app by `study/StudyQuestionnaire.prepare`. | Worked around in T23 ✅; resolved by G25's renderer, which reads the item control by its code, takes a quantity's unit from `questionnaire-unit` and checks integer bounds on quantities; the workaround is gone (T92). Check-box items without `repeats` are single-select, as on iOS, until D9 decides |
 | B11 | **Sign-up collected different account keys than iOS.** Android collected `dateOfBirth` and supported the generic `genderIdentity` key in the account UI. iOS requires only `userId` and `name`, and keeps `dateOfBirth` and `mhcGenderIdentity` as manual keys. | `account/MHCAccountConfiguration.kt`; iOS `Modules/DeferredConfigLoading.swift:249-273` | Sign-up asked Android participants for extra data, and account editing could store gender under a different key from demographics. | T56 ✅; existing remote data still needs an audit |
+| B12 | **An overdue follow-up ECG disappears from Home.** A one-off task should stay on Home until it is completed, and the first ECG (anchored on enrollment) does. The follow-up ECG, which the study schedules five days after the first is completed, shows on its day but is gone from Home the day after, even though its task and its missing outcome are still in the scheduler's database. Grove's `queryEvents` and `HomeTasksSource.belongsOnHome` look correct on paper; the cause is not yet found. | Emulator against the Firebase emulator suite, 2026-12-11: completed the first ECG on the enrollment day, then moved the clock: on Dec 16 Home shows the follow-up (12:00 PM), on Dec 17 and 18 it shows only the always-available section. `grove_scheduler.db` still holds the task version and no outcome for it | The participant loses the prompt for an outstanding ECG; any other task anchored on a completed task (such as the second `DC5E1FE3…` survey, 14 days after the first) is probably affected the same way. | T105 |
 
 The iOS app replaces account deletion with *Withdraw from Study*. Grove's `AccountOverviewScreen` offers
 only logout (no deletion), so there's no deletion bug. Withdraw is done (T04).
@@ -207,7 +208,7 @@ logic, and the consent PDF.
 | Withdraw from Study (confirm, `markAccountForStudyWithdrawal`, logout) replacing delete | `AccountSheet.withdrawFromStudy` | ✅ Done | T04: `account/overview/WithdrawFromStudySection.kt`, `account/StudyWithdrawal.kt`. Since #231 iOS always shows it below Log Out for Imperial, as Android does; for Stanford it still appears only in edit mode, in place of deletion (Grove has no edit-mode hook) |
 | Signed withdrawal form: when the study bundle has one (Imperial does), withdrawing first asks the participant to sign it; the signed PDF is uploaded next to the consent forms, and cancelling the form cancels the withdrawal | `Account/WithdrawalForm.swift`, `AccountSheet.withdrawFromStudy`, `ConsentManager.loadWithdrawalForm` | ✅ Done | Added on iOS in `4f466d3` (2026-11-09), after the audit baseline. T71: a full screen with the study bundle's form, signed through Grove's consent screen |
 | Study participation section (study title, short explanation, "Enrolled since", website link) | `AccountSheet.studyParticipationSection` | ✅ Done | T33: `account/overview/EnrolledStudyRow` heads `StudyParticipationSection`, with a "Learn more about the study" link to the variant's homepage. The section is always shown, since the account sheet is only reachable once enrolled |
-| Participation stats: enrollment date; engagement (tasks done, current and longest streak, surveys, articles, ECGs, walk/run tests); health totals (steps, heartbeats, distance, active energy, exercise time, sleep, workouts, flights); highlights (best step day, longest workout, max and resting HR); fun facts | `Account/ParticipationStatsView.swift` (`AccountSheet.studyParticipationSection`) | ❌ Missing | Not in the original audit. Health totals and highlights come from the stats documents (T61, T62), as on iOS (`ParticipationStatsProvider`); ECG count depends on D2 (T58). UI built with sample data behind a DUMMY DATA badge, see T58 |
+| Participation stats: enrollment date; engagement (tasks done, current and longest streak, surveys, articles, ECGs, walk/run tests); health totals (steps, heartbeats, distance, active energy, exercise time, sleep, workouts, flights); highlights (best step day, longest workout, max and resting HR); fun facts | `Account/ParticipationStatsView.swift` (`AccountSheet.studyParticipationSection`) | ❌ Missing | Not in the original audit. Health totals and highlights come from the stats documents (T61, T62), as on iOS (`ParticipationStatsProvider`); Health Connect has no ECG record, so Android contributes no ECGs to the ECG count (D2, T58). UI built with sample data behind a DUMMY DATA badge, see T58 |
 | Post-trial activity nudges toggle (`extendedActivityNudgesOptIn`, debounced) | `AccountSheet.PostTrialNudgesToggle` | 🟡 Partial | `ui/ToggleRow` in the account overview's Study Participation section, below View Participation Stats (T34, moved there in T33) Since #274 and #276 iOS shows it only while the participant takes part in the trial (`didOptInToTrial == true`): T101 |
 | Leave and rejoin the coaching trial: "eCoach Messages" (Imperial) or "Activity Coaching Trial" (Stanford) toggle setting `didOptInToTrial`, shown while taking part or when the latest signed consent agreed to the trial | `AccountSheet.swift` (`AccountDetailToggle`), `MyHeartCountsStandard+Consent.swift` (`latestConsentAgreesToTrial`) (#274, #276) | ❌ Missing | T101 |
 | Update comorbidities | `Account/UpdateComorbiditiesButton.swift` | ✅ Done | `comorbidities/`, opened from the account sheet's study section (T37) |
@@ -246,11 +247,11 @@ logic, and the consent PDF.
 |---|---|---|---|
 | Daily nudge card (latest `notificationHistory` entry, today or yesterday) | `Home Tab/DailyNudge.swift` | 🟡 Partial | `home/FirebaseHomeSuggestionsSource.kt` Since #274 iOS shows it only while `didOptInToTrial == true`; Android shows it regardless: T101 |
 | Prompted actions digest card and checklist sheet | `Home Tab/Prompted Actions/*` | ✅ Done | T39: `promptedactions/`; Complete Demographics and Verify Account Email (SensorKit and clinical records are not ported) |
-| Today's tasks, including open one-off tasks since enrollment | `Upcoming Tasks Tab/MHCTodaysEventsQuery.swift` | ✅ Done | `home/HomeTasksSource.kt` |
+| Today's tasks, including open one-off tasks since enrollment | `Upcoming Tasks Tab/MHCTodaysEventsQuery.swift` | 🟡 Partial | `home/HomeTasksSource.kt`. An overdue one-off anchored on a completed task drops off after its day (B12, T105) |
 | Event interaction rules (today vs. late ≤ 14 days, active tasks repeatable, button titles) | `TasksList.eventInteractionConfig` | ✅ Done | `task/EventTileMapper.kt`, shared by Home, Tasks and missed tasks. Performing an uncompleted event completes it, as iOS does (`TasksList.swift:519`) |
-| Performing a task (questionnaire / ECG / timed test) | `Task Handling/PerformTaskAnchor.swift` | 🟡 Partial | `task/EventPerformer.kt`, `task/MHCQuestionnaireConfigSource.kt`. Questionnaires and articles work (T23). ECG and timed-test actions are disabled until T29 and T31 (B2) |
+| Performing a task (questionnaire / ECG / timed test) | `Task Handling/PerformTaskAnchor.swift` | 🟡 Partial | `task/EventPerformer.kt`, `task/MHCQuestionnaireConfigSource.kt`. Questionnaires and articles work (T23), and so does the ECG (T29, `task/ElectrocardiogramViewModel.kt`). Timed-test actions are disabled until T31 (B2) |
 | Article presentation (completes event on display) | `News Tab/ArticleSheet.swift` | ✅ Done | `MarkdownSheet` and `ArticleHeader`: image, title, localized date and tags from front matter (T28); completion remains on display |
-| Empty state "You're All Set", plus always-available tasks when nothing is scheduled | `TasksList.Impl` | 🟡 Partial | Section shown; tapping only logs (needs T27, T29, T31) |
+| Empty state "You're All Set", plus always-available tasks when nothing is scheduled | `TasksList.Impl` | 🟡 Partial | Section shown; the ECG opens its instructions (T29) and completes a matching open event (T27); the timed tests only log (needs T31) |
 | Missed tasks row (count, past 2 weeks) opening a list grouped by day | `HomeTab.missedEventsSection`, `MissedEventQuery.swift` | ✅ Done | T26: `task/MissedEventsSource.kt` (iOS rule, B9), full-screen `missed/MissedTasksScreen`. The list's window is fixed to the day it opened; Home's rolls at midnight |
 | "About the study" link | `HomeTab.learnMoreSection` | ✅ Done | |
 
@@ -259,9 +260,9 @@ logic, and the consent PDF.
 | Feature (iOS) | iOS reference | Android | Evidence / notes |
 |---|---|---|---|
 | Next 2 weeks of tasks grouped by day, with action buttons | `Upcoming Tasks Tab/UpcomingTasksTab.swift`, `TasksList.swift` | ✅ Done | T25: `upcoming/*`; tab labelled "Tasks", as on iOS. Tile timing follows iOS: hours below a day, then calendar days, weeks and months, and the year once it differs ("Last week, 9:00 AM", "In 2 weeks, 9:00 AM"); no time for a task lasting all of today; start and end for a fixed duration (`task/EventTileMapper.kt`). One known difference: 4 calendar weeks ahead but less than a month reads "Next month" rather than "In 4 weeks". Open: T95, a "Next week" timing reported under a heading for the next day |
-| "Other Tasks – Always Available" section (ECG, 6MWT, 12-min run) | `TasksList.fallbackSections`, `AlwaysAvailableTaskActions.swift` | 🟡 Partial | Shown, excluding activities already scheduled; tapping only logs (needs T27, T29, T31) |
-| Toolbar menu "Perform always-available task" (plus a 30-second walk test in debug) | `AlwaysAvailableTaskActionsMenu.swift` | 🟡 Partial | Menu with ECG, 6MWT and 12-min run; selections only log. No debug walk test (T49) |
-| Unscheduled completion reporting (completes the matching open event in the next 2 weeks) | `PerformTask.reportCompletion` | ❌ Missing | |
+| "Other Tasks – Always Available" section (ECG, 6MWT, 12-min run) | `TasksList.fallbackSections`, `AlwaysAvailableTaskActions.swift` | 🟡 Partial | Shown, excluding activities already scheduled; the ECG opens its instructions (T29) and completes a matching open event (T27); the timed tests only log (needs T31) |
+| Toolbar menu "Perform always-available task" (plus a 30-second walk test in debug) | `AlwaysAvailableTaskActionsMenu.swift` | 🟡 Partial | Menu with ECG, 6MWT and 12-min run; the ECG opens its instructions (T29), the timed tests only log (T31). No debug walk test (T49) |
+| Unscheduled completion reporting (completes the matching open event in the next 2 weeks) | `PerformTask.reportCompletion` | 🟡 Partial | T27: `task/CompletableEventSource`, used by `EventPerformer.performAlwaysAvailable`. Works for the ECG; the timed tests use it once T31 lands |
 | Task state after reinstall | SpeziScheduler (local store), SpeziStudy `StudyManager.enroll` | ✅ Done | T59: as on iOS, completions live only on the device and aren't restored, re-enrolling reuses `dateOfEnrollment` for repeated schedules, and tasks start from the re-enrollment, so earlier occurrences and their missed state don't return. Deliberate difference: Android dates the `activation` event at the original enrollment, so a reinstall doesn't replay the first week's content as iOS does |
 | Local task reminders at the scheduled time (e.g. 09:00) | Spezi Scheduler notifications | ✅ Done | `scheduler(notifications = DEFAULT)`. Grove schedules reminders from the study's `notifications` config (thread and time), with exact alarms and reschedule on boot |
 | Tapping a notification opens the app (iOS also tracks it and logs task-bound taps) | `MyHeartCountsStandard+Notifications.swift` | ✅ Done | T54: nudge and task reminder taps are tracked (`MainActivity.trackNotificationOpen`); as on iOS, a tap opens the app without routing to the task. Reminders and nudges carry the app's monochrome heart icon and accent |
@@ -285,7 +286,7 @@ logic, and the consent PDF.
 | Result as FHIR Observation (LOINC 6MWT, steps, distance, duration, activity), uploaded directly to Firestore | `TimedWalkingTestResult+FHIR.swift` | ❌ Missing | |
 | VO₂max estimate for the running test | `PastTimedWalkTestResultInfo.swift` | ❌ Missing | |
 | Past timed test results list and details, start a new test | `Heart Health Dashboard/PastTimedWalkTestResults.swift` | ❌ Missing | |
-| ECG task: instructions, auto-detect a new Apple Watch ECG, manual "Mark as Complete" | `Active Tasks/ECG/ECGInstructions.swift` | ➖ N/A | Health Connect has no ECG type. Decision D2. |
+| ECG task: instructions, auto-detect a new Apple Watch ECG, manual "Mark as Complete" | `Active Tasks/ECG/ECGInstructions.swift` | ✅ Done | T29: instructions in Android wording and "Mark as Complete" in the overflow menu, then a confirmation. Diverges by decision (D2): Health Connect has no ECG record, so no recording is detected and marking it as complete is the only way to finish it |
 
 ### 2.10 Heart Health dashboard
 
@@ -366,7 +367,7 @@ blocks.
 | # | Decision | Blocks |
 |---|---|---|
 | D1 | **Resolved: write entered measurements to Health Connect.** Follow the native health-store behavior: request write access for BP, glucose, height and weight and update the privacy copy. Health Connect has no BMI record type, so directly entered BMI uses the existing Firestore BMI stats format; native weight/height entries feed derived BMI. LDL remains a direct Firestore observation. Since #257 the participant can turn writing to the health store off per entry, and an entry without write access is uploaded without being stored there (T85). Since #279 an entry is first a questionnaire response, which the backend extracts into the stats documents; the Health Connect record is written in addition and marked so the stats writer skips it (T96). | T24, T46, T85, T96 |
-| D2 | **ECG on Android.** Health Connect has no ECG record. Options: hide the ECG task and always-available entry on Android; show instructions with manual completion only; or ask the backend to exclude it per platform. | T29, T25, T58 |
+| D2 | **Resolved: instructions with manual completion, as on iOS.** Health Connect has no ECG record, so Android can't detect a recording. The ECG task, its reminders and its always-available entry stay; the task shows iOS's instructions in Android wording, and the participant completes it with "Mark as Complete", which iOS also offers. Hiding the ECG on Android was dropped: it diverges from iOS, and stopping its reminders would need a Grove option that Grove Swift doesn't have. Recording ECGs through watch vendors (for example Samsung, Fitbit/Google or Withings) would need its own ticket and decisions: vendor access, an upload format and the stats documents (D7). | T29, T25, T58 |
 | D3 | **BMI and exercise minutes.** Health Connect has no BMI record and no "Apple exercise time". Decide on derivations (BMI from latest weight + height; exercise minutes from `ExerciseSessionRecord` durations) so Android scores are comparable to iOS. | T41, T58, T61 |
 | D4 | **Clinical records** via Health Connect medical records (FHIR) — in scope or not? | T53, G05 |
 | D5 | **Wear OS companion** for the timed walk test — in scope or not? | T30 |
@@ -400,8 +401,8 @@ ticket is: merge in Grove, bump the pin, then use it in MHC.
 | 1 | T01–T07 ✅, **T10** ✅, T57 ✅, T73 ✅, T102 | G01 ✅ (for T10) |
 | 2 | T08 ✅, T09 ✅, T11, T12 🟡, T13 ✅, T61 ✅, T62 ✅, T78, T79 ✅, T80 ✅, T82, T93, T94 | G04 ✅, G03 ✅ (for T11), G02 ✅ (for T61), G17 ✅ (for T78), G18 (follow-ups; does not block T78), G26 (for T93), G29 (collection after sign-in and outside the app's lifetime) |
 | 3 | T14–T17 ✅, T18–T22 ✅, T56 ✅, T63 ✅, T64 ✅, T74 ✅, T75 ✅, T76 ✅, T83 ✅, T86 ✅, T87 ✅, T88 ✅, T99, T100 | G09 ✅ (for T08/T16 locale correctness), G30 ✅ (consent toggle markdown) |
-| 4 | T23 ✅, T24 ✅, T25–T26 ✅, T27, T28 ✅, T54 ✅, T59 ✅, T92 ✅, T95, T104 ✅ | G06 ✅ (for T54), G11 ✅ (replaces MHC's copied survey palette), G23 ✅ and G24 ✅ (questionnaire rendering bugs, superseded by G25), G25 ✅ (for T92) |
-| 5 | T29–T31, T32 🟡 | — |
+| 4 | T23 ✅, T24 ✅, T25–T26 ✅, T27 🟡, T28 ✅, T54 ✅, T59 ✅, T92 ✅, T95, T104 ✅, T105 | G06 ✅ (for T54), G11 ✅ (replaces MHC's copied survey palette), G23 ✅ and G24 ✅ (questionnaire rendering bugs, superseded by G25), G25 ✅ (for T92) |
+| 5 | T29 ✅, T30, T31, T32 🟡 | — |
 | 6 | T33 ✅, T34 ✅, T35 ✅, T36 ✅, T37 ✅, T38 ✅, T39 ✅, T40 ✅, T58 🟡, T68 ✅, T69 ✅, T70, T71 ✅, T72 ✅, T101 | G08 ✅ (for T38), G20 ✅ (for T69) |
 | 7 | T41–T43 ✅, T44 🟡, T45–T46 ✅, T77 ✅, T84, T85, T96–T98 | G07 ✅ (for T43/T44/T45), G13 ✅ (for T45), G19 (for T85's exchange records), G31 ✅ (for T96's height in feet and inches) |
 | 8 | T47 | — |
@@ -745,10 +746,11 @@ iOS: `Onboarding/ConsentDisclaimers.swift`, `ComprehensionScreening.swift`, `Fin
 **Acceptance:** The count on Home equals the entries in the list.
 **As built:** `task/MissedEventsSource` queries past and upcoming events with `Scheduler.queryEvents` and matches each past event's next occurrence (`ScheduleCalculator.nextOccurrence`). Grove `queryMissedEvents` isn't used, because it counts every elapsed, uncompleted event (B9). Tile mapping and event performing were extracted into `task/` and are shared with Home and the Tasks tab.
 
-#### T27: Unscheduled task completion reporting
+#### T27: Unscheduled task completion reporting 🟡 Partial
 **Tags:** `tasks`, `feature`
 **Description:** When an always-available activity (ECG, 6MWT, 12-min run) finishes, complete the first matching open scheduled event within the next 2 weeks, if the completion policy allows. iOS: `PerformTask.reportCompletion`.
 **Acceptance:** A 6MWT run from "Other Tasks" completes the scheduled 6MWT.
+**Progress:** Built for the ECG with T29. `EventPerformer.performAlwaysAvailable` opens an always-available task from Home, the Tasks tab and the missed tasks (tiles and toolbar menu); once the participant marks the ECG as complete, `task/ElectrocardiogramEventCompleter` completes the event `task/CompletableEventSource` finds: the earliest open event that asks for the same task (`AlwaysAvailableTask.isRequestedBy`: the ECG by its category, a timed test by its test configuration) and whose completion policy allows completing it now, among the events of the next two weeks, today included, and the one-off events still outstanding from the two weeks before today. Divergences from iOS `PerformTaskAnchor.reportCompletion`, which looks only from today onward and gives up when the earliest open event's policy forbids completing it. The timed tests only log until T31, so the acceptance case can't run yet. Covered by `CompletableEventSourceTest` and `ElectrocardiogramEventCompleterTest`.
 
 #### T28: Article presentation parity ✅ Done
 **Tags:** `tasks`, `feature`
@@ -811,12 +813,19 @@ To decide with others:
 **Description:** Reported by QA on 2026-12-09 (scenario 6, Stanford variant, shortly after enrolling): in the Tasks tab, the 6-minute walk test and the Fatigue Assessment Scale carry a "Next week" timing while the date heading of their section reads as the next day. Both are day-8 and day-9 tasks of the study (`sixMinWalkTestScheduleInitial`, `fatigueSurveySchedule`). The heading comes from `EventTileMapper.daySections` (the occurrence's local date), the tile timing from `EventTileMapper.distance` (hours below a day, then calendar days below 7, then calendar weeks from the locale's first day of the week), both from `occurrence.start` in the current zone, so for a single event the two should agree: "Next week" is only reachable 7 or more calendar days ahead. First reproduce on the emulator with an enrollment date set back a few days and compare with the screenshot the tester sends (device locale, enrollment date, today's date and the exact text). Candidates to rule out: the label being something other than the tile timing (a task title or subtitle containing "next week"), a section collecting events of another day, and a zone mismatch between the occurrence and `TimeProvider.currentZone()`. Then check the wording iOS gives the same tiles and align ours with it.
 **Acceptance:** On the Tasks tab, a tile's timing never contradicts its day heading; a unit test in `EventTileMapperTest` covers the reported case.
 
+#### T105: Keep overdue completion-anchored tasks on Home
+**Tags:** `tasks`, `bug`
+**Description:** Fix B12. A one-off task anchored on another task's completion (`completedTask` in the study definition, created by Grove's `StudyManagerImpl.materializeEventTask` when the outcome arrives) must stay on Home after its day until it is completed, like a one-off anchored on enrollment. Find where it is dropped: the scheduler query (`SchedulerImpl.queryEvents`, `effectiveVersions`, `assembleEvents`), the range `HomeTasksSource` asks for, or the filter in `belongsOnHome`. Check iOS `MHCTodaysEventsQuery.swift` for the expected behavior.
+Reproduce: enroll, complete the first ECG, move the emulator clock past the follow-up's day (five days later) and relaunch. A study bundle trimmed to the two ECG schedules, uploaded to the Storage emulator at `public/mhcStudyBundle.studybundle.tar.zst`, leaves Home otherwise empty.
+**Acceptance:** an overdue follow-up ECG stays on Home until completed, and completing it there records its outcome; a test in `HomeTasksSourceTest` (or Grove's scheduler tests, if the cause is there) covers a completion-anchored one-off.
+
 ### Phase 5: active tasks
 
-#### T29: ECG task on Android
+#### T29: ECG task on Android ✅ Done
 **Tags:** `active-tasks`, `decision`
 **Description:** Implement D2. At minimum, never show an ECG action that can't be completed meaningfully. Options: hide it, or show instructions with manual completion.
 **Acceptance:** The ECG behavior on Android is documented and consistent between Home and Tasks.
+**As built:** D2 resolved as instructions with manual completion, following iOS `ECGInstructionsSheet`, which `PerformTaskAnchor` always opens with `shouldOfferManualCompletion: true`. ECG tiles are enabled on Home, the Tasks tab and the missed tasks (`EventTileMapper.PERFORMABLE_CATEGORIES`), with iOS's interaction rules: an open ECG is completed from its tile, like a survey, and a completed one can't be taken again, unlike the timed tests. A tile only ever completes its own event. Like a questionnaire (#81), the ECG is its own screen: `EventPerformer` routes a `PerformCustomActiveTask` with the ECG identifier, and `performAlwaysAvailable` the always-available ECG, to `MHCRoute.Electrocardiogram` with an `ElectrocardiogramRequest` (the scheduled event and whether to complete it, or the always-available ECG; T27). `ElectrocardiogramViewModel` shows `ElectrocardiogramTaskContent`, built by `ElectrocardiogramTaskMapper`: an "ECG" app bar with a close button and an overflow menu whose only entry is "Mark as Complete", above the instructions (`task/ui/MarkdownTextLayout`, the Markdown string `ecg_task_instructions`). iOS's text in Android wording: any watch with an ECG app instead of the Apple Watch, the Digital Crown and the Health app, plus a sentence pointing to the menu, since marking it as complete is the only way to finish. Marking it as complete hands the request to `ElectrocardiogramEventCompleter`, which completes the event in the app's scope, as on iOS at once, and switches to a confirmation ("Success", "Your ECG has been marked as complete.", OK) that stays until the participant leaves it; iOS says "Your ECG has successfully been recorded", which Android can't know. Closing or going back from the instructions leaves the event open. Reminders stay as the study schedules them. No Spanish text until T48. Known gap: the scheduled task's subtitle comes from the shared study definition and reads "Record an ECG using your Apple Watch"; Android shows it on the ECG tile and as the body of its reminders. The fix belongs in the study definition. Covered by `EventPerformerTest`, `ElectrocardiogramViewModelTest`, `ElectrocardiogramEventCompleterTest`, `CompletableEventSourceTest`, `HomeContentMapperTest`, the Tasks tab and missed tasks view model tests, and the `ElectrocardiogramTaskContent` screenshots (instructions, confirmation). Checked on the emulator against the Firebase emulator suite before the move to its own screen: the scheduled ECG from the Tasks tab (closing and going back leave it open; Mark as Complete shows the confirmation and completes it, which schedules the follow-up ECG five days later), the ECG from the always-available menu, which completed that follow-up, and the always-available ECG on Home, with a study bundle trimmed to the ECG schedules so nothing else is due. A missed ECG can't occur: both ECG schedules are one-offs, which stay on Home rather than counting as missed (T26). Found along the way: an overdue follow-up ECG drops off Home (B12, T105).
 
 #### T30: Wear OS companion for timed tests (optional)
 **Tags:** `active-tasks`, `platform`, `feature`
@@ -886,7 +895,7 @@ To decide with others:
 
 #### T58: Participation stats 🟡 Partial
 **Tags:** `account`, `health-data`, `feature`
-**Description:** A "View Participation Stats" entry in the study participation section (T33) opening a stats screen: an explainer with the enrollment date; engagement (tasks done, current and longest streak, surveys answered, articles read, ECGs recorded, walk/run tests); health totals since enrollment (steps, heartbeats estimate, distance, active energy, exercise time, sleep, workouts, flights climbed); highlights (best step day, longest workout, max heart rate, average resting heart rate); and fun facts. Engagement counts come from local scheduler records; health totals, highlights and the ECG count come from the stats documents (T62), as on iOS. Exercise time follows D3, and the ECG tile follows D2. iOS: `Account/ParticipationStatsView.swift`, `ParticipationStatsProvider*.swift`, `docs/ParticipationStats.md`. Depends on T62.
+**Description:** A "View Participation Stats" entry in the study participation section (T33) opening a stats screen: an explainer with the enrollment date; engagement (tasks done, current and longest streak, surveys answered, articles read, ECGs recorded, walk/run tests); health totals since enrollment (steps, heartbeats estimate, distance, active energy, exercise time, sleep, workouts, flights climbed); highlights (best step day, longest workout, max heart rate, average resting heart rate); and fun facts. Engagement counts come from local scheduler records; health totals, highlights and the ECG count come from the stats documents (T62), as on iOS. Exercise time follows D3. Health Connect has no ECG record, so Android contributes no ECGs to the ECG tile (D2). iOS: `Account/ParticipationStatsView.swift`, `ParticipationStatsProvider*.swift`, `docs/ParticipationStats.md`. Depends on T62.
 **Acceptance:** The screen shows the same sections as iOS, with values computed from scheduler outcomes and the stats documents.
 **Progress:** UI only, with sample data. `MHCRoute.ParticipationStats` opens a bottom sheet from all three iOS entry points: the medal action that `StudyAppBarProvider` adds to the Home and Heart Health tabs, and the "View Participation Stats" row of the account overview's Study Participation section (T33). The sheet has three pages that slide like onboarding steps: the stats (enrollment card with achievements unlocked and upcoming, engagement, health totals, health highlights, fun facts), the explainer (from the info action), and the full achievements list (from the enrollment card). Built from the `dashboard/ui` components (G07: `CounterCard`, `StatTileGrid`, `IconTextCard`, `ProgressRingCard`, laid out by `DashboardSectionList`); `stats/ParticipationStatsContentMapper` builds the whole sheet, and every value comes from `SampleParticipationStatsContentMapper` and `achievements/SampleAchievementsSource`. Screenshot tests cover each page.
 **TODO (cleanup when wiring real data):** remove the hardcoded `DUMMY DATA` badge in `stats/ParticipationStatsScreenContent`, and replace `SampleParticipationStatsContentMapper` and `SampleAchievementsSource` with implementations reading scheduler outcomes and the stats documents (T62/T63). Achievement unlock tracking is T70.
@@ -1601,10 +1610,10 @@ Requirements:
 | Consent lifecycle | – | 1 | 1 | – |
 | Account and settings | 15 | 2 | 3 | 1 ➖ |
 | Demographics | 8 | 0 | 0 | – |
-| Home | 6 | 3 | 0 | – |
-| Tasks tab | 4 | 2 | 1 | – |
+| Home | 5 | 4 | 0 | – |
+| Tasks tab | 4 | 3 | 0 | – |
 | Questionnaires | 3 | – | – | – |
-| Active tasks | – | – | 5 | 3 ➖ |
+| Active tasks | 1 | – | 5 | 2 ➖ |
 | Heart Health dashboard | 9 | 3 | 5 | – |
 | Health data | 5 | 3 | 2 | 3 ➖ |
 | Backend, notifications, environment | 7 | 0 | 0 | – |

@@ -42,16 +42,19 @@ enum class AlwaysAvailableTask(
     ;
 
     /**
-     * Whether one of [events] already asks for this task: the electrocardiogram by its category, a
-     * timed test by its test configuration.
+     * Whether one of [events] already asks for this task.
      */
-    fun isScheduledIn(events: List<Event>): Boolean = events.any { event ->
-        when (this) {
-            ELECTROCARDIOGRAM -> event.task.category == StudyTaskCategories.customActiveTask(ECG_IDENTIFIER)
-            SIX_MINUTE_WALK, TWELVE_MINUTE_RUN -> {
-                val action = event.task.context[ScheduledTaskActionKey]
-                action is ScheduledTaskAction.PromptTimedWalkingTest && action.component.test == timedTest()
-            }
+    fun isScheduledIn(events: List<Event>): Boolean = events.any(::isRequestedBy)
+
+    /**
+     * Whether [event] asks for this task: the electrocardiogram by its category, a timed test by its
+     * test configuration.
+     */
+    fun isRequestedBy(event: Event): Boolean = when (this) {
+        ELECTROCARDIOGRAM -> event.task.category == StudyTaskCategories.customActiveTask(ECG_IDENTIFIER)
+        SIX_MINUTE_WALK, TWELVE_MINUTE_RUN -> {
+            val action = event.task.context[ScheduledTaskActionKey]
+            action is ScheduledTaskAction.PromptTimedWalkingTest && action.component.test == timedTest()
         }
     }
 

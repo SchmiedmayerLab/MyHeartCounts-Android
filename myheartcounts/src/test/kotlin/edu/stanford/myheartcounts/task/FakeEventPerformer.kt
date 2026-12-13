@@ -15,11 +15,17 @@ import org.grovealliance.ui.MutableGroveScaffoldState
  */
 class FakeEventPerformer : EventPerformer {
     private val _requests = mutableListOf<Request>()
+    private val _alwaysAvailableTasks = mutableListOf<AlwaysAvailableTask>()
 
     /**
      * Every request passed to [perform], in order.
      */
     val requests: List<Request> get() = _requests
+
+    /**
+     * Every task passed to [performAlwaysAvailable], in order.
+     */
+    val alwaysAvailableTasks: List<AlwaysAvailableTask> get() = _alwaysAvailableTasks
 
     override suspend fun perform(
         event: Event,
@@ -30,6 +36,10 @@ class FakeEventPerformer : EventPerformer {
             event = event,
             completesEvent = completesEvent,
         )
+    }
+
+    override fun performAlwaysAvailable(task: AlwaysAvailableTask) {
+        _alwaysAvailableTasks += task
     }
 
     /**
