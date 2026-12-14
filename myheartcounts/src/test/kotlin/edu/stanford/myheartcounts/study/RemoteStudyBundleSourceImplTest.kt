@@ -10,9 +10,12 @@ package edu.stanford.myheartcounts.study
 import com.google.common.truth.Truth.assertThat
 import edu.stanford.myheartcounts.BuildConfig
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.currentTime
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Rule
 import org.junit.Test
@@ -71,6 +74,26 @@ class RemoteStudyBundleSourceImplTest {
         assertThat(error?.cause).isInstanceOf(IOException::class.java)
         assertThat(archiveSource.downloads).isEqualTo(0)
         assertThat(currentTime).isEqualTo(0)
+    }
+
+    @Test
+    fun `a cancelled download leaves no copy behind and keeps the one in use`() = scope.runTest {
+        // given
+        val source = source()
+        archiveSource.setArchive(archive = exportedArchive())
+        val inUse = source.load(archiveName = ARCHIVE_NAME).getOrThrow()
+        archiveSource.setStalls(stalls = true)
+        val stalled = launch { source.load(archiveName = ARCHIVE_NAME) }
+        runCurrent()
+
+        // when
+        stalled.cancel()
+        advanceUntilIdle()
+
+        // then
+        assertThat(archiveSource.cancellations).isEqualTo(1)
+        assertThat(inUse.bundleDir.isDirectory).isTrue()
+        assertThat(inUse.bundleDir.parentFile?.parentFile?.list()).asList().containsExactly(inUse.bundleDir.parentFile?.name)
     }
 
     @Test
