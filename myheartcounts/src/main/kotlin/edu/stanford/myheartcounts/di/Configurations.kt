@@ -208,6 +208,7 @@ fun ConfigurationBuilder.appConfigurations() {
     debugConfigurations()
     licenseConfigurations()
     signedConsentFormsConfigurations()
+    consentRenewalConfigurations()
     promptedActionsConfigurations()
     studyConfigurations()
     firebaseConfigurations()

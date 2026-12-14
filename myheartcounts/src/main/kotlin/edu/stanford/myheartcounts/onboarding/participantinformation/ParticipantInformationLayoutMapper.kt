@@ -11,7 +11,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Description
 import edu.stanford.myheartcounts.MHCStrings
 import edu.stanford.myheartcounts.onboarding.OnboardingStepInput
-import edu.stanford.myheartcounts.onboarding.participantinformation.ui.ParticipantInformationLayout
+import edu.stanford.myheartcounts.ui.participantinformation.ParticipantInformationLayout
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn

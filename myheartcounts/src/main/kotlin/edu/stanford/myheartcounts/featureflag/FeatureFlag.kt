@@ -41,4 +41,13 @@ enum class FeatureFlag(
         id = "fhirExchangeUpload",
         defaultValue = false,
     ),
+
+    /**
+     * Asks a participant whose account records no signed consent version to sign the consent again
+     * after onboarding, as it does when they signed an outdated version.
+     */
+    ConsentRenewalIfNeverSigned(
+        id = "triggerConsentRenewalIfNeverSigned",
+        defaultValue = true,
+    ),
 }

@@ -13,8 +13,14 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.async
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.getAndUpdate
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -46,15 +52,25 @@ class MHCStudyBundleProviderImpl(
 ) : MHCStudyBundleProvider {
     private val logger by groveLogger()
     private val mutex = Mutex()
-    private val loaded = mutableMapOf<StudyVariant, StudyBundle>()
+    private val loaded = MutableStateFlow<Map<StudyVariant, StudyBundle>>(emptyMap())
     private val pendingLoads = mutableMapOf<StudyVariant, Deferred<Result<StudyBundle>>>()
+
+    override val bundle: StateFlow<StudyBundle?> = combine(variantProvider.variant, loaded) { variant, bundles -> bundles[variant] }
+        .stateIn(
+            scope = scope,
+            started = SharingStarted.Eagerly,
+            initialValue = null,
+        )
+
+    override val currentBundle: StudyBundle?
+        get() = loaded.value[variantProvider.currentVariant]
 
     override fun configure() {
         scope.launch {
             combine(variantProvider.variant, remoteSource.isAvailable) { variant, isAvailable -> variant to isAvailable }
                 .distinctUntilChanged()
                 .collect { (variant, isAvailable) ->
-                    val isLoaded = mutex.withLock { variant in loaded }
+                    val isLoaded = mutex.withLock { variant in loaded.value }
                     if (isAvailable && isLoaded) {
                         refresh(variant = variant)
                     } else {
@@ -78,14 +94,14 @@ class MHCStudyBundleProviderImpl(
 
     private suspend fun get(variant: StudyVariant): Result<StudyBundle> {
         val load = mutex.withLock {
-            loaded[variant]?.let { return Result.success(it) }
+            loaded.value[variant]?.let { return Result.success(it) }
             pendingLoads[variant]
                 ?: scope.async { load(variant = variant) }.also { pendingLoads[variant] = it }
         }
 
         val result = load.await()
         mutex.withLock {
-            result.onSuccess { loaded[variant] = it }
+            result.onSuccess { bundle -> loaded.update { it + (variant to bundle) } }
             if (pendingLoads[variant] === load) pendingLoads.remove(variant)
         }
 
@@ -95,7 +111,7 @@ class MHCStudyBundleProviderImpl(
     private suspend fun refresh(variant: StudyVariant): Result<StudyBundle> =
         remoteSource.load(archiveName = archiveName(variant = variant))
             .onSuccess { bundle ->
-                val previous = mutex.withLock { loaded.put(variant, bundle) }
+                val previous = mutex.withLock { loaded.getAndUpdate { it + (variant to bundle) }[variant] }
                 if (previous?.studyDefinition?.studyRevision != bundle.studyDefinition.studyRevision) inform(bundle = bundle)
             }
             .onFailure { logger.w(it) { "Kept the $variant study bundle in use; the published one could not be loaded." } }

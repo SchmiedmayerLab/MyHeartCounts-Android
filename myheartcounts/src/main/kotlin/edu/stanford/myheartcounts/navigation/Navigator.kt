@@ -234,6 +234,13 @@ sealed interface MHCRoute : NavKey {
     data class HeartScoreEntry(val component: HeartScoreComponent) : MHCRoute
 
     /**
+     * The flow in which the participant signs [version] of the consent document again, shown over
+     * the study phase while that renewal is pending.
+     */
+    @Serializable
+    data class ConsentRenewal(val version: String) : MHCRoute
+
+    /**
      * The participant's study participation statistics, shown over the study phase.
      */
     @Serializable

@@ -44,6 +44,7 @@ fun ConfigurationBuilder.appViewModels() {
             account = dependency(),
             onboardingCompletion = dependency(),
             firebaseRegionInitializer = dependency(),
+            consentRenewalProvider = dependency(),
         )
     }
     viewModel {

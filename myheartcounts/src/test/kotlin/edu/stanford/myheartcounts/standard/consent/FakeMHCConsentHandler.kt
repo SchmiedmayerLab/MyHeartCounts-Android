@@ -10,11 +10,14 @@ package edu.stanford.myheartcounts.standard.consent
 import org.grovealliance.consent.ConsentResponses
 
 /**
- * A [MHCConsentHandler] that records the withdrawal forms it is asked to upload and answers with a
- * configured result. Consent uploads and shares succeed without effect.
+ * A [MHCConsentHandler] that records the consent responses and withdrawal forms it is asked to
+ * upload and answers with configured results, success until set otherwise. Shares succeed without
+ * effect.
  */
 class FakeMHCConsentHandler : MHCConsentHandler {
     private var withdrawalFormResult: Result<Unit> = Result.success(Unit)
+    private var uploadResult: Result<Unit> = Result.success(Unit)
+    private val _uploads = mutableListOf<ConsentResponses>()
     private val _withdrawalForms = mutableListOf<String>()
 
     /**
@@ -23,13 +26,28 @@ class FakeMHCConsentHandler : MHCConsentHandler {
     val withdrawalForms: List<String> get() = _withdrawalForms
 
     /**
+     * The responses of every consent upload, in call order.
+     */
+    val uploads: List<ConsentResponses> get() = _uploads
+
+    /**
+     * Sets what [upload] returns.
+     */
+    fun setUploadResult(result: Result<Unit>) {
+        uploadResult = result
+    }
+
+    /**
      * Sets what [uploadWithdrawalForm] returns.
      */
     fun setWithdrawalFormResult(result: Result<Unit>) {
         withdrawalFormResult = result
     }
 
-    override suspend fun upload(responses: ConsentResponses): Result<Unit> = Result.success(Unit)
+    override suspend fun upload(responses: ConsentResponses): Result<Unit> {
+        _uploads.add(responses)
+        return uploadResult
+    }
 
     override suspend fun share(responses: ConsentResponses): Result<Unit> = Result.success(Unit)
 

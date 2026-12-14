@@ -17,6 +17,7 @@ import edu.stanford.myheartcounts.onboarding.eligibility.EligibilityLayoutMapper
 import edu.stanford.myheartcounts.onboarding.participantinformation.ParticipantInformationLayoutMapperImpl
 import edu.stanford.myheartcounts.standard.consent.MHCConsentDocumentProvider
 import edu.stanford.myheartcounts.ui.FootnoteLink
+import edu.stanford.myheartcounts.ui.consent.ConsentLayout
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
@@ -208,7 +209,7 @@ class OnboardingStepLayoutMapperTest {
     @Test
     fun `it should report consent form changes from the consent step`() {
         // given
-        val step = mapper.map(input(step = OnboardingStep.Consent)) as ConsentStep
+        val step = mapper.map(input(step = OnboardingStep.Consent)) as ConsentLayout
         val state = ConsentFormState(
             responses = ConsentResponses(
                 toggles = emptyMap(),

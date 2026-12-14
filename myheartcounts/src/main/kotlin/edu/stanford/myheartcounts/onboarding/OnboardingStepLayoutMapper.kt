@@ -35,6 +35,7 @@ import edu.stanford.myheartcounts.onboarding.eligibility.IneligibleContent
 import edu.stanford.myheartcounts.onboarding.participantinformation.ParticipantInformationLayoutMapper
 import edu.stanford.myheartcounts.ui.ExternalLink
 import edu.stanford.myheartcounts.ui.FootnoteLink
+import edu.stanford.myheartcounts.ui.consent.ConsentLayout
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -102,7 +103,7 @@ class OnboardingStepLayoutMapperImpl(
 
         OnboardingStep.Comprehension -> consentSurveyLayoutMapper.map(input)
         OnboardingStep.ParticipantInformation -> participantInformationLayoutMapper.map(input)
-        OnboardingStep.Consent -> ConsentStep(
+        OnboardingStep.Consent -> ConsentLayout(
             onConsent = { responses ->
                 val answers = input.answers.value.copy(consentResponses = responses)
                 input.push(OnboardingAction.OnboardingAnswersChanged(answers = answers))

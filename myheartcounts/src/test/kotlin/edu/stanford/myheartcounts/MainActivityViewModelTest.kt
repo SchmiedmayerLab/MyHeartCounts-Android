@@ -8,6 +8,7 @@
 package edu.stanford.myheartcounts
 
 import com.google.common.truth.Truth.assertThat
+import edu.stanford.myheartcounts.consentrenewal.FakeConsentRenewalProvider
 import edu.stanford.myheartcounts.firebase.FakeMHCFirebaseRegionInitializer
 import edu.stanford.myheartcounts.firebase.MHCFirebaseError
 import edu.stanford.myheartcounts.navigation.FakeNavigator
@@ -33,6 +34,7 @@ class MainActivityViewModelTest {
     private val account = FakeAccount()
     private val onboardingCompletion = OnboardingCompletionImpl(storage = InMemoryKeyValueStorage())
     private val firebaseRegionInitializer = FakeMHCFirebaseRegionInitializer()
+    private val consentRenewalProvider = FakeConsentRenewalProvider()
 
     @Test
     fun `launches into onboarding when onboarding was never completed`() {
@@ -130,10 +132,45 @@ class MainActivityViewModelTest {
         assertThat(navigator.pushedEvents).containsExactly(NavigationEvent.SwitchRoot(root = MHCRoute.Root.Onboarding))
     }
 
+    @Test
+    fun `shows no consent renewal while none is pending`() {
+        // when
+        val renewal = viewModel().consentRenewal.value
+
+        // then
+        assertThat(renewal).isNull()
+    }
+
+    @Test
+    fun `shows the pending consent renewal`() {
+        // given
+        val viewModel = viewModel()
+
+        // when
+        consentRenewalProvider.setPendingRenewal(version = "0.2.0")
+
+        // then
+        assertThat(viewModel.consentRenewal.value).isEqualTo(MHCRoute.ConsentRenewal(version = "0.2.0"))
+    }
+
+    @Test
+    fun `stops showing the consent renewal once it is no longer pending`() {
+        // given
+        consentRenewalProvider.setPendingRenewal(version = "0.2.0")
+        val viewModel = viewModel()
+
+        // when
+        consentRenewalProvider.setPendingRenewal(version = null)
+
+        // then
+        assertThat(viewModel.consentRenewal.value).isNull()
+    }
+
     private fun viewModel() = MainActivityViewModel(
         navigator = navigator,
         account = account,
         onboardingCompletion = onboardingCompletion,
         firebaseRegionInitializer = firebaseRegionInitializer,
+        consentRenewalProvider = consentRenewalProvider,
     )
 }

@@ -7,6 +7,7 @@
 
 package edu.stanford.myheartcounts.study
 
+import kotlinx.coroutines.flow.StateFlow
 import org.grovealliance.core.Module
 import org.grovealliance.core.foundation.LocaleProvider
 import org.grovealliance.studydefinition.FileReference
@@ -22,6 +23,17 @@ import org.grovealliance.studydefinition.StudyBundle
  * participant completes onboarding.
  */
 interface MHCStudyBundleProvider : Module {
+
+    /**
+     * The current variant's study bundle as last loaded or refreshed, or null while none is loaded.
+     * Emits again whenever a load or refresh stores a bundle, and when the variant changes.
+     */
+    val bundle: StateFlow<StudyBundle?>
+
+    /**
+     * The current value of [bundle].
+     */
+    val currentBundle: StudyBundle?
 
     /**
      * The current variant's study bundle, loaded on first use and kept for later calls, separately
