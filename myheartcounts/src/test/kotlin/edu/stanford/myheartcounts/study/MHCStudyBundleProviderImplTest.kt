@@ -9,10 +9,14 @@ package edu.stanford.myheartcounts.study
 
 import com.google.common.truth.Truth.assertThat
 import edu.stanford.myheartcounts.BuildConfig
+import edu.stanford.myheartcounts.model.StudyVariant
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.async
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.currentTime
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.grovealliance.core.foundation.FakeLocaleProvider
 import org.grovealliance.study.FakeStudyManager
@@ -123,6 +127,130 @@ class MHCStudyBundleProviderImplTest {
         assertThat(provider.get().getOrThrow()).isSameInstanceAs(published)
     }
 
+    @Test
+    fun `loads the new variant without waiting for a stalled download of the previous one`() = scope.runTest {
+        // given
+        remoteSource.setAvailable(isAvailable = true)
+        remoteSource.setResult(result = Result.success(published))
+        remoteSource.stall(archiveName = STANFORD_ARCHIVE)
+        val provider = provider()
+        val stanford = async { provider.get() }
+        runCurrent()
+
+        // when
+        variantProvider.select(variant = StudyVariant.Imperial)
+        val imperial = provider.get()
+
+        // then
+        assertThat(imperial.getOrThrow()).isSameInstanceAs(published)
+        assertThat(stanford.await().exceptionOrNull()).isInstanceOf(StudyBundleLoadException.UnableToFetch::class.java)
+        assertThat(remoteSource.cancellations).isEqualTo(1)
+        assertThat(currentTime).isEqualTo(0)
+    }
+
+    @Test
+    fun `answers a request for the current source while the change to it is still being handled`() = scope.runTest {
+        // given
+        val provider = provider()
+        provider.configure()
+        advanceUntilIdle()
+        remoteSource.setResult(result = Result.success(published))
+        remoteSource.stall(archiveName = STANFORD_ARCHIVE)
+
+        // when
+        remoteSource.setAvailable(isAvailable = true)
+        val request = async { provider.get() }
+        advanceUntilIdle()
+        remoteSource.release(archiveName = STANFORD_ARCHIVE)
+
+        // then
+        assertThat(request.await().getOrThrow()).isSameInstanceAs(published)
+        assertThat(remoteSource.cancellations).isEqualTo(0)
+    }
+
+    @Test
+    fun `loads a variant again after switching away from it and back`() = scope.runTest {
+        // given
+        remoteSource.setAvailable(isAvailable = true)
+        remoteSource.setResult(result = Result.success(published))
+        remoteSource.stall(archiveName = STANFORD_ARCHIVE)
+        val provider = provider()
+        val first = async { provider.get() }
+        runCurrent()
+        variantProvider.select(variant = StudyVariant.Imperial)
+        provider.get()
+        remoteSource.release(archiveName = STANFORD_ARCHIVE)
+
+        // when
+        variantProvider.select(variant = StudyVariant.Stanford)
+        val again = provider.get()
+
+        // then
+        assertThat(first.await().isFailure).isTrue()
+        assertThat(again.getOrThrow()).isSameInstanceAs(published)
+    }
+
+    @Test
+    fun `a cancelled request leaves the load it shares to the others`() = scope.runTest {
+        // given
+        remoteSource.setAvailable(isAvailable = true)
+        remoteSource.setResult(result = Result.success(published))
+        remoteSource.stall(archiveName = STANFORD_ARCHIVE)
+        val provider = provider()
+        val cancelled = async { provider.get() }
+        val other = async { provider.get() }
+        runCurrent()
+
+        // when
+        cancelled.cancel()
+        runCurrent()
+        val later = async { provider.get() }
+        runCurrent()
+        remoteSource.release(archiveName = STANFORD_ARCHIVE)
+
+        // then
+        assertThat(other.await().getOrThrow()).isSameInstanceAs(published)
+        assertThat(later.await().getOrThrow()).isSameInstanceAs(published)
+        assertThat(cancelled.isCancelled).isTrue()
+        assertThat(remoteSource.cancellations).isEqualTo(0)
+        assertThat(remoteSource.loads).isEqualTo(1)
+    }
+
+    @Test
+    fun `serves the published bundle instead of the packaged one once a backend appears`() = scope.runTest {
+        // given
+        val provider = provider()
+        val beforeBackend = provider.get().getOrThrow()
+        remoteSource.setResult(result = Result.success(published))
+
+        // when
+        remoteSource.setAvailable(isAvailable = true)
+        val afterBackend = provider.get().getOrThrow()
+
+        // then
+        assertThat(beforeBackend).isSameInstanceAs(packaged)
+        assertThat(afterBackend).isSameInstanceAs(published)
+    }
+
+    @Test
+    fun `cancels a refresh for the previous variant when the variant changes`() = scope.runTest {
+        // given
+        remoteSource.setAvailable(isAvailable = true)
+        remoteSource.setResult(result = Result.success(published))
+        remoteSource.stall(archiveName = STANFORD_ARCHIVE)
+        val provider = provider()
+        val refresh = async { provider.refresh() }
+        runCurrent()
+
+        // when
+        variantProvider.select(variant = StudyVariant.Imperial)
+        provider.get()
+
+        // then
+        assertThat(refresh.await().exceptionOrNull()).isInstanceOf(StudyBundleLoadException.UnableToFetch::class.java)
+        assertThat(remoteSource.cancellations).isEqualTo(1)
+    }
+
     private fun provider() = MHCStudyBundleProviderImpl(
         studyManager = studyManager,
         variantProvider = variantProvider,
@@ -156,6 +284,7 @@ class MHCStudyBundleProviderImplTest {
         const val GENERATED_ROOT = "build/generated"
         const val ARCHIVE_SUFFIX = ".tar.zst"
         const val DEFINITION_FILENAME = "definition.json"
+        val STANFORD_ARCHIVE: String = BuildConfig.STUDY_BUNDLE_ASSET_PATH_STANFORD
         val REVISION = Regex("\"studyRevision\":(\\d+)")
     }
 }

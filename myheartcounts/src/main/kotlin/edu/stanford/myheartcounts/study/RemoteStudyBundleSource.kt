@@ -8,6 +8,7 @@
 package edu.stanford.myheartcounts.study
 
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -69,7 +70,8 @@ sealed class StudyBundleLoadException(message: String, cause: Throwable? = null)
  * copy of the same archive except the most recent one, the copy in use, is removed.
  *
  * A download fails at once with [StudyBundleLoadException.UnableToFetch] while the device is
- * offline, and is cancelled once it takes longer than a minute.
+ * offline, and is cancelled once it takes longer than a minute. A download that fails or is
+ * cancelled leaves no copy behind.
  */
 class RemoteStudyBundleSourceImpl(
     private val cacheDirectory: File,
@@ -94,15 +96,18 @@ class RemoteStudyBundleSourceImpl(
             copies.listFiles()?.sortedByDescending { it.lastModified() }?.drop(1)?.forEach { it.deleteRecursively() }
             folder.mkdirs()
         }
-        val result = download(archiveName = archiveName, archive = archive).fold(
-            onSuccess = { withContext(ioDispatcher) { open(archive = archive) } },
-            onFailure = { Result.failure(StudyBundleLoadException.UnableToFetch(cause = it)) },
-        )
-        withContext(ioDispatcher) {
-            archive.delete()
-            if (result.isFailure) folder.deleteRecursively()
+        var isOpened = false
+        try {
+            download(archiveName = archiveName, archive = archive).fold(
+                onSuccess = { withContext(ioDispatcher) { open(archive = archive) } },
+                onFailure = { Result.failure(StudyBundleLoadException.UnableToFetch(cause = it)) },
+            ).also { isOpened = it.isSuccess }
+        } finally {
+            withContext(NonCancellable + ioDispatcher) {
+                archive.delete()
+                if (!isOpened) folder.deleteRecursively()
+            }
         }
-        result
     }
 
     /**

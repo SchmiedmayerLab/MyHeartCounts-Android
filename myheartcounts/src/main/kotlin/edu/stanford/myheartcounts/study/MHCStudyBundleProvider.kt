@@ -16,7 +16,8 @@ import org.grovealliance.studydefinition.StudyBundle
  * Provides the study bundle describing the study a participant takes part in, in the edition of
  * their [StudyVariantProvider.currentVariant].
  *
- * The bundle is loaded when the app is configured, and again whenever the variant changes, and handed
+ * The bundle is loaded when the app is configured, and again whenever the variant changes or a
+ * backend becomes available, and handed
  * to the study manager, which carries an existing enrollment forward when the bundle describes a
  * newer revision of the study. This never creates an enrollment; that happens once, when the
  * participant completes onboarding.
@@ -24,11 +25,12 @@ import org.grovealliance.studydefinition.StudyBundle
 interface MHCStudyBundleProvider : Module {
 
     /**
-     * The current variant's study bundle, loaded on first use and kept for later calls, separately
-     * for each variant.
+     * The current variant's study bundle, loaded on first use and kept for later calls until the
+     * variant changes or a backend becomes available.
      *
      * Concurrent calls share a single load; a failed load is not remembered, so a later call
-     * attempts it again.
+     * attempts it again. A load for a variant or backend that is no longer current is cancelled,
+     * failing its callers with [StudyBundleLoadException.UnableToFetch].
      */
     suspend fun get(): Result<StudyBundle>
 
