@@ -18,6 +18,7 @@ import edu.stanford.myheartcounts.dashboard.entry.HeartScoreEntryViewModel
 import edu.stanford.myheartcounts.dashboard.pastdata.PastTimedWalkTestResultsViewModel
 import edu.stanford.myheartcounts.dashboard.score.HeartHealthScoreViewModel
 import edu.stanford.myheartcounts.demographics.DemographicsViewModel
+import edu.stanford.myheartcounts.healthproviders.HealthProvidersViewModel
 import edu.stanford.myheartcounts.home.HomeViewModel
 import edu.stanford.myheartcounts.missed.MissedTasksViewModel
 import edu.stanford.myheartcounts.onboarding.OnboardingViewModel
@@ -38,6 +39,14 @@ import org.grovealliance.core.viewmodel.viewModel
  */
 @GroveDsl
 fun ConfigurationBuilder.appViewModels() {
+    viewModel {
+        HealthProvidersViewModel(
+            navigator = dependency(),
+            manager = dependency(),
+            mapper = dependency(),
+            timeProvider = dependency(),
+        )
+    }
     viewModel {
         MainActivityViewModel(
             navigator = dependency(),
@@ -77,6 +86,7 @@ fun ConfigurationBuilder.appViewModels() {
             kittenMode = dependency(),
             enrolledStudySource = dependency(),
             promptedActionsSource = dependency(),
+            wearableProviders = dependency(),
             fileUpload = dependency(),
             mapper = dependency(),
         )

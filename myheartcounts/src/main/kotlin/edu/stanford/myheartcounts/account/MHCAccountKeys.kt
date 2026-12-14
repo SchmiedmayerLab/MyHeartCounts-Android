@@ -141,6 +141,16 @@ data object EnableDebugModeKey : ManualAccountKey<Boolean>(
 )
 
 /**
+ * Whether the backend lets the participant connect wearable providers.
+ */
+data object EnableWearableProvidersKey : ManualAccountKey<Boolean>(
+    identifier = FirebaseSchema.User.ENABLE_WEARABLE_PROVIDERS,
+    serializer = Boolean.serializer(),
+    initialValue = InitialValue.empty(false),
+    valueType = Boolean::class,
+)
+
+/**
  * The user's current time zone identifier.
  */
 data object TimeZoneKey : ManualAccountKey<String>(
@@ -201,6 +211,7 @@ val AccountKeys.didOptInToTrial get() = DidOptInToTrialKey
 val AccountKeys.lastActiveDate get() = LastActiveDateKey
 val AccountKeys.fcmToken get() = FcmTokenKey
 val AccountKeys.enableDebugMode get() = EnableDebugModeKey
+val AccountKeys.enableWearableProviders get() = EnableWearableProvidersKey
 val AccountKeys.timeZone get() = TimeZoneKey
 val AccountKeys.language get() = LanguageKey
 val AccountKeys.preferredMeasurementSystem get() = PreferredMeasurementSystemKey
@@ -220,6 +231,7 @@ val AccountDetails.didOptInToTrial: Boolean? get() = this[DidOptInToTrialKey::cl
 val AccountDetails.lastActiveDate: Instant? get() = this[LastActiveDateKey::class]
 val AccountDetails.fcmToken: String? get() = this[FcmTokenKey::class]
 val AccountDetails.enableDebugMode: Boolean? get() = this[EnableDebugModeKey::class]
+val AccountDetails.enableWearableProviders: Boolean? get() = this[EnableWearableProvidersKey::class]
 val AccountDetails.timeZone: String? get() = this[TimeZoneKey::class]
 val AccountDetails.language: String? get() = this[LanguageKey::class]
 val AccountDetails.preferredMeasurementSystem: String? get() = this[PreferredMeasurementSystemKey::class]

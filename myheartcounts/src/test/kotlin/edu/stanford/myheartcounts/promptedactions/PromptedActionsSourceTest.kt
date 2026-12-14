@@ -9,6 +9,11 @@ package edu.stanford.myheartcounts.promptedactions
 
 import com.google.common.truth.Truth.assertThat
 import edu.stanford.myheartcounts.demographics.FakeDemographicsEditor
+import edu.stanford.myheartcounts.healthproviders.FakeHealthProviderManager
+import edu.stanford.myheartcounts.healthproviders.FakeWearableProvidersAvailability
+import edu.stanford.myheartcounts.healthproviders.HealthProvider
+import edu.stanford.myheartcounts.healthproviders.HealthProviderConnection
+import edu.stanford.myheartcounts.healthproviders.HealthProviderManagerState
 import edu.stanford.myheartcounts.study.StudyActivationImpl
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -22,16 +27,20 @@ import org.grovealliance.storage.local.InMemoryKeyValueStorage
 import org.grovealliance.study.FakeStudyManager
 import org.grovealliance.study.fixtures.StudyEnrollmentFixtures
 import org.junit.Test
+import java.time.Duration
 
 class PromptedActionsSourceTest {
 
     private val account = FakeAccount()
     private val demographicsEditor = FakeDemographicsEditor()
     private val studyManager = FakeStudyManager()
+    private val timeProvider = FakeTimeProvider()
     private val studyActivation = StudyActivationImpl(
         storage = InMemoryKeyValueStorage(),
-        timeProvider = FakeTimeProvider(),
+        timeProvider = timeProvider,
     )
+    private val wearableProviders = FakeWearableProvidersAvailability()
+    private val healthProviderManager = FakeHealthProviderManager()
     private val rejections = FakePromptedActionRejections()
     private val source = PromptedActionsSourceImpl(
         account = account,
@@ -39,6 +48,9 @@ class PromptedActionsSourceTest {
         studyManager = studyManager,
         studyActivation = studyActivation,
         rejections = rejections,
+        wearableProviders = wearableProviders,
+        healthProviderManager = healthProviderManager,
+        timeProvider = timeProvider,
     )
 
     @Test
@@ -51,7 +63,11 @@ class PromptedActionsSourceTest {
         val states = source.actions.first().map { it.state }
 
         // then
-        assertThat(states).containsExactly(PromptedActionState.Unavailable, PromptedActionState.Unavailable)
+        assertThat(states).containsExactly(
+            PromptedActionState.Unavailable,
+            PromptedActionState.Unavailable,
+            PromptedActionState.Unavailable,
+        )
     }
 
     @Test
@@ -66,6 +82,7 @@ class PromptedActionsSourceTest {
         // then
         assertThat(actions).containsExactly(
             PromptedActionFixtures.create(type = PromptedActionType.CompleteDemographics),
+            PromptedActionFixtures.create(type = PromptedActionType.ConnectWearable, state = PromptedActionState.Unavailable),
             PromptedActionFixtures.create(type = PromptedActionType.VerifyAccountEmail),
         ).inOrder()
     }
@@ -81,7 +98,11 @@ class PromptedActionsSourceTest {
         val states = source.actions.first().map { it.state }
 
         // then
-        assertThat(states).containsExactly(PromptedActionState.Completed, PromptedActionState.Completed)
+        assertThat(states).containsExactly(
+            PromptedActionState.Completed,
+            PromptedActionState.Unavailable,
+            PromptedActionState.Completed,
+        ).inOrder()
     }
 
     @Test
@@ -107,7 +128,7 @@ class PromptedActionsSourceTest {
         rejections.reject(type = PromptedActionType.VerifyAccountEmail)
 
         // then
-        assertThat(source.actions.first().map { it.isRejected }).containsExactly(false, true).inOrder()
+        assertThat(source.actions.first().map { it.isRejected }).containsExactly(false, false, true).inOrder()
     }
 
     @Test
@@ -120,8 +141,93 @@ class PromptedActionsSourceTest {
         studyActivation.markActivated()
 
         // then
-        assertThat(source.actions.first().map { it.state }).containsExactly(PromptedActionState.Pending, PromptedActionState.Pending)
+        assertThat(source.actions.first().map { it.state }).containsExactly(
+            PromptedActionState.Pending,
+            PromptedActionState.Unavailable,
+            PromptedActionState.Pending,
+        ).inOrder()
     }
+
+    @Test
+    fun `offers connecting a wearable once available and the connections were read`() = runTest {
+        // given
+        activate()
+        account.supplyUserDetails(details = details())
+        wearableProviders.isEnabled.value = true
+        healthProviderManager.state.value = HealthProviderManagerState(connections = emptyList())
+
+        // when
+        val state = wearableState()
+
+        // then
+        assertThat(state).isEqualTo(PromptedActionState.Pending)
+    }
+
+    @Test
+    fun `offers no wearable while it is unavailable`() = runTest {
+        // given
+        activate()
+        account.supplyUserDetails(details = details())
+        healthProviderManager.state.value = HealthProviderManagerState(connections = emptyList())
+
+        // when
+        val state = wearableState()
+
+        // then
+        assertThat(state).isEqualTo(PromptedActionState.Unavailable)
+    }
+
+    @Test
+    fun `offers no wearable before the connections were read`() = runTest {
+        // given
+        activate()
+        account.supplyUserDetails(details = details())
+        wearableProviders.isEnabled.value = true
+
+        // when
+        val state = wearableState()
+
+        // then
+        assertThat(state).isEqualTo(PromptedActionState.Unavailable)
+    }
+
+    @Test
+    fun `reports a connected wearable as completed`() = runTest {
+        // given
+        activate()
+        account.supplyUserDetails(details = details())
+        wearableProviders.isEnabled.value = true
+        healthProviderManager.state.value = HealthProviderManagerState(
+            connections = listOf(
+                HealthProviderConnection(provider = HealthProvider.Oura, status = HealthProviderConnection.Status.Connected),
+            ),
+        )
+
+        // when
+        val state = wearableState()
+
+        // then
+        assertThat(state).isEqualTo(PromptedActionState.Completed)
+    }
+
+    @Test
+    fun `stops suggesting a wearable three weeks after activation`() = runTest {
+        // given
+        activate()
+        account.supplyUserDetails(details = details())
+        wearableProviders.isEnabled.value = true
+        healthProviderManager.state.value = HealthProviderManagerState(connections = emptyList())
+        timeProvider.advanceBy(Duration.ofDays(22))
+
+        // when
+        val state = wearableState()
+
+        // then
+        assertThat(state).isEqualTo(PromptedActionState.Unavailable)
+    }
+
+    private suspend fun wearableState() =
+        source.actions.first().single { it.type == PromptedActionType.ConnectWearable }.state
 
     private fun activate() {
         studyManager.setEnrollments(enrollments = listOf(StudyEnrollmentFixtures.create()))

@@ -25,6 +25,7 @@ object FirebaseSchema {
         const val STATS_MONTHS = "months"
         const val HEALTH_OBSERVATIONS_PREFIX = "HealthObservations_"
         const val FEEDBACK = "feedback"
+        const val HEALTH_PROVIDER_CONNECTIONS = "healthProviderConnections"
     }
 
     /**
@@ -42,6 +43,7 @@ object FirebaseSchema {
         const val PREFERRED_NOTIFICATION_TIME = "preferredNotificationTime"
         const val FCM_TOKEN = "fcmToken"
         const val ENABLE_APP_DEBUG_MODE = "enableAppDebugMode"
+        const val ENABLE_WEARABLE_PROVIDERS = "enableWearableProviders"
         const val TIME_ZONE = "timeZone"
         const val LANGUAGE = "language"
         const val PREFERRED_MEASUREMENT_SYSTEM = "preferredMeasurementSystem"
@@ -216,7 +218,14 @@ object FirebaseSchema {
         const val JOIN_WAITLIST = "joinWaitlist"
         const val MARK_ACCOUNT_FOR_STUDY_WITHDRAWAL = "markAccountForStudyWithdrawal"
         const val MARK_ACCOUNT_FOR_STUDY_REENROLLMENT = "markAccountForStudyReenrollment"
+        const val GET_HEALTH_PROVIDER_AUTH_URL = "getHealthProviderAuthUrl"
+        const val DISCONNECT_HEALTH_PROVIDER = "disconnectHealthProvider"
+        const val SYNC_HEALTH_PROVIDER = "syncHealthProvider"
         const val PARAMETER_REGION = "region"
         const val PARAMETER_EMAIL = "email"
+        const val PARAMETER_USER_ID = "userId"
+        const val PARAMETER_PROVIDER = "provider"
+        const val RESULT_AUTHORIZATION_URL = "authorizationUrl"
+        const val RESULT_STATUS = "status"
     }
 }

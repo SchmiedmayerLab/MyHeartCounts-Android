@@ -10,6 +10,7 @@ package edu.stanford.myheartcounts.promptedactions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Badge
 import androidx.compose.material.icons.filled.Email
+import androidx.compose.material.icons.filled.Watch
 import androidx.compose.ui.graphics.vector.ImageVector
 import edu.stanford.myheartcounts.MHCPlurals
 import edu.stanford.myheartcounts.MHCStrings
@@ -207,21 +208,25 @@ class PromptedActionsMapperImpl : PromptedActionsMapper {
 
     private fun icon(type: PromptedActionType): ImageVector = when (type) {
         PromptedActionType.CompleteDemographics -> Icons.Default.Badge
+        PromptedActionType.ConnectWearable -> Icons.Default.Watch
         PromptedActionType.VerifyAccountEmail -> Icons.Default.Email
     }
 
     private fun title(type: PromptedActionType): Int = when (type) {
         PromptedActionType.CompleteDemographics -> MHCStrings.prompted_action_demographics_title
+        PromptedActionType.ConnectWearable -> MHCStrings.prompted_action_connect_wearable_title
         PromptedActionType.VerifyAccountEmail -> MHCStrings.prompted_action_verify_email_title
     }
 
     private fun message(type: PromptedActionType): Int = when (type) {
         PromptedActionType.CompleteDemographics -> MHCStrings.prompted_action_demographics_message
+        PromptedActionType.ConnectWearable -> MHCStrings.prompted_action_connect_wearable_message
         PromptedActionType.VerifyAccountEmail -> MHCStrings.prompted_action_verify_email_message
     }
 
     private fun buttonTitle(type: PromptedActionType): Int = when (type) {
         PromptedActionType.CompleteDemographics -> MHCStrings.prompted_action_demographics_button
+        PromptedActionType.ConnectWearable -> MHCStrings.prompted_action_connect_wearable_button
         PromptedActionType.VerifyAccountEmail -> MHCStrings.prompted_action_verify_email_button
     }
 

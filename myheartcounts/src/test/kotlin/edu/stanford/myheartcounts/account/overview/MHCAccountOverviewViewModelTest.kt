@@ -17,6 +17,7 @@ import edu.stanford.myheartcounts.account.feedback.FakeFeedback
 import edu.stanford.myheartcounts.account.overview.WithdrawFromStudyButton.WithdrawalState
 import edu.stanford.myheartcounts.account.overview.kittenmode.FakeKittenMode
 import edu.stanford.myheartcounts.account.overview.kittenmode.ui.CritterOverlay
+import edu.stanford.myheartcounts.healthproviders.FakeWearableProvidersAvailability
 import edu.stanford.myheartcounts.navigation.FakeNavigator
 import edu.stanford.myheartcounts.navigation.MHCRoute
 import edu.stanford.myheartcounts.navigation.NavigationEvent
@@ -565,6 +566,7 @@ class MHCAccountOverviewViewModelTest {
         kittenMode = kittenMode,
         enrolledStudySource = enrolledStudySource,
         promptedActionsSource = promptedActionsSource,
+        wearableProviders = FakeWearableProvidersAvailability(),
         fileUpload = fileUpload,
         mapper = mapper,
     )

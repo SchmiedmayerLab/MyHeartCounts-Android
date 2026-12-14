@@ -23,6 +23,7 @@ data class PromptedAction(
  */
 enum class PromptedActionType(val id: String) {
     CompleteDemographics(id = "demographics"),
+    ConnectWearable(id = "connect-wearable"),
     VerifyAccountEmail(id = "email-verification"),
 }
 

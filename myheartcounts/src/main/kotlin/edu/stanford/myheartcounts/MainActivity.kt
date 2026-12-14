@@ -34,6 +34,8 @@ import edu.stanford.myheartcounts.dashboard.score.HeartHealthScoreScreen
 import edu.stanford.myheartcounts.debug.DebugHost
 import edu.stanford.myheartcounts.demographics.ui.DemographicsScreen
 import edu.stanford.myheartcounts.demographics.ui.DemographicsScreenMode
+import edu.stanford.myheartcounts.healthproviders.HealthProviderAuthorization
+import edu.stanford.myheartcounts.healthproviders.ui.HealthProvidersScreen
 import edu.stanford.myheartcounts.missed.MissedTasksScreen
 import edu.stanford.myheartcounts.navigation.ExternalAppIntentMapper
 import edu.stanford.myheartcounts.navigation.MHCRoute
@@ -78,12 +80,16 @@ class MainActivity : AppCompatActivity() {
     private val schedulerNotifications by dependency<SchedulerNotifications>()
     private val concurrency by dependency<Concurrency>()
     private val externalAppIntents by dependency<ExternalAppIntentMapper>()
+    private val healthProviderAuthorization by dependency<HealthProviderAuthorization>()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
         // A recreated activity is handed its launch intent again, and that open was already recorded.
-        if (savedInstanceState == null) trackNotificationOpen(intent = intent)
+        if (savedInstanceState == null) {
+            trackNotificationOpen(intent = intent)
+            handleRedirect(intent = intent)
+        }
 
         setContent {
             MHCAppTheme {
@@ -98,6 +104,26 @@ class MainActivity : AppCompatActivity() {
         // running arrives here rather than through `onCreate`.
         setIntent(intent)
         trackNotificationOpen(intent = intent)
+        handleRedirect(intent = intent)
+    }
+
+    override fun onStart() {
+        super.onStart()
+        healthProviderAuthorization.onAppForegrounded()
+    }
+
+    override fun onStop() {
+        super.onStop()
+        healthProviderAuthorization.onAppBackgrounded()
+    }
+
+    /**
+     * Hands the backend's redirect at the end of a provider's authorization over, when this launch
+     * came from one.
+     */
+    private fun handleRedirect(intent: Intent) {
+        val url = intent.takeIf { it.action == Intent.ACTION_VIEW }?.dataString ?: return
+        if (healthProviderAuthorization.handleRedirect(url = url)) intent.data = null
     }
 
     /**
@@ -219,6 +245,9 @@ class MainActivity : AppCompatActivity() {
                 }
                 entry<MHCRoute.Comorbidities> {
                     ComorbiditiesScreen()
+                }
+                entry<MHCRoute.HealthProviders> {
+                    HealthProvidersScreen()
                 }
                 entry<MHCRoute.WorkoutPreference> {
                     WorkoutPreferenceScreen(

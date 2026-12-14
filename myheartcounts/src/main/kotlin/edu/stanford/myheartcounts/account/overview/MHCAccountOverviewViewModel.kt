@@ -16,6 +16,7 @@ import edu.stanford.myheartcounts.account.feedback.MHCFeedback
 import edu.stanford.myheartcounts.account.overview.WithdrawFromStudyButton.WithdrawalState
 import edu.stanford.myheartcounts.account.overview.kittenmode.KittenMode
 import edu.stanford.myheartcounts.account.overview.kittenmode.ui.CritterOverlay
+import edu.stanford.myheartcounts.healthproviders.WearableProvidersAvailability
 import edu.stanford.myheartcounts.navigation.MHCRoute
 import edu.stanford.myheartcounts.navigation.NavigationEvent
 import edu.stanford.myheartcounts.navigation.Navigator
@@ -59,6 +60,7 @@ class MHCAccountOverviewViewModel(
     private val kittenMode: KittenMode,
     enrolledStudySource: EnrolledStudySource,
     promptedActionsSource: PromptedActionsSource,
+    wearableProviders: WearableProvidersAvailability,
     fileUpload: ManagedFileUpload,
     private val mapper: MHCAccountOverviewMapper,
 ) : ViewModel() {
@@ -84,6 +86,7 @@ class MHCAccountOverviewViewModel(
             postTrialNudgesOptIn = postTrialNudgesOptIn.asStateFlow(),
             enrolledStudy = enrolledStudySource.enrolledStudy(),
             promptedActions = promptedActionsSource.actions,
+            isWearableProvidersEnabled = wearableProviders.isEnabled,
             isProcessingHealthData = fileUpload.activeCategories.map { categories ->
                 categories.any { it in HEALTH_DATA_CATEGORIES }
             },
@@ -233,6 +236,7 @@ data class MHCAccountOverviewInput(
     val postTrialNudgesOptIn: StateFlow<Boolean>,
     val enrolledStudy: Flow<EnrolledStudy?>,
     val promptedActions: Flow<List<PromptedAction>>,
+    val isWearableProvidersEnabled: Flow<Boolean>,
     val isProcessingHealthData: Flow<Boolean>,
     val scope: CoroutineScope,
     val actionSink: ActionSink<MHCAccountOverviewAction>,
@@ -292,6 +296,13 @@ sealed interface MHCAccountOverviewAction {
      */
     data object SignedConsentFormsSelected : PageSelected {
         override val route = MHCRoute.SignedConsentForms
+    }
+
+    /**
+     * The participant opened the wearable providers they can connect.
+     */
+    data object HealthProvidersSelected : PageSelected {
+        override val route = MHCRoute.HealthProviders
     }
 
     /**

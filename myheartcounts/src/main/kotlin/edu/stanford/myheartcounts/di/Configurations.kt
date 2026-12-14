@@ -209,6 +209,7 @@ fun ConfigurationBuilder.appConfigurations() {
     licenseConfigurations()
     signedConsentFormsConfigurations()
     promptedActionsConfigurations()
+    healthProviderConfigurations()
     studyConfigurations()
     firebaseConfigurations()
     healthConfigurations()
@@ -294,6 +295,7 @@ private fun ConfigurationBuilder.accountOverviewConfigurations() {
         StudyWithdrawalImpl(
             cloudFunctions = dependency(),
             accountService = dependency(),
+            healthProviderManager = dependency(),
         )
     }
     factory<PostTrialNudges> { PostTrialNudgesImpl(account = dependency()) }

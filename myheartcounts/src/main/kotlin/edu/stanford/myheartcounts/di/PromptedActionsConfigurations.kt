@@ -27,6 +27,9 @@ fun ConfigurationBuilder.promptedActionsConfigurations() {
             studyManager = dependency(),
             studyActivation = dependency(),
             rejections = dependency(),
+            wearableProviders = dependency(),
+            healthProviderManager = dependency(),
+            timeProvider = dependency(),
         )
     }
     singleton<PromptedActionRejections> {

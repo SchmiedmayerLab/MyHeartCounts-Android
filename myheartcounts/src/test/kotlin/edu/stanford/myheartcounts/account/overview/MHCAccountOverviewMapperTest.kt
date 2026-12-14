@@ -66,6 +66,7 @@ class MHCAccountOverviewMapperTest {
     private val postTrialNudgesOptIn = MutableStateFlow(false)
     private val enrolledStudy = MutableStateFlow<EnrolledStudy?>(value = null)
     private val isProcessingHealthData = MutableStateFlow(false)
+    private val isWearableProvidersEnabled = MutableStateFlow(false)
 
     @Before
     fun setup() {
@@ -87,6 +88,7 @@ class MHCAccountOverviewMapperTest {
             .containsExactly(
                 "prompted-actions",
                 "study-participation",
+                "connected-devices",
                 "data-processing",
                 "support",
                 "app-info",
@@ -271,6 +273,29 @@ class MHCAccountOverviewMapperTest {
     }
 
     @Test
+    fun `offers the wearables while connecting them is available`() = runTest(UnconfinedTestDispatcher()) {
+        // given
+        isWearableProvidersEnabled.value = true
+
+        // when
+        val row = wearablesRow(scope = backgroundScope)
+        row?.onClick?.invoke()
+
+        // then
+        assertThat(row?.label).isEqualTo(StringResource(MHCStrings.account_wearables))
+        assertThat(pushedActions).containsExactly(MHCAccountOverviewAction.HealthProvidersSelected)
+    }
+
+    @Test
+    fun `offers no wearables while connecting them is unavailable`() = runTest(UnconfinedTestDispatcher()) {
+        // when
+        val row = wearablesRow(scope = backgroundScope)
+
+        // then
+        assertThat(row).isNull()
+    }
+
+    @Test
     fun `reports asking to update the comorbidities through the action sink`() {
         // given
         val section = mapper.map(input = input()).customContent.section(key = "study-participation")
@@ -438,6 +463,7 @@ class MHCAccountOverviewMapperTest {
         enrolledStudy = enrolledStudy,
         promptedActions = promptedActions,
         isProcessingHealthData = isProcessingHealthData,
+        isWearableProvidersEnabled = isWearableProvidersEnabled,
         scope = scope,
         actionSink = actionSink,
     )
@@ -446,6 +472,12 @@ class MHCAccountOverviewMapperTest {
         val section = mapper.map(input = input(scope = scope)).customContent.dynamicSection(key = "study-participation")
         scope.launch { section.collect {} }
         return section.value.rowOrNull<EnrolledStudyRow>(key = "enrolled-study")
+    }
+
+    private fun wearablesRow(scope: CoroutineScope): ItemDisplayRow? {
+        val section = mapper.map(input = input(scope = scope)).customContent.dynamicSection(key = "connected-devices")
+        scope.launch { section.collect {} }
+        return section.value.rowOrNull<ItemDisplayRow>(key = "wearables")
     }
 
     private fun dataProcessingRow(scope: CoroutineScope): DataProcessingRow? {
