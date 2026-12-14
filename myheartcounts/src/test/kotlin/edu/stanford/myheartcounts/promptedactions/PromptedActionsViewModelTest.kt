@@ -12,6 +12,8 @@ import com.google.common.truth.Truth.assertThat
 import edu.stanford.myheartcounts.navigation.FakeNavigator
 import edu.stanford.myheartcounts.navigation.MHCRoute
 import edu.stanford.myheartcounts.navigation.NavigationEvent
+import edu.stanford.myheartcounts.overrides.AppOverrides
+import edu.stanford.myheartcounts.overrides.FakeAppOverridesProvider
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
@@ -34,6 +36,7 @@ class PromptedActionsViewModelTest {
     private val rejections = FakePromptedActionRejections()
     private val navigator = FakeNavigator()
     private val mapper = FakePromptedActionsMapper()
+    private val overridesProvider = FakeAppOverridesProvider()
     private val demographics = PromptedActionFixtures.create(type = PromptedActionType.CompleteDemographics)
     private val verifyEmail = PromptedActionFixtures.create(type = PromptedActionType.VerifyAccountEmail)
 
@@ -149,12 +152,45 @@ class PromptedActionsViewModelTest {
         assertThat(navigator.pushedEvents).isEmpty()
     }
 
+    @Test
+    fun `lists only the pending actions the overrides let through`() = runTest(dispatcher) {
+        // given
+        overridesProvider.setOverrides(
+            overrides = AppOverrides.NONE.copy(
+                promptedActionsFilter = PromptedActionsFilter.Except(ids = setOf(PromptedActionType.CompleteDemographics.id)),
+            ),
+        )
+
+        // when
+        val viewModel = viewModel()
+        runCurrent()
+
+        // then
+        assertThat(viewModel.rows()).hasSize(1)
+    }
+
+    @Test
+    fun `lists every action regardless of the overrides when listing all`() = runTest(dispatcher) {
+        // given
+        overridesProvider.setOverrides(
+            overrides = AppOverrides.NONE.copy(promptedActionsFilter = PromptedActionsFilter.Only(ids = emptySet())),
+        )
+
+        // when
+        val viewModel = viewModel(mode = PromptedActionsMode.All)
+        runCurrent()
+
+        // then
+        assertThat(viewModel.rows()).hasSize(2)
+    }
+
     private fun viewModel(mode: PromptedActionsMode = PromptedActionsMode.Pending) = PromptedActionsViewModel(
         savedStateHandle = SavedStateHandle(mapOf(PromptedActionsViewModel.KEY_MODE to mode.name)),
         source = source,
         rejections = rejections,
         navigator = navigator,
         mapper = mapper,
+        overridesProvider = overridesProvider,
     )
 
     private fun PromptedActionsViewModel.rows() = screen.sections.value.sections.first().actionRows()

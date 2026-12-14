@@ -9,6 +9,7 @@ package edu.stanford.myheartcounts.study
 
 import edu.stanford.myheartcounts.BuildConfig
 import edu.stanford.myheartcounts.model.StudyVariant
+import edu.stanford.myheartcounts.overrides.AppOverridesProvider
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
@@ -29,7 +30,8 @@ import java.io.File
 
 /**
  * Provides the study bundle of each study variant: the one published on the study's backend when it
- * can be downloaded, and the one packaged with the app otherwise.
+ * can be downloaded, and the one packaged with the app otherwise. The app's overrides can select the
+ * packaged bundle, or an archive of their own, instead.
  *
  * The bundle is refreshed whenever the variant changes or a backend becomes available, as it does
  * once a new participant picks their region.
@@ -43,6 +45,7 @@ class MHCStudyBundleProviderImpl(
     private val ioDispatcher: CoroutineDispatcher,
     private val remoteSource: RemoteStudyBundleSource,
     private val packagedSource: PackagedStudyBundleSource,
+    private val overridesProvider: AppOverridesProvider,
 ) : MHCStudyBundleProvider {
     private val logger by groveLogger()
     private val mutex = Mutex()
@@ -93,7 +96,7 @@ class MHCStudyBundleProviderImpl(
     }
 
     private suspend fun refresh(variant: StudyVariant): Result<StudyBundle> =
-        remoteSource.load(archiveName = archiveName(variant = variant))
+        source(variant = variant)
             .onSuccess { bundle ->
                 val previous = mutex.withLock { loaded.put(variant, bundle) }
                 if (previous?.studyDefinition?.studyRevision != bundle.studyDefinition.studyRevision) inform(bundle = bundle)
@@ -104,7 +107,7 @@ class MHCStudyBundleProviderImpl(
      * The published bundle of [variant] when it can be downloaded, the packaged one otherwise.
      */
     private suspend fun load(variant: StudyVariant): Result<StudyBundle> =
-        remoteSource.load(archiveName = archiveName(variant = variant))
+        source(variant = variant)
             .onFailure { logger.w(it) { "Using the packaged $variant study bundle; the published one could not be loaded." } }
             .fold(
                 onSuccess = { Result.success(it) },
@@ -115,6 +118,18 @@ class MHCStudyBundleProviderImpl(
         runCatchingAsync { studyManager.informAboutStudies(listOf(bundle)) }
             .onSuccess { logger.i { "Informed the study manager about revision ${bundle.studyDefinition.studyRevision}." } }
             .onFailure { logger.e(it) { "Failed to inform the study manager about the study bundle." } }
+    }
+
+    /**
+     * [variant]'s bundle from the source the overrides select: the packaged one when they ask for
+     * it, the published one otherwise.
+     */
+    private suspend fun source(variant: StudyVariant): Result<StudyBundle> {
+        val archiveName = archiveName(variant = variant)
+        return when (overridesProvider.currentOverrides.studyBundleOrigin) {
+            StudyBundleOrigin.Packaged -> packagedSource.load(archiveName = archiveName)
+            StudyBundleOrigin.Published, is StudyBundleOrigin.Archive -> remoteSource.load(archiveName = archiveName)
+        }
     }
 
     /**

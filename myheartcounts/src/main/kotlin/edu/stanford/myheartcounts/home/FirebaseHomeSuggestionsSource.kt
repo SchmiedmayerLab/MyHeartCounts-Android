@@ -13,18 +13,20 @@ import com.google.firebase.firestore.Query
 import edu.stanford.myheartcounts.firebase.FirebaseSchema
 import edu.stanford.myheartcounts.firebase.MHCFirestore
 import edu.stanford.myheartcounts.firebase.mhcFirebaseLogger
+import edu.stanford.myheartcounts.overrides.AppOverridesProvider
 import edu.stanford.myheartcounts.promptedactions.PromptedAction
 import edu.stanford.myheartcounts.promptedactions.PromptedActionsSource
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.combine
 import org.grovealliance.core.foundation.TimeProvider
 import org.grovealliance.ui.StringResource
 import java.time.Duration
 
 /**
  * Surfaces the most recent nudge the backend sent the participant, along with the prompted actions
- * of the [promptedActionsSource].
+ * of the [promptedActionsSource] that the app's overrides let through.
  *
  * The backend writes every nudge it sends into `users/{uid}/notificationHistory`, and the Home tab
  * shows the newest one back so a participant who dismissed or missed the notification still sees it.
@@ -33,9 +35,13 @@ class FirebaseHomeSuggestionsSource(
     private val firestore: MHCFirestore,
     private val timeProvider: TimeProvider,
     promptedActionsSource: PromptedActionsSource,
+    overridesProvider: AppOverridesProvider,
 ) : HomeSuggestionsSource {
 
-    override val promptedActions: Flow<List<PromptedAction>> = promptedActionsSource.actions
+    override val promptedActions: Flow<List<PromptedAction>> = combine(
+        promptedActionsSource.actions,
+        overridesProvider.overrides,
+    ) { actions, overrides -> overrides.promptedActionsFilter.apply(actions = actions) }
 
     private val logger by mhcFirebaseLogger()
 

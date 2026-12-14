@@ -14,7 +14,10 @@ import edu.stanford.myheartcounts.dashboard.HeartScoreComponent
 import edu.stanford.myheartcounts.navigation.FakeNavigator
 import edu.stanford.myheartcounts.navigation.MHCRoute
 import edu.stanford.myheartcounts.navigation.NavigationEvent
+import edu.stanford.myheartcounts.overrides.AppOverrides
+import edu.stanford.myheartcounts.overrides.FakeAppOverridesProvider
 import edu.stanford.myheartcounts.standard.FakeMeasurementUnitsProvider
+import edu.stanford.myheartcounts.standard.MeasurementUnits
 import edu.stanford.myheartcounts.standard.health.HealthAccess
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -35,6 +38,7 @@ class HeartScoreEntryViewModelTest {
     @get:Rule
     val mainDispatcherRule = MainDispatcherRule()
     private val unitsProvider = FakeMeasurementUnitsProvider()
+    private val overridesProvider = FakeAppOverridesProvider()
     private val navigator = FakeNavigator()
     private val time = FakeTimeProvider().apply { setNow(Instant.parse("2025-10-26T12:00:00Z")) }
     private val writer = FakeEntryWriter()
@@ -182,12 +186,47 @@ class HeartScoreEntryViewModelTest {
         assertThat(writer.entries).hasSize(1)
     }
 
+    @Test
+    fun `heights and weights are entered in the participant's units without overrides`() {
+        // given
+        unitsProvider.setUnits(units = MeasurementUnits.US)
+
+        // when
+        viewModel()
+
+        // then
+        val form = mapper.input.state.value.form
+        assertThat(form.heightInFeet).isTrue()
+        assertThat(form.weightInPounds).isTrue()
+    }
+
+    @Test
+    fun `unit overrides replace the participant's units`() {
+        // given
+        unitsProvider.setUnits(units = MeasurementUnits.US)
+        overridesProvider.setOverrides(
+            overrides = AppOverrides.NONE.copy(
+                heightUnit = MeasurementUnits.Height.Centimetres,
+                weightUnit = MeasurementUnits.Weight.Kilograms,
+            ),
+        )
+
+        // when
+        viewModel()
+
+        // then
+        val form = mapper.input.state.value.form
+        assertThat(form.heightInFeet).isFalse()
+        assertThat(form.weightInPounds).isFalse()
+    }
+
     private fun viewModel() = HeartScoreEntryViewModel(
         savedStateHandle = saved,
         navigator = navigator,
         writer = writer,
         healthAccess = access,
         unitsProvider = unitsProvider,
+        overridesProvider = overridesProvider,
         timeProvider = time,
         mapper = mapper,
     )
