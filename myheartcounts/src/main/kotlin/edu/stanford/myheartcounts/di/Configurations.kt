@@ -205,6 +205,7 @@ fun ConfigurationBuilder.appConfigurations() {
     // until the switch back to Production before the actual release (ROADMAP T65).
     singleton { AppEnvironment.Testing }
     featureFlagConfigurations()
+    appOverridesConfigurations()
     debugConfigurations()
     licenseConfigurations()
     signedConsentFormsConfigurations()
@@ -582,6 +583,7 @@ private fun ConfigurationBuilder.homeConfigurations() {
             firestore = dependency(),
             timeProvider = dependency(),
             promptedActionsSource = dependency(),
+            overridesProvider = dependency(),
         )
     }
     heartHealthConfigurations()

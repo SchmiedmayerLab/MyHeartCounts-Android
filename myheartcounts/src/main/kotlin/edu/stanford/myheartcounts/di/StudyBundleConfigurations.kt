@@ -11,6 +11,7 @@ import edu.stanford.myheartcounts.study.MHCStudyBundleProvider
 import edu.stanford.myheartcounts.study.MHCStudyBundleProviderImpl
 import edu.stanford.myheartcounts.study.NetworkConnectivityProvider
 import edu.stanford.myheartcounts.study.NetworkConnectivityProviderImpl
+import edu.stanford.myheartcounts.study.OverridableStudyBundleArchiveSource
 import edu.stanford.myheartcounts.study.PackagedStudyBundleSource
 import edu.stanford.myheartcounts.study.PackagedStudyBundleSourceImpl
 import edu.stanford.myheartcounts.study.RemoteStudyBundleSource
@@ -36,6 +37,7 @@ fun ConfigurationBuilder.studyBundleConfigurations() {
             ioDispatcher = dependency<Concurrency>().ioDispatcher(),
             remoteSource = dependency(),
             packagedSource = dependency(),
+            overridesProvider = dependency(),
         )
     }
     factory<PackagedStudyBundleSource> { PackagedStudyBundleSourceImpl(context = appContext()) }
@@ -48,6 +50,13 @@ fun ConfigurationBuilder.studyBundleConfigurations() {
         )
     }
     singleton<StudyBundleArchiveSource> {
+        OverridableStudyBundleArchiveSource(
+            publishedSource = dependency(identifier = PUBLISHED_ARCHIVE_SOURCE),
+            overridesProvider = dependency(),
+            ioDispatcher = dependency<Concurrency>().ioDispatcher(),
+        )
+    }
+    singleton<StudyBundleArchiveSource>(identifier = PUBLISHED_ARCHIVE_SOURCE) {
         StudyBundleArchiveSourceImpl(
             firebaseAppConfiguration = dependency(),
             firestore = dependency(),
@@ -56,3 +65,8 @@ fun ConfigurationBuilder.studyBundleConfigurations() {
     singleton<NetworkConnectivityProvider> { NetworkConnectivityProviderImpl(context = appContext()) }
     module<StudyBundleRefreshScheduler> { StudyBundleRefreshSchedulerImpl(context = appContext()) }
 }
+
+/**
+ * Identifies the archive source that downloads the bundles published on the study's backend.
+ */
+private const val PUBLISHED_ARCHIVE_SOURCE = "published"

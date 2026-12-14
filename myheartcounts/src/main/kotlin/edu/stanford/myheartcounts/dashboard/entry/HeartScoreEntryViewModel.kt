@@ -15,6 +15,7 @@ import edu.stanford.myheartcounts.dashboard.HeartScoreComponent
 import edu.stanford.myheartcounts.navigation.MHCRoute
 import edu.stanford.myheartcounts.navigation.NavigationEvent
 import edu.stanford.myheartcounts.navigation.Navigator
+import edu.stanford.myheartcounts.overrides.AppOverridesProvider
 import edu.stanford.myheartcounts.standard.MeasurementUnits
 import edu.stanford.myheartcounts.standard.MeasurementUnitsProvider
 import edu.stanford.myheartcounts.standard.health.HealthAccess
@@ -32,6 +33,8 @@ import java.util.UUID
 
 /**
  * Keeps a manual measurement editable across recreation and closes only after a successful save.
+ *
+ * Heights and weights are entered in the participant's units, unless the app's overrides name others.
  */
 @Suppress("detekt:LongParameterList")
 class HeartScoreEntryViewModel(
@@ -40,6 +43,7 @@ class HeartScoreEntryViewModel(
     private val writer: HeartScoreEntryWriter,
     private val healthAccess: HealthAccess,
     private val unitsProvider: MeasurementUnitsProvider,
+    private val overridesProvider: AppOverridesProvider,
     private val timeProvider: TimeProvider,
     private val mapper: HeartScoreEntryContentMapper,
 ) : ViewModel() {
@@ -61,9 +65,21 @@ class HeartScoreEntryViewModel(
         layout = mapped.layout,
     )
 
+    /**
+     * The participant's units, with the ones the app's overrides name in their place.
+     */
+    private fun entryUnits(): MeasurementUnits {
+        val overrides = overridesProvider.currentOverrides
+        val participantUnits = unitsProvider.currentUnits
+        return participantUnits.copy(
+            height = overrides.heightUnit ?: participantUnits.height,
+            weight = overrides.weightUnit ?: participantUnits.weight,
+        )
+    }
+
     private fun restoredForm(): HeartScoreEntryForm {
         val locale = Locale.getDefault()
-        val units = unitsProvider.currentUnits
+        val units = entryUnits()
         val heightInFeet = units.height == MeasurementUnits.Height.FeetAndInches
         val id = savedStateHandle.get<String>("entryId") ?: UUID.randomUUID().toString().also { savedStateHandle["entryId"] = it }
         return HeartScoreEntryForm(

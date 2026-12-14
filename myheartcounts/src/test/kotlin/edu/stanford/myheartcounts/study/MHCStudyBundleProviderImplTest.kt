@@ -9,6 +9,8 @@ package edu.stanford.myheartcounts.study
 
 import com.google.common.truth.Truth.assertThat
 import edu.stanford.myheartcounts.BuildConfig
+import edu.stanford.myheartcounts.overrides.AppOverrides
+import edu.stanford.myheartcounts.overrides.FakeAppOverridesProvider
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
@@ -35,6 +37,7 @@ class MHCStudyBundleProviderImplTest {
     private val variantProvider = FakeStudyVariantProvider()
     private val remoteSource = FakeRemoteStudyBundleSource()
     private val packagedSource = FakePackagedStudyBundleSource()
+    private val overridesProvider = FakeAppOverridesProvider()
     private val packaged: StudyBundle by lazy { bundle(name = "packaged") }
     private val published: StudyBundle by lazy { bundle(name = "published") }
     private val newer: StudyBundle by lazy { bundle(name = "newer", revisionOffset = 1) }
@@ -54,6 +57,34 @@ class MHCStudyBundleProviderImplTest {
 
         // then
         assertThat(bundle).isSameInstanceAs(published)
+    }
+
+    @Test
+    fun `uses the packaged bundle when the overrides select it`() = scope.runTest {
+        // given
+        remoteSource.setResult(result = Result.success(published))
+        overridesProvider.setOverrides(overrides = AppOverrides.NONE.copy(studyBundleOrigin = StudyBundleOrigin.Packaged))
+
+        // when
+        val bundle = provider().get().getOrThrow()
+
+        // then
+        assertThat(bundle).isSameInstanceAs(packaged)
+    }
+
+    @Test
+    fun `refreshes from the packaged bundle when the overrides select it`() = scope.runTest {
+        // given
+        remoteSource.setResult(result = Result.success(published))
+        val provider = provider()
+        provider.get().getOrThrow()
+        overridesProvider.setOverrides(overrides = AppOverrides.NONE.copy(studyBundleOrigin = StudyBundleOrigin.Packaged))
+
+        // when
+        val bundle = provider.refresh().getOrThrow()
+
+        // then
+        assertThat(bundle).isSameInstanceAs(packaged)
     }
 
     @Test
@@ -131,6 +162,7 @@ class MHCStudyBundleProviderImplTest {
         ioDispatcher = StandardTestDispatcher(scheduler = scope.testScheduler),
         remoteSource = remoteSource,
         packagedSource = packagedSource,
+        overridesProvider = overridesProvider,
     )
 
     /**

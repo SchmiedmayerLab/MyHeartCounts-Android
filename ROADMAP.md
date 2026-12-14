@@ -38,16 +38,16 @@ against the code before acting on it.
 
 ## Progress
 
-As of 2026-12-11. A ticket counts as done once it is ✅ here. Parity progress counts the `T` and `G`
+As of 2026-12-14. A ticket counts as done once it is ✅ here. Parity progress counts the `T` and `G`
 tickets only; the Android-only `A` tickets (section 5.2) are tracked on their own.
 
 | | Done | Total | |
 |---|---|---|---|
-| App tickets (`T`) | 66 | 98 | 67% |
+| App tickets (`T`) | 67 | 98 | 68% |
 | Grove tickets (`G`) | 19 | 24 | 79% |
-| **Parity tickets (`T` + `G`)** | **85** | **122** | **70%** |
+| **Parity tickets (`T` + `G`)** | **86** | **122** | **70%** |
 | Android-only tickets (`A`, not counted above) | 6 | 13 | 46% |
-| Feature parity (rows of 2.1–2.13, without ➖, 💤 and the Android-only rows) | 89 ✅ · 21 🟡 · 24 ❌ | 134 | 66% (74% counting 🟡 as half) |
+| Feature parity (rows of 2.1–2.13, without ➖, 💤 and the Android-only rows) | 90 ✅ · 22 🟡 · 22 ❌ | 134 | 67% (75% counting 🟡 as half) |
 
 | Phase | Done | Open |
 |---|---|---|
@@ -60,7 +60,7 @@ tickets only; the Android-only `A` tickets (section 5.2) are tracked on their ow
 | 7. Heart Health dashboard | 6 / 12 | T44, T84, T85, T96–T98 |
 | 8. Consent renewal | 0 / 1 | T47 |
 | 9. Localization | 1 / 2 | T48 |
-| 10. Tooling and optional platform work | 2 / 8 | T49–T53, T103 |
+| 10. Tooling and optional platform work | 3 / 8 | T49, T51–T53, T103 |
 | Grove | 19 / 24 | G05 (only if D4 is yes), G18, G19, G26, G29 |
 | Android-only (section 5.2, outside the phases) | 6 / 13 | A06–A12 |
 
@@ -156,7 +156,7 @@ logic, and the consent PDF.
 | Region-specific website and privacy-policy URLs | `MyHeartCounts+Website.swift` | ✅ Done | `model/StudyVariant` carries each variant's homepage; the privacy policy website (Stanford only, since Imperial shows the bundle's privacy notice) lives in `privacy/PrivacyPolicySource` (T72); Home and the account sheet send `NavigationEvent.OpenStudyHomepage`, which `MainActivity` resolves against the current variant; privacy policy links open the `MHCRoute.PrivacyPolicy` sheet (T72); onboarding's in-app sheets pick the variant themselves (T63) |
 | Background app refresh every 12 h to update the study definition | `Modules/AppRefresh.swift` | ✅ Done | `study/StudyBundleRefreshScheduler` runs `StudyBundleRefreshWorker` every 12 hours on a network connection (T08) |
 | Background task infrastructure | `Modules/MHCBackgroundTasks.swift` | ✅ Done | WorkManager (`HealthUploadWorker`) |
-| Feature flags / launch options (disable Firebase, override config, study-bundle selector, unit overrides, prompted-action filter, force debug) | `SharedContext/FeatureFlags.swift`, `MyHeartCountsShared/Launch Options/*` | ❌ Missing | Tooling (T49/T50) |
+| Feature flags / launch options (disable Firebase, override config, study-bundle selector, unit overrides, prompted-action filter, force debug) | `SharedContext/FeatureFlags.swift`, `MyHeartCountsShared/Launch Options/*` | 🟡 Partial | T50: the study-bundle selector, unit overrides and prompted-action filter are `overrides/AppOverrides`, set by instrumented tests (`androidTest/…/testenvironment`). Force debug waits for T49. Disabling Firebase and overriding its config don't apply: the Firebase emulator is a build input (`-Pmhc.firebaseEmulatorHost`) |
 | Localization: English, Spanish, en-GB | `Resources/Localizable.xcstrings` | 🟡 Partial | `res/values-en-rGB` overrides the 11 strings whose British spelling differs (landed with T63); Spanish is missing (T48) |
 | Full-screen error naming the cause when the Firebase configuration can't be loaded at launch; onboarding stays hidden behind it | `MyHeartCountsDelegate.launchState`, `Root View/RootView.swift` (#238) | ✅ Done | `MainActivityViewModel` checks the launch configuration; `MainActivity` shows an error screen with Try Again instead of the app. T80 |
 | Check for app update (App Store / TestFlight) | `Utils/CheckForUpdatesButton.swift` | ❌ Missing | Android equivalent: Play Store link / in-app updates |
@@ -346,7 +346,7 @@ logic, and the consent PDF.
 |---|---|---|---|
 | Debug form: demographics, memory usage, upload notifications toggle, notification status, pending local notifications, trigger remote nudge (`notificationBacklog`), bulk-export control, staging DB stats, background task log, file upload queue, scheduler stats, file browser, reset rejected actions, answer questionnaire, check for update | `Utils/Debug Stuff/*` | ❌ Missing | `debug/DebugSheet` (shake, testing environment only; A09) shows app info, Health Connect info and feature flags, none of the items listed here (T49) |
 | Debug "will/did upload" local notifications | `MyHeartCountsStandard+HealthKit.swift` | ❌ Missing | |
-| UI test environment setup (reset, test-account login/sign-up, enroll, prefilled details) | `Modules/SetupTestEnvironment*.swift`, `MyHeartCountsShared/Launch Options/*` | ❌ Missing | Android has unit, screenshot and Firebase instrumented tests instead |
+| UI test environment setup (reset, test-account login/sign-up, enroll, prefilled details) | `Modules/SetupTestEnvironment*.swift`, `MyHeartCountsShared/Launch Options/*` | ✅ Done | T50: `TestEnvironmentRule` / `TestEnvironmentSetup` in `androidTest/…/testenvironment`, configured in code or by instrumentation arguments |
 | Demo data and screenshot mode | `Utils/Demo/DemoSetup.swift`, `SharedContext/Screenshotting.swift`, `make_screenshots` | ❌ Missing | |
 | iOS-specific workarounds (sheet re-hosting, tab-bar accessibility) | `Utils/SwiftUI/RootSheetRouting.swift`, `TabBarAccessibilityFix.swift` | ➖ N/A | |
 
@@ -406,7 +406,7 @@ ticket is: merge in Grove, bump the pin, then use it in MHC.
 | 7 | T41–T43 ✅, T44 🟡, T45–T46 ✅, T77 ✅, T84, T85, T96–T98 | G07 ✅ (for T43/T44/T45), G13 ✅ (for T45), G19 (for T85's exchange records), G31 ✅ (for T96's height in feet and inches) |
 | 8 | T47 | — |
 | 9 | T48 🟡, T91 ✅ | G10 ✅ (Grove side) |
-| 10 | T49–T53, T67 ✅, T81 ✅, T103 | G05 (for T53, only if D4 is yes) |
+| 10 | T49, T50 ✅, T51–T53, T67 ✅, T81 ✅, T103 | G05 (for T53, only if D4 is yes) |
 
 G12 (an encrypted-storage bug) blocked no ticket; it is done ✅.
 Android-only work (`A` tickets, section 5.2) sits outside the phases and blocks no `T` or `G` ticket.
@@ -1232,10 +1232,11 @@ On Android the questionnaires are FHIR `Questionnaire`s built in the app and sho
 **Description:** Enable debug mode from the `enableAppDebugMode` account key (plus a debug-build override and a remembered last value). Add a debug screen with: upload queue and staging DB stats, upload worker log, notification status and FCM token (copyable), a trigger for a test remote nudge (`notificationBacklog`), historical export control and reset, scheduler stats, reset of rejected prompted actions, "answer questionnaire" shortcuts, optional "will/did upload" notifications, and the 30-second walk test. Since the re-audit iOS also exports its background task log (#232), shows the study variant and backend in the extended app info (#231), and, in debug and test builds, replaces the app with an error screen when the build, the local enrollment and the account disagree on the study variant (`StudyVariantConsistencyCheck`). iOS: `Utils/Debug Stuff/*`.
 **Acceptance:** Debug features are hidden unless debug mode is on.
 
-#### T50: Test-environment setup for instrumented UI tests
+#### T50: Test-environment setup for instrumented UI tests ✅ Done
 **Tags:** `dev-tooling`, `tooling`
 **Description:** Instrumentation arguments equivalent to the iOS launch options: reset data, log in or sign up a test account against the emulator, enroll, prefill demographics and consent version, choose the study bundle source (bundled / Firebase / URL), unit overrides, prompted-action filter. iOS: `SetupTestEnvironment*.swift`, `MyHeartCountsShared/Launch Options/*`.
 **Acceptance:** UI tests can start directly in an enrolled state.
+**As built:** Android instrumentation runs in the app's own process, which Grove has already configured before a test starts, so the setup lives on the test side instead of in an app module reading launch arguments: `TestEnvironmentRule` (androidTest `testenvironment/`) runs `TestEnvironmentSetup` through the app's own services and only then launches `MainActivity`, which therefore opens in the Study. There is no "setting up" launch screen and no early file wipe. In order, the setup puts the overrides into effect, configures the US backend, waits until `MHCStandard.handledSignInState` (new: the last sign-in state whose handling, sign-out cleanup included, has finished) matches the account, signs out on `reset` or for another user and waits for the cleanup, clears onboarding, the study tab, rejected prompted actions and the variant, signs in or signs up (on `InvalidCredentials` or `UserNotFound`, as Leland Stanford with the chosen variant) and adopts the account's variant, grants the Health Connect and notification permissions, reloads the bundle, enrolls through `StudyEnroller`, records the consent version (the override, or the bundle's version and date when the account has none), the trial opt-in, Walk and a 09:00 nudge time, writes the iOS demographics through `DemographicsCodec` (US answers for both variants, as on iOS, so an Imperial account still lacks UK ethnicity), and marks onboarding complete. A published bundle that cannot be downloaded leaves the packaged one in use, as iOS falls back to its bundled one; an explicitly chosen bundle has to load. `TestEnvironmentConfig.enrolledParticipant()` (reset, random participant, every prompted action hidden) is the default, as in iOS `MHCTestCase`. `TestEnvironmentArgumentsParser` applies instrumentation arguments with the iOS names and grammar on top: `setupTestEnvironment` (`reset`, `login-and-enroll[:random|:<email>;<password>]`, comma-separated because an instrumentation argument is one string), `studyVariant`, `studyBundle`, `heightInputUnitOverride`, `weightInputUnitOverride`, `prompted-actions-filter`, `supplyDemographicsWhenCreatingTestAccount` and `overrideLastSignedConsentVersion`. The values the app reads at runtime are `overrides/AppOverrides` behind `AppOverridesProvider`: fixed to none in production, changeable (`ConfigurableAppOverridesProvider`) in the testing environment, like the feature flags. `StudyBundleOrigin.Packaged` makes `MHCStudyBundleProviderImpl` load and refresh only the packaged bundle, and `Archive` makes `OverridableStudyBundleArchiveSource` fetch an `http(s)` URL or an absolute path instead of the published archive. The unit overrides apply to dashboard entry only (`HeartScoreEntryViewModel`), as on iOS, and the prompted-action filter to the Home card (`FirebaseHomeSuggestionsSource`) and its pending list, not to the account sheet's full list. Not ported: `triggerConsentRenewalIfNeverSigned` (T47), `forceEnableDebugMode` (T49), `disableFirebase` / `overrideFirebaseConfig` / `useFirebaseEmulator` (the emulator is a build input, `-Pmhc.firebaseEmulatorHost`), and the clinical-record, SensorKit, bulk-export and upload options, which don't apply. Deleting the app's health samples isn't needed, because the app only reads Health Connect. Covered by `PromptedActionsFilterTest`, new cases in `MHCStudyBundleProviderImplTest`, `HeartScoreEntryViewModelTest` and `PromptedActionsViewModelTest`, `TestEnvironmentArgumentsParserTest`, and, against the Firebase emulator on an Android 16 emulator, `TestEnvironmentSetupTest`, `TestEnvironmentLaunchTest` and `TestEnvironmentPromptedActionsTest`. These cover a new participant, signing in again, a reset straight after an enrolled run, Stanford → Imperial → Stanford in one process, demographics left out, a given consent version, the launch into the Study, and the prompted-actions card.
 
 #### T51: Demo data and screenshot mode
 **Tags:** `dev-tooling`, `tooling`
@@ -1596,7 +1597,7 @@ Requirements:
 
 | Group | ✅ | 🟡 | ❌ | ➖ / 💤 |
 |---|---|---|---|---|
-| App shell and lifecycle | 12 | 2 | 3 | – |
+| App shell and lifecycle | 12 | 3 | 2 | – |
 | Onboarding | 20 | 5 | 0 | 1 💤 |
 | Consent lifecycle | – | 1 | 1 | – |
 | Account and settings | 15 | 2 | 3 | 1 ➖ |
@@ -1608,7 +1609,7 @@ Requirements:
 | Heart Health dashboard | 9 | 3 | 5 | – |
 | Health data | 5 | 3 | 2 | 3 ➖ |
 | Backend, notifications, environment | 7 | 0 | 0 | – |
-| Tooling | – | – | 4 | 1 ➖ |
+| Tooling | 1 | – | 3 | 1 ➖ |
 
 Counts are feature rows from sections 2.1–2.13, excluding the Android-only rows. The foundations are solid: Firebase per region, account, eligibility and waitlist, consent
 upload, launch routing, withdrawal, the Home and Tasks tabs with missed tasks, questionnaires, push tokens

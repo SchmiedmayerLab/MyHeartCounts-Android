@@ -138,6 +138,7 @@ private fun ConfigurationBuilder.participantDataViewModels() {
             rejections = dependency(),
             navigator = dependency(),
             mapper = dependency(),
+            overridesProvider = dependency(),
         )
     }
     viewModel {
@@ -247,6 +248,7 @@ private fun ConfigurationBuilder.dashboardViewModels() {
             writer = dependency(),
             healthAccess = dependency(),
             unitsProvider = dependency(),
+            overridesProvider = dependency(),
             timeProvider = dependency(),
             mapper = dependency(),
         )

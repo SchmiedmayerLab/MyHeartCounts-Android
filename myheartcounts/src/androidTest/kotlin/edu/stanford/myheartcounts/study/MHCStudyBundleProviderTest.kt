@@ -12,6 +12,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.common.truth.Truth.assertThat
 import edu.stanford.myheartcounts.model.StudyVariant
+import edu.stanford.myheartcounts.overrides.DefaultAppOverridesProvider
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -62,6 +63,7 @@ class MHCStudyBundleProviderTest {
                 Result.failure(StudyBundleLoadException.NoBackend())
         },
         packagedSource = PackagedStudyBundleSourceImpl(context = context),
+        overridesProvider = DefaultAppOverridesProvider(),
     )
 
     @Test

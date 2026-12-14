@@ -13,6 +13,9 @@ import edu.stanford.myheartcounts.healthstats.HealthStatsSync
 import edu.stanford.myheartcounts.notification.MHCPushTokenSynchronizer
 import edu.stanford.myheartcounts.standard.health.HealthUploadWorker
 import edu.stanford.myheartcounts.standard.health.MHCHealthDataHandler
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import org.grovealliance.account.Account
 import org.grovealliance.account.observeIsSignedIn
@@ -55,6 +58,16 @@ class MHCStandard : Standard, HealthConstraint {
 
     private val ioScope by lazy { concurrency.ioCoroutineScope() }
     private val logger by mhcFirebaseLogger()
+    private val handledSignInStateFlow = MutableStateFlow<Boolean?>(null)
+
+    /**
+     * Whether a participant was signed in as of the last sign-in state change whose handling has
+     * finished, including the cleanup after a sign-out; `null` until the first state is handled,
+     * which is only once Firebase is configured.
+     *
+     * While it differs from the account's current state, a change is still being handled.
+     */
+    val handledSignInState: StateFlow<Boolean?> = handledSignInStateFlow.asStateFlow()
 
     override fun configure() {
         ioScope.launch {
@@ -81,6 +94,7 @@ class MHCStandard : Standard, HealthConstraint {
                     logger.e(throwable) { "Handling a sign-in state change failed; waiting for the next one." }
                 }
                 wasSignedIn = isSignedIn
+                handledSignInStateFlow.value = isSignedIn
             }
         }
     }
