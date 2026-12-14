@@ -5,7 +5,7 @@
 //
 // SPDX-License-Identifier: MIT
 
-package edu.stanford.myheartcounts.onboarding.participantinformation.ui
+package edu.stanford.myheartcounts.ui.participantinformation
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column

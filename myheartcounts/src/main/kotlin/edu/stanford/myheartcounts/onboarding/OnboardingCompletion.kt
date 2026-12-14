@@ -7,6 +7,9 @@
 
 package edu.stanford.myheartcounts.onboarding
 
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import org.grovealliance.storage.local.KeyValueStorage
 
 /**
@@ -18,7 +21,12 @@ import org.grovealliance.storage.local.KeyValueStorage
 interface OnboardingCompletion {
 
     /**
-     * Whether onboarding has been completed since the last sign-out.
+     * Whether onboarding has been completed since the last sign-out, updated whenever that changes.
+     */
+    val completion: StateFlow<Boolean>
+
+    /**
+     * The current value of [completion].
      */
     val isComplete: Boolean
 
@@ -39,16 +47,21 @@ interface OnboardingCompletion {
 class OnboardingCompletionImpl(
     private val storage: KeyValueStorage,
 ) : OnboardingCompletion {
+    private val _completion = MutableStateFlow(storage.getBoolean(key = KEY_ONBOARDING_COMPLETE, default = false))
+
+    override val completion: StateFlow<Boolean> = _completion.asStateFlow()
 
     override val isComplete: Boolean
-        get() = storage.getBoolean(key = KEY_ONBOARDING_COMPLETE, default = false)
+        get() = _completion.value
 
     override fun markComplete() {
         storage.putBoolean(key = KEY_ONBOARDING_COMPLETE, value = true)
+        _completion.value = true
     }
 
     override fun reset() {
         storage.delete(key = KEY_ONBOARDING_COMPLETE)
+        _completion.value = false
     }
 
     private companion object {

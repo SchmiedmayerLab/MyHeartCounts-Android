@@ -13,6 +13,7 @@ import androidx.activity.compose.setContent
 import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -27,6 +28,7 @@ import edu.stanford.myheartcounts.account.overview.MHCAccountOverviewScreen
 import edu.stanford.myheartcounts.account.verifyemail.ui.VerifyEmailScreen
 import edu.stanford.myheartcounts.comorbidities.ui.ComorbiditiesScreen
 import edu.stanford.myheartcounts.consentforms.ui.SignedConsentFormsScreen
+import edu.stanford.myheartcounts.consentrenewal.ui.ConsentRenewalScreen
 import edu.stanford.myheartcounts.dashboard.detail.HeartScoreDetailScreen
 import edu.stanford.myheartcounts.dashboard.entry.HeartScoreEntryScreen
 import edu.stanford.myheartcounts.dashboard.pastdata.PastTimedWalkTestResultsScreen
@@ -168,7 +170,12 @@ class MainActivity : AppCompatActivity() {
             is MainActivityState.Content -> current.initialRoot
         }
         val backStack = rememberNavBackStack(initialRoot)
+        val consentRenewal by viewModel.consentRenewal.collectAsStateWithLifecycle()
         NavigationEvents(backStack = backStack)
+        ConsentRenewalPresentation(
+            backStack = backStack,
+            renewal = consentRenewal,
+        )
 
         NavDisplay(
             backStack = backStack,
@@ -251,10 +258,29 @@ class MainActivity : AppCompatActivity() {
                 sheet<MHCRoute.ParticipationStats> {
                     ParticipationStatsScreen()
                 }
+                modal<MHCRoute.ConsentRenewal> { route ->
+                    ConsentRenewalScreen(version = route.version)
+                }
             }
         )
 
         DebugHost()
+    }
+
+    /**
+     * Keeps [renewal] on the back stack while it is pending and the study is shown, and removes any
+     * other consent renewal, so a renewal for a newer version replaces the one shown.
+     */
+    @Composable
+    private fun ConsentRenewalPresentation(
+        backStack: NavBackStack<NavKey>,
+        renewal: MHCRoute.ConsentRenewal?,
+    ) {
+        val root = backStack.firstOrNull()
+        LaunchedEffect(renewal, root) {
+            backStack.removeAll { it is MHCRoute.ConsentRenewal && it != renewal }
+            if (renewal != null && root == MHCRoute.Root.Study && renewal !in backStack) backStack.add(renewal)
+        }
     }
 
     @Composable

@@ -9,10 +9,12 @@ package edu.stanford.myheartcounts.study
 
 import com.google.common.truth.Truth.assertThat
 import edu.stanford.myheartcounts.BuildConfig
+import edu.stanford.myheartcounts.model.StudyVariant
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.grovealliance.core.foundation.FakeLocaleProvider
 import org.grovealliance.study.FakeStudyManager
@@ -121,6 +123,55 @@ class MHCStudyBundleProviderImplTest {
 
         // then
         assertThat(provider.get().getOrThrow()).isSameInstanceAs(published)
+    }
+
+    @Test
+    fun `publishes the bundle once it is loaded`() = scope.runTest {
+        // given
+        remoteSource.setResult(result = Result.failure(StudyBundleLoadException.UnableToFetch(cause = IllegalStateException())))
+        val provider = provider()
+
+        // when
+        provider.get()
+        advanceUntilIdle()
+        runCurrent()
+
+        // then
+        assertThat(provider.bundle.value).isSameInstanceAs(packaged)
+        assertThat(provider.currentBundle).isSameInstanceAs(packaged)
+    }
+
+    @Test
+    fun `publishes a refreshed bundle`() = scope.runTest {
+        // given
+        remoteSource.setResult(result = Result.failure(StudyBundleLoadException.UnableToFetch(cause = IllegalStateException())))
+        val provider = provider()
+        provider.get()
+        remoteSource.setResult(result = Result.success(newer))
+
+        // when
+        provider.refresh()
+        advanceUntilIdle()
+        runCurrent()
+
+        // then
+        assertThat(provider.bundle.value).isSameInstanceAs(newer)
+    }
+
+    @Test
+    fun `publishes nothing for a variant whose bundle is not loaded yet`() = scope.runTest {
+        // given
+        val provider = provider()
+        provider.get()
+
+        // when
+        variantProvider.select(variant = StudyVariant.Imperial)
+        advanceUntilIdle()
+        runCurrent()
+
+        // then
+        assertThat(provider.bundle.value).isNull()
+        assertThat(provider.currentBundle).isNull()
     }
 
     private fun provider() = MHCStudyBundleProviderImpl(

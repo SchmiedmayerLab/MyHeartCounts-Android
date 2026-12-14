@@ -223,6 +223,9 @@ SPDX-License-Identifier: MIT
     <string name="onboarding_consent_title">Consent</string>
     <string name="onboarding_consent_share_error">The consent form could not be shared. Please try again.</string>
     <string name="onboarding_consent_upload_error">Your consent could not be saved. Please check your connection and try again.</string>
+    <string name="consent_renewal_title">Consent Renewal</string>
+    <string name="consent_renewal_message">Our Study Consent document has been updated since you last signed it.\n\nPlease review the new Consent document and sign it again.</string>
+    <string name="consent_renewal_message_with_date">Our Study Consent document has been updated since you last signed it on %1$s.\n\nPlease review the new Consent document and sign it again.</string>
     <string name="onboarding_enrollment_error">You could not be enrolled in the study. Please check your connection and try again.</string>
 
     <!-- Notifications -->
@@ -498,6 +501,8 @@ SPDX-License-Identifier: MIT
     <string name="feature_flag_uk_study_testing_description" translatable="false">Lets participants in the United Kingdom join the Imperial study on the US backend instead of the launch waitlist.</string>
     <string name="feature_flag_fhir_exchange_upload_title" translatable="false">FHIR Exchange Upload</string>
     <string name="feature_flag_fhir_exchange_upload_description" translatable="false">Uploads health data as FHIR exchange Bundles and deletions as retractions, instead of per-sample observations.</string>
+    <string name="feature_flag_consent_renewal_if_never_signed_title" translatable="false">Consent Renewal If Never Signed</string>
+    <string name="feature_flag_consent_renewal_if_never_signed_description" translatable="false">Asks participants whose account records no signed consent version to sign the consent again after onboarding.</string>
 
 
     <!-- Comorbidities -->

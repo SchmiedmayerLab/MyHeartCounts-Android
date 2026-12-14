@@ -8,10 +8,12 @@
 package edu.stanford.myheartcounts.standard.consent
 
 /**
- * A [MHCConsentSigning] whose answer is set directly; signing is required until told otherwise.
+ * A [MHCConsentSigning] whose answers are set directly; signing is required until told otherwise,
+ * and the renewal requirement is undetermined.
  */
 class FakeConsentSigning : MHCConsentSigning {
     private var isRequired = true
+    private var renewalRequirement: ConsentRenewalRequirement = ConsentRenewalRequirement.Undetermined
 
     /**
      * Sets what [isSigningRequired] returns.
@@ -20,5 +22,14 @@ class FakeConsentSigning : MHCConsentSigning {
         isRequired = required
     }
 
+    /**
+     * Sets what [renewalRequirement] returns.
+     */
+    fun setRenewalRequirement(requirement: ConsentRenewalRequirement) {
+        renewalRequirement = requirement
+    }
+
     override suspend fun isSigningRequired(): Boolean = isRequired
+
+    override suspend fun renewalRequirement(): ConsentRenewalRequirement = renewalRequirement
 }

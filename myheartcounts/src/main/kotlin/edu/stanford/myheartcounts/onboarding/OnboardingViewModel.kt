@@ -61,8 +61,6 @@ import org.grovealliance.account.AccountLoginScreen
 import org.grovealliance.account.AccountService
 import org.grovealliance.account.firebase.FirebaseAuthProvider
 import org.grovealliance.consent.ConsentFormState
-import org.grovealliance.consent.ConsentResponses
-import org.grovealliance.consent.ConsentScreen
 import org.grovealliance.core.coroutines.runCatchingAsync
 import org.grovealliance.core.logging.groveLogger
 import org.grovealliance.health.HealthConnectAvailability
@@ -700,24 +698,6 @@ data class LoginStep(
             footer = footer,
             onSuccess = onSuccess,
             onDismiss = onDismiss,
-        )
-    }
-}
-
-/**
- * The consent step content. [onConsent] receives the collected [ConsentResponses] once the document
- * is fully signed; [onFormChanged] receives the form's state whenever a response or its completion
- * changes.
- */
-data class ConsentStep(
-    val onConsent: suspend (ConsentResponses) -> Unit,
-    val onFormChanged: (ConsentFormState) -> Unit,
-) : ComposableContent {
-    @Composable
-    override fun Content(modifier: Modifier) {
-        ConsentScreen(
-            onConsent = onConsent,
-            onFormChanged = onFormChanged,
         )
     }
 }

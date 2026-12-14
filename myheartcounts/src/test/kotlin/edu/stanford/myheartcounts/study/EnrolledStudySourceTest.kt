@@ -25,7 +25,9 @@ class EnrolledStudySourceTest {
     private val variantProvider = FakeStudyVariantProvider()
     private val source = EnrolledStudySourceImpl(
         studyManager = studyManager,
-        studyBundleProvider = FakeMHCStudyBundleProvider().apply { setBundle(bundle = Result.success(bundle)) },
+        studyBundleProvider = FakeMHCStudyBundleProvider().apply {
+            setBundle(bundle = Result.success(this@EnrolledStudySourceTest.bundle))
+        },
         variantProvider = variantProvider,
         localeProvider = FakeLocaleProvider(),
     )
