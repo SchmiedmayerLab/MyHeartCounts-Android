@@ -38,16 +38,16 @@ against the code before acting on it.
 
 ## Progress
 
-As of 2026-12-11. A ticket counts as done once it is ✅ here. Parity progress counts the `T` and `G`
+As of 2026-12-14. A ticket counts as done once it is ✅ here. Parity progress counts the `T` and `G`
 tickets only; the Android-only `A` tickets (section 5.2) are tracked on their own.
 
 | | Done | Total | |
 |---|---|---|---|
-| App tickets (`T`) | 66 | 98 | 67% |
+| App tickets (`T`) | 66 | 100 | 66% |
 | Grove tickets (`G`) | 19 | 24 | 79% |
-| **Parity tickets (`T` + `G`)** | **85** | **122** | **70%** |
+| **Parity tickets (`T` + `G`)** | **85** | **124** | **69%** |
 | Android-only tickets (`A`, not counted above) | 6 | 13 | 46% |
-| Feature parity (rows of 2.1–2.13, without ➖, 💤 and the Android-only rows) | 89 ✅ · 21 🟡 · 24 ❌ | 134 | 66% (74% counting 🟡 as half) |
+| Feature parity (rows of 2.1–2.13, without ➖, 💤 and the Android-only rows) | 89 ✅ · 22 🟡 · 24 ❌ | 135 | 66% (74% counting 🟡 as half) |
 
 | Phase | Done | Open |
 |---|---|---|
@@ -55,8 +55,8 @@ tickets only; the Android-only `A` tickets (section 5.2) are tracked on their ow
 | 2. Data-collection foundations | 7 / 13 | T11, T12, T78, T82, T93, T94 |
 | 3. Onboarding parity | 19 / 21 | T99, T100 |
 | 4. Questionnaires and tasks | 9 / 11 | T27, T95 |
-| 5. Active tasks | 0 / 4 | T29–T32 |
-| 6. Account sheet and prompted actions | 12 / 15 | T58, T70, T101 |
+| 5. Active tasks | 0 / 5 | T29–T32, T107 |
+| 6. Account sheet and prompted actions | 12 / 16 | T58, T70, T101, T106 |
 | 7. Heart Health dashboard | 6 / 12 | T44, T84, T85, T96–T98 |
 | 8. Consent renewal | 0 / 1 | T47 |
 | 9. Localization | 1 / 2 | T48 |
@@ -225,6 +225,7 @@ logic, and the consent PDF.
 | Footer "Made with ❤️ in Stanford, Hamburg, and Munich"; tapping it sends a kitten, red panda or penguin across the screen | `AccountSheet.Footer`, `Account/Kitten Mode/*` (#235) | ✅ Done | `account/overview/AccountFooter` in Grove's footer slot below Log Out; `account/overview/kittenmode/` (T81) |
 | Prompted-actions "view all" digest in the account sheet | `AccountSheet` → `PromptedActionsDigest(.viewAll)` | ✅ Done | T39: `account/overview/PromptedActionsSection`, first in the overview; opens the checklist with completed actions |
 | Verify email sheet (status, send link, open mail app, polling refresh) | `Account/VerifyEmailSheet.swift` | ✅ Done | T38: `account/verifyemail/` on `MHCRoute.VerifyEmail`; opened by the Verify Account Email prompted action (T39) |
+| Connected Devices & Services: connect, sync and disconnect wearable providers (Google Health for Fitbit and Pixel Watch, Oura, Withings) whose data the backend imports from their servers; an explainer before a first connection; "Connect a Wearable" prompted action for the first 21 days; disconnect everything on withdrawal; shown while the account has `enableWearableProviders` | `Account/Health Providers/*` (iOS work not yet merged), backend MyHeartCounts-Firebase #193 | 🟡 Partial | T106: `healthproviders/`, opened from the account sheet's "Connected Devices & Services" section and the prompted action. Built and tested; open until it has run against the deployed backend (#193). Divergences are listed in T106 |
 | Debug-mode feature flag (`enableAppDebugMode` account key, launch option, last-seen preference) | `Modules/AccountFeatureFlags.swift` | 🟡 Partial | Key defined, not used |
 
 ### 2.5 Demographics
@@ -834,6 +835,11 @@ To decide with others:
 **Acceptance:** Results from both platforms for the same account are listed.
 **Progress:** Heart Health now includes the "Past Data" section after the score explainer, with "Past Timed Walk/Run Test Results" linking to `MHCRoute.PastTimedWalkTestResults`. The destination has an app bar, back navigation and placeholder content. Firestore results, details and new-test actions remain open.
 
+#### T107: ECGs from connected wearable providers
+**Tags:** `active-tasks`, `health-data`, `backend`, `feature`
+**Description:** Health Connect has no ECG record, so the providers connected through T106 are Android's only way to read ECGs. The backend (MyHeartCounts-Firebase #193) doesn't read them yet: its Google Health adapter has to request `googlehealth.ecg.readonly` (in `HealthProvider.requestedScopes` too) and read the `electrocardiogram` data type, and its Withings adapter subscribes to ECG notifications (`appli` 54) but has to fetch the recordings through `v2/heart` (`list`, then `get` for the waveform). The recordings have to be stored the way iOS stores HealthKit ECGs, so that analyses see one dataset (D7). Once they arrive, the app can complete the ECG task by itself when a recording newer than the task's start shows up, as iOS does, keeping "Mark as Complete" (T29) for participants without a connected ECG device. Samsung Galaxy Watch ECGs stay out of reach: Samsung offers no API that reads them from a phone. Needs a decision from the study team on account linking for ECG data and its consent.
+**Acceptance:** A Pixel Watch, Fitbit or Withings ECG recorded after connecting the provider is stored in the iOS format and completes the open ECG task.
+
 ### Phase 6: account sheet and prompted actions
 
 #### T33: Account sheet study section and app info ✅ Done
@@ -926,6 +932,12 @@ The questionnaire achievement unlocks once a survey's response is uploaded, in `
 **Description:** Since #274 (Imperial) and #276 (Stanford), participants can leave the coaching trial and rejoin it from the account sheet without leaving the study. A toggle, "eCoach Messages" (Imperial) or "Activity Coaching Trial" (Stanford, `TRIAL_TOGGLE_TITLE` / `TRIAL_TOGGLE_SUBTITLE`), sets `didOptInToTrial` with the post-trial toggle's debounced write: off stops the coaching notifications and the Home tab's nudge, on rejoins. It shows when `didOptInToTrial == true`, or when the most recently signed consent agreed to the trial: the `responses` stored with the signed consent PDFs, newest first, skipping withdrawal forms, answer `short-term-physical-activity-trial` with yes. If that lookup fails, the toggle stays hidden until the sheet opens again; a participant who said No at consent can't join this way. The post-trial nudges toggle (T34) shows only while the participant takes part, and Home's daily nudge only while `didOptInToTrial == true`. The backend already follows the key (MyHeartCounts-Firebase #273). iOS: `Account/AccountSheet.swift` (`AccountDetailToggle`), `MyHeartCountsStandard+Consent.swift` (`latestConsentAgreesToTrial`), `Home Tab/DailyNudge.swift`. On Android: `ui/ToggleRow` in `StudyParticipationSection`, the consent metadata as T35 reads it, `home/FirebaseHomeSuggestionsSource`.
 **Acceptance:** A participant who agreed at consent can turn the trial off and on again; while off, Home shows no nudge and the post-trial toggle is hidden; a participant who declined at consent sees no toggle.
 
+
+#### T106: Connect wearable providers 🟡 Partial
+**Tags:** `account`, `health-data`, `backend`, `feature`
+**Description:** Port iOS's Connected Devices & Services (iOS `Account/Health Providers/*`, not yet merged there). Participants connect Google Health (Fitbit, Pixel Watch), Oura and Withings through the backend's OAuth flow (MyHeartCounts-Firebase #193: `getHealthProviderAuthUrl`, `disconnectHealthProvider`, `syncHealthProvider`, and the server-written `users/{uid}/healthProviderConnections/{provider}` documents), and the backend imports their data from the providers' servers.
+**Acceptance:** With the backend deployed, a participant connects, syncs and disconnects each provider; withdrawing disconnects all of them.
+**As built:** `healthproviders/`. `HealthProviderManager` (singleton) follows the signed-in account's connection documents (`HealthProviderConnectionsSource`, re-subscribed when the account changes), calls the callables through `HealthProviderFunctions` (error codes mapped as on iOS: invalid argument hides the provider, failed precondition and deadline exceeded count a sync as started) and tracks the provider being connected and the ones syncing. The authorization opens in the browser (`NavigationEvent.OpenUrl`), never a web view, and the backend redirects to `myheartcounts://health-providers/...`, the same base iOS uses; `MainActivity` takes the redirect in `onCreate` and `onNewIntent` and reports going to the background and back to `HealthProviderAuthorization`. `MHCRoute.HealthProviders` lists the providers with their status (connecting, syncing, importing, last synced, sync problems, access expired), hints and notes, and offers Connect, Reconnect, Sync Now and Disconnect as iOS does; a first connection opens an explainer sheet; reconnecting a connected provider and disconnecting ask first; Withings' disconnect dialog says to remove the app in the Withings app too. The account sheet shows a "Connected Devices & Services" section with a "Wearables" row, and the prompted action "Connect a Wearable" (`connect-wearable`) is offered for 21 days after activation and completed by any active connection, both while `WearableProvidersAvailability` says so: the account's `enableWearableProviders` key, or the debug flag "Wearable Providers" (iOS's `--forceEnableWearableProviders`). `StudyWithdrawalImpl` disconnects every provider before marking the withdrawal, ignoring failures. Divergences: the browser doesn't report being closed, so returning to the app without a redirect counts as cancelling (after a one-second grace period); the copy says Health Connect where iOS says Apple Health; every provider shows a generic icon, since Google's logo may not be altered and Oura's and Withings' need permission (iOS shows only Google's); disconnecting shows a toast instead of an accessibility announcement; "Last synced" uses the app's own minutes, hours and days. Tests: `HealthProviderRedirectTest`, `HealthProviderConnectionTest` (the iOS cases), `HealthProviderErrorTest`, `HealthProviderManagerTest`, `HealthProviderAuthorizationTest`, `WearableProvidersAvailabilityTest`, `HealthProvidersMapperTest`, `HealthProvidersViewModelTest`, `PromptedActionsSourceTest`, `MHCAccountOverviewMapperTest`, and `HealthProvidersScreenContentScreenshotTest` (not connected, connected, explainer). Checked on the emulator against the Firebase emulator suite (2026-12-14), with the debug flag on: the prompted action and the account sheet row open the screen; connection documents written to the Firestore emulator appear live (synced, access expired); Connect opens the explainer and, without the functions emulator, ends in the "unreachable" error; a redirect arriving with no connection pending is ignored. Not run against the real backend functions: #193 isn't deployed anywhere this app can reach, and running its functions emulator needs provider client IDs, so the browser round trip is covered by `HealthProviderAuthorizationTest` only.
 ### Phase 7: Heart Health dashboard
 
 #### T41: CVH score engine ✅ Fully implemented
@@ -1599,7 +1611,7 @@ Requirements:
 | App shell and lifecycle | 12 | 2 | 3 | – |
 | Onboarding | 20 | 5 | 0 | 1 💤 |
 | Consent lifecycle | – | 1 | 1 | – |
-| Account and settings | 15 | 2 | 3 | 1 ➖ |
+| Account and settings | 15 | 3 | 3 | 1 ➖ |
 | Demographics | 8 | 0 | 0 | – |
 | Home | 6 | 3 | 0 | – |
 | Tasks tab | 4 | 2 | 1 | – |

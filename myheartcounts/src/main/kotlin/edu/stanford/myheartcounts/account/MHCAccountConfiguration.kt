@@ -54,6 +54,7 @@ fun ConfigurationBuilder.account() {
             // App-Specific
             manual(key = AccountKeys.fcmToken)
             manual(key = AccountKeys.enableDebugMode)
+            manual(key = AccountKeys.enableWearableProviders)
             manual(key = AccountKeys.timeZone)
             manual(key = AccountKeys.language)
             manual(key = AccountKeys.preferredMeasurementSystem)

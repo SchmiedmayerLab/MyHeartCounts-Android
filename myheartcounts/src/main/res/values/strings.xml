@@ -498,6 +498,8 @@ SPDX-License-Identifier: MIT
     <string name="feature_flag_uk_study_testing_description" translatable="false">Lets participants in the United Kingdom join the Imperial study on the US backend instead of the launch waitlist.</string>
     <string name="feature_flag_fhir_exchange_upload_title" translatable="false">FHIR Exchange Upload</string>
     <string name="feature_flag_fhir_exchange_upload_description" translatable="false">Uploads health data as FHIR exchange Bundles and deletions as retractions, instead of per-sample observations.</string>
+    <string name="feature_flag_wearable_providers_title" translatable="false">Wearable Providers</string>
+    <string name="feature_flag_wearable_providers_description" translatable="false">Offers connecting wearable providers even when the backend hasn\'t enabled it for the account.</string>
 
 
     <!-- Comorbidities -->
@@ -856,4 +858,70 @@ SPDX-License-Identifier: MIT
     <string name="prompted_action_verify_email_title">Verify Account Email</string>
     <string name="prompted_action_verify_email_message">Email verification is required to secure your account.</string>
     <string name="prompted_action_verify_email_button">Verify Email</string>
+    <string name="prompted_action_connect_wearable_title">Connect a Wearable</string>
+    <string name="prompted_action_connect_wearable_message">Share data from your Oura Ring, Withings devices, or Google Health with the study.</string>
+    <string name="prompted_action_connect_wearable_button">Connect</string>
+
+    <!-- Wearable providers -->
+    <string name="account_connected_devices">Connected Devices &amp; Services</string>
+    <string name="account_wearables">Wearables</string>
+    <string name="health_providers_title">Connected Devices &amp; Services</string>
+    <string name="health_providers_header">Connect a wearable or health service to share its data with the My Heart Counts study.</string>
+    <string name="health_providers_footer">Your data is imported from the provider\'s servers and shared with the study. It can take a few minutes after connecting before your data is imported, and the provider\'s app must first sync your device. If a provider already shares data with Health Connect, connecting it here gives the study more detail, for example sleep stages and scores. You don\'t need to turn the other one off.</string>
+    <string name="health_provider_connect">Connect</string>
+    <string name="health_provider_reconnect">Reconnect</string>
+    <string name="health_provider_disconnect">Disconnect</string>
+    <string name="health_provider_sync_now">Sync Now</string>
+    <string name="health_provider_cancel">Cancel</string>
+    <string name="health_provider_ok">OK</string>
+    <string name="health_provider_status_connecting">Connecting…</string>
+    <string name="health_provider_status_syncing">Syncing…</string>
+    <string name="health_provider_status_not_connected">Not connected</string>
+    <string name="health_provider_status_importing">Importing your last 30 days…</string>
+    <string name="health_provider_status_last_synced_just_now">Last synced just now</string>
+    <string name="health_provider_status_not_synced_yet">Not synced yet</string>
+    <string name="health_provider_status_sync_problems">Last sync had problems. We\'ll retry automatically.</string>
+    <string name="health_provider_status_sync_problems_unavailable">Last sync had problems. We\'ll retry automatically. %1$s is temporarily unavailable.</string>
+    <string name="health_provider_status_auth_failed">Access to %1$s expired or was revoked.</string>
+    <string name="health_provider_hint_google_health">Make sure you sign in with the Google account linked to your Fitbit or Pixel Watch.</string>
+    <string name="health_provider_hint_oura">Some Oura data requires an Oura Membership.</string>
+    <string name="health_provider_note_updates_daily">Updates once a day</string>
+    <string name="health_provider_note_missing_scopes">Some data types weren\'t shared. Reconnect to share them.</string>
+    <string name="health_provider_note_synced_recently">Synced recently</string>
+    <string name="health_provider_connected_title">Connected to %1$s</string>
+    <string name="health_provider_connected_message">Importing your last 30 days. It can take a few minutes before your %1$s data is imported. %1$s must first sync your device in its own app.</string>
+    <string name="health_provider_disconnected">%1$s disconnected</string>
+    <string name="health_provider_disconnect_title">Disconnect %1$s?</string>
+    <string name="health_provider_disconnect_message">We\'ll stop collecting new data from %1$s. Data already shared with the study is kept.</string>
+    <string name="health_provider_disconnect_message_withings">We\'ll stop collecting new data from %1$s. Data already shared with the study is kept.\n\nYou can also remove My Heart Counts in the Withings app, under Profile → Connected apps.</string>
+    <string name="health_provider_reconnect_message">You\'re already connected to %1$s. Reconnect?</string>
+    <string name="health_provider_explainer_title">Connect %1$s</string>
+    <string name="health_provider_explainer_continue">Continue</string>
+    <string name="health_provider_explainer_data">The My Heart Counts study will receive the following data from %1$s:</string>
+    <string name="health_provider_explainer_source">The data comes from %1$s\'s servers, not from your device. It is shared with the study under the consent you have already given.</string>
+    <string name="health_provider_explainer_duplicates">If %1$s already shares data with Health Connect, connecting it here gives the study more detail, for example sleep stages and scores. You don\'t need to turn the other one off.</string>
+    <string name="health_provider_explainer_disconnect">You can disconnect at any time from your account. Data that was already shared with the study is kept.</string>
+    <string name="health_provider_explainer_privacy_policy">Privacy Policy</string>
+    <string name="health_provider_shared_data_google_health">Steps, distance, energy, floors, weight, body fat, height, VO2 max, heart rate variability, resting heart rate, blood oxygen, respiratory rate, sleep, exercise, glucose, and core temperature.</string>
+    <string name="health_provider_shared_data_oura">Sleep (including stages, heart rate, heart rate variability, and respiratory rate), readiness, daily activity, blood oxygen, VO2 max, cardiovascular age, workouts, and heart rate.</string>
+    <string name="health_provider_shared_data_withings">Weight and body composition, blood pressure, sleep, activity, blood oxygen, ECG (including AFib results), and body temperature.</string>
+    <string name="health_provider_error_connection_failed">Connection failed. Please try again.</string>
+    <string name="health_provider_error_connection_failed_later">Connection failed. Please try again later.</string>
+    <string name="health_provider_error_request_expired">The connection request expired. Please try again.</string>
+    <string name="health_provider_error_provider_failed">%1$s couldn\'t complete the connection. Please try again.</string>
+    <string name="health_provider_error_unreachable">Couldn\'t reach %1$s. Try again later.</string>
+    <string name="health_provider_error_unsupported">%1$s is currently not available.</string>
+    <string name="health_provider_error_generic">Something went wrong. Please try again.</string>
+    <plurals name="health_provider_status_last_synced_minutes">
+        <item quantity="one">Last synced %d minute ago</item>
+        <item quantity="other">Last synced %d minutes ago</item>
+    </plurals>
+    <plurals name="health_provider_status_last_synced_hours">
+        <item quantity="one">Last synced %d hour ago</item>
+        <item quantity="other">Last synced %d hours ago</item>
+    </plurals>
+    <plurals name="health_provider_status_last_synced_days">
+        <item quantity="one">Last synced %d day ago</item>
+        <item quantity="other">Last synced %d days ago</item>
+    </plurals>
 </resources>

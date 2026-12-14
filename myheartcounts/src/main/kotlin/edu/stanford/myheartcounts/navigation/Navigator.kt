@@ -197,6 +197,12 @@ sealed interface MHCRoute : NavKey {
     data object Comorbidities : MHCRoute
 
     /**
+     * The wearable providers the participant can connect, and their connections.
+     */
+    @Serializable
+    data object HealthProviders : MHCRoute
+
+    /**
      * The participant's preferred workout types and notification time.
      */
     @Serializable

@@ -95,6 +95,7 @@ class PromptedActionsViewModel(
 
     private fun destination(type: PromptedActionType): MHCRoute = when (type) {
         PromptedActionType.CompleteDemographics -> MHCRoute.Demographics
+        PromptedActionType.ConnectWearable -> MHCRoute.HealthProviders
         PromptedActionType.VerifyAccountEmail -> MHCRoute.VerifyEmail
     }
 

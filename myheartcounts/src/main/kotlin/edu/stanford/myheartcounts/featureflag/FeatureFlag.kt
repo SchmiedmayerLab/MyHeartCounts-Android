@@ -41,4 +41,13 @@ enum class FeatureFlag(
         id = "fhirExchangeUpload",
         defaultValue = false,
     ),
+
+    /**
+     * Offers connecting wearable providers even when the backend hasn't enabled it for the
+     * participant's account.
+     */
+    WearableProviders(
+        id = "wearableProviders",
+        defaultValue = false,
+    ),
 }

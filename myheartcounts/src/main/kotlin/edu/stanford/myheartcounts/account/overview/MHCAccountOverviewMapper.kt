@@ -15,6 +15,7 @@ import androidx.compose.material.icons.filled.FitnessCenter
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.MilitaryTech
+import androidx.compose.material.icons.filled.Sensors
 import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material.icons.outlined.Description
@@ -88,6 +89,7 @@ interface MHCAccountOverviewMapper {
 /**
  * Default [MHCAccountOverviewMapper] implementation.
  */
+@Suppress("detekt:TooManyFunctions")
 class MHCAccountOverviewMapperImpl(
     private val appRevision: MHCAppRevision,
     private val timeProvider: TimeProvider,
@@ -100,6 +102,7 @@ class MHCAccountOverviewMapperImpl(
             sections = listOf(
                 promptedActions(input = input),
                 studyParticipation(input = input),
+                connectedDevices(input = input),
                 dataProcessing(input = input),
                 support(input = input),
                 appInfo(input = input),
@@ -235,6 +238,33 @@ class MHCAccountOverviewMapperImpl(
                 ),
             )
         }
+    }
+
+    private fun connectedDevices(input: MHCAccountOverviewInput): DynamicSection {
+        fun section(isShown: Boolean) = groveSection(key = CONNECTED_DEVICES_KEY) {
+            if (isShown) {
+                title(MHCStrings.account_connected_devices)
+                card(key = CONNECTED_DEVICES_KEY) {
+                    row(
+                        row = navigationRow(
+                            key = "wearables",
+                            icon = Icons.Default.Sensors,
+                            label = MHCStrings.account_wearables,
+                            onClick = { input.actionSink.push(MHCAccountOverviewAction.HealthProvidersSelected) },
+                        ),
+                    )
+                }
+            }
+        }
+        return DynamicSection(
+            section = input.isWearableProvidersEnabled
+                .map { section(isShown = it) }
+                .stateIn(
+                    scope = input.scope,
+                    started = SharingStarted.WhileSubscribed(),
+                    initialValue = section(isShown = false),
+                ),
+        )
     }
 
     private fun dataProcessing(input: MHCAccountOverviewInput): DynamicSection {
@@ -398,6 +428,7 @@ class MHCAccountOverviewMapperImpl(
     private companion object {
         const val PROMPTED_ACTIONS_KEY = "prompted-actions"
         const val STUDY_PARTICIPATION_KEY = "study-participation"
+        const val CONNECTED_DEVICES_KEY = "connected-devices"
         const val DATA_PROCESSING_KEY = "data-processing"
         const val SUPPORT_KEY = "support"
         const val APP_INFO_KEY = "app-info"

@@ -8,6 +8,7 @@
 package edu.stanford.myheartcounts.account
 
 import edu.stanford.myheartcounts.firebase.MHCCloudFunctions
+import edu.stanford.myheartcounts.healthproviders.HealthProviderManager
 import org.grovealliance.account.AccountService
 
 /**
@@ -25,14 +26,19 @@ interface StudyWithdrawal {
 }
 
 /**
- * [StudyWithdrawal] that marks the account through the backend before signing out.
+ * [StudyWithdrawal] that disconnects the participant's wearable providers and marks the account
+ * through the backend before signing out. The backend disconnects providers itself only when the
+ * account is deleted, not when the participant withdraws.
  */
 class StudyWithdrawalImpl(
     private val cloudFunctions: MHCCloudFunctions,
     private val accountService: AccountService,
+    private val healthProviderManager: HealthProviderManager,
 ) : StudyWithdrawal {
 
-    override suspend fun withdraw(): Result<Unit> =
-        cloudFunctions.markAccountForStudyWithdrawal()
+    override suspend fun withdraw(): Result<Unit> {
+        healthProviderManager.disconnectAll()
+        return cloudFunctions.markAccountForStudyWithdrawal()
             .mapCatching { accountService.logout().getOrThrow() }
+    }
 }
