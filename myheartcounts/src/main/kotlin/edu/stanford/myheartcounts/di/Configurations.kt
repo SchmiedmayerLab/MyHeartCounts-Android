@@ -454,7 +454,7 @@ private fun ConfigurationBuilder.studyConfigurations() {
     studyBundleConfigurations()
 
     factory<StudyArticleSource> {
-        StudyArticleSourceImpl(studyBundleProvider = dependency())
+        StudyArticleSourceImpl(enrolledStudyBundleProvider = dependency())
     }
 
     // Questionnaires are rendered in the language the study bundle serves them in.
@@ -464,7 +464,7 @@ private fun ConfigurationBuilder.studyConfigurations() {
 
     factory<StudyQuestionnaireSource> {
         StudyQuestionnaireSourceImpl(
-            studyBundleProvider = dependency(),
+            enrolledStudyBundleProvider = dependency(),
             ioDispatcher = dependency<Concurrency>().ioDispatcher(),
             questionnaireJson = dependency(),
         )
@@ -483,7 +483,6 @@ private fun ConfigurationBuilder.studyConfigurations() {
     factory<EnrolledStudySource> {
         EnrolledStudySourceImpl(
             studyManager = dependency(),
-            studyBundleProvider = dependency(),
             variantProvider = dependency(),
             localeProvider = dependency(),
         )
@@ -604,7 +603,7 @@ private fun ConfigurationBuilder.heartHealthConfigurations() {
         )
     }
     factory<HeartHealthExplainerSource> {
-        HeartHealthExplainerSourceImpl(studyBundleProvider = dependency())
+        HeartHealthExplainerSourceImpl(enrolledStudyBundleProvider = dependency())
     }
     factory<HeartScoreDateFormatter> { HeartScoreDateFormatterImpl(timeProvider = dependency()) }
     factory<HeartScoreGaugeMapper> { HeartScoreGaugeMapperImpl() }

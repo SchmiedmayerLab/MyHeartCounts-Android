@@ -8,7 +8,7 @@
 package edu.stanford.myheartcounts.dashboard.detail
 
 import edu.stanford.myheartcounts.dashboard.HeartScoreComponent
-import edu.stanford.myheartcounts.study.MHCStudyBundleProvider
+import edu.stanford.myheartcounts.study.EnrolledStudyBundleProvider
 import edu.stanford.myheartcounts.study.StudyBundleFiles
 import org.grovealliance.core.coroutines.runCatchingAsync
 import org.grovealliance.core.logging.groveLogger
@@ -27,10 +27,11 @@ interface HeartScoreExplainerSource {
 }
 
 /**
- * Reads the explanations from the study bundle's `hhdExplainer` files.
+ * Reads the explanations from the `hhdExplainer` files of the study bundle of the participant's
+ * enrollment.
  */
 class HeartScoreExplainerSourceImpl(
-    private val studyBundleProvider: MHCStudyBundleProvider,
+    private val enrolledStudyBundleProvider: EnrolledStudyBundleProvider,
 ) : HeartScoreExplainerSource {
     private val logger by groveLogger()
 
@@ -48,6 +49,6 @@ class HeartScoreExplainerSourceImpl(
             HeartScoreComponent.BodyMassIndex -> healthExplainer.BMI
             HeartScoreComponent.NicotineExposure -> healthExplainer.NICOTINE_EXPOSURE
         }
-        studyBundleProvider.resolve(fileRef = fileRef).getOrThrow()?.let { MarkdownDocument.process(text = it) }
+        enrolledStudyBundleProvider.resolve(fileRef = fileRef).getOrThrow()?.let { MarkdownDocument.process(text = it) }
     }.onFailure { logger.w(it) { "The component explanation is unavailable" } }.getOrNull()
 }

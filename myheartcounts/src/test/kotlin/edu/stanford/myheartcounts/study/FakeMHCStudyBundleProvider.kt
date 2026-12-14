@@ -7,6 +7,7 @@
 
 package edu.stanford.myheartcounts.study
 
+import kotlinx.coroutines.awaitCancellation
 import org.grovealliance.studydefinition.FileReference
 import org.grovealliance.studydefinition.StudyBundle
 import java.io.File
@@ -19,12 +20,16 @@ import java.util.Locale
 class FakeMHCStudyBundleProvider : MHCStudyBundleProvider {
     private var bundle: Result<StudyBundle> = Result.failure(IllegalStateException("No study bundle"))
     private var contentLocale: Locale = Locale.US
+    private var isStalled = false
 
-    override suspend fun get(): Result<StudyBundle> = bundle
+    override suspend fun get(): Result<StudyBundle> {
+        if (isStalled) awaitCancellation()
+        return bundle
+    }
 
     override suspend fun refresh(): Result<StudyBundle> = bundle
 
-    override suspend fun resolve(fileRef: FileReference): Result<String?> = bundle.mapCatching {
+    override suspend fun resolve(fileRef: FileReference): Result<String?> = get().mapCatching {
         it.resolve(fileRef = fileRef, locale = contentLocale)?.takeIf(File::exists)?.readText()
     }
 
@@ -33,6 +38,14 @@ class FakeMHCStudyBundleProvider : MHCStudyBundleProvider {
      */
     fun setBundle(bundle: Result<StudyBundle>) {
         this.bundle = bundle
+    }
+
+    /**
+     * Makes [get] and [resolve] suspend until they are cancelled, as a load stalled on its download
+     * does.
+     */
+    fun stall() {
+        isStalled = true
     }
 
     /**

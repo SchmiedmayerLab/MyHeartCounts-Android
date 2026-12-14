@@ -9,7 +9,7 @@ package edu.stanford.myheartcounts.dashboard
 
 import com.google.common.truth.Truth.assertThat
 import edu.stanford.myheartcounts.BuildConfig
-import edu.stanford.myheartcounts.study.FakeMHCStudyBundleProvider
+import edu.stanford.myheartcounts.study.FakeEnrolledStudyBundleProvider
 import kotlinx.coroutines.test.runTest
 import org.grovealliance.markdown.MarkdownBlock
 import org.grovealliance.markdown.MarkdownDocument
@@ -28,7 +28,7 @@ class HeartHealthExplainerSourceTest {
     @get:Rule
     val temporaryFolder = TemporaryFolder()
 
-    private val studyBundleProvider = FakeMHCStudyBundleProvider()
+    private val enrolledStudyBundleProvider = FakeEnrolledStudyBundleProvider()
 
     private val bundle: StudyBundle by lazy {
         val archive = File(GENERATED_ROOT)
@@ -43,8 +43,8 @@ class HeartHealthExplainerSourceTest {
     @Test
     fun `reads the explainer in English`() = runTest {
         // given
-        studyBundleProvider.setBundle(bundle = Result.success(bundle))
-        studyBundleProvider.setContentLocale(locale = Locale.US)
+        enrolledStudyBundleProvider.setBundle(bundle = Result.success(bundle))
+        enrolledStudyBundleProvider.setContentLocale(locale = Locale.US)
 
         // when
         val explainer = source().scoreExplainer()
@@ -56,8 +56,8 @@ class HeartHealthExplainerSourceTest {
     @Test
     fun `reads the explainer in the study's content locale`() = runTest {
         // given
-        studyBundleProvider.setBundle(bundle = Result.success(bundle))
-        studyBundleProvider.setContentLocale(locale = Locale.forLanguageTag("es-US"))
+        enrolledStudyBundleProvider.setBundle(bundle = Result.success(bundle))
+        enrolledStudyBundleProvider.setContentLocale(locale = Locale.forLanguageTag("es-US"))
 
         // when
         val explainer = source().scoreExplainer()
@@ -69,7 +69,7 @@ class HeartHealthExplainerSourceTest {
     @Test
     fun `has no explainer when the study bundle cannot be loaded`() = runTest {
         // given
-        studyBundleProvider.setBundle(bundle = Result.failure(IllegalStateException("unavailable")))
+        enrolledStudyBundleProvider.setBundle(bundle = Result.failure(IllegalStateException("unavailable")))
 
         // when
         val explainer = source().scoreExplainer()
@@ -78,7 +78,9 @@ class HeartHealthExplainerSourceTest {
         assertThat(explainer).isNull()
     }
 
-    private fun source() = HeartHealthExplainerSourceImpl(studyBundleProvider = studyBundleProvider)
+    private fun source() = HeartHealthExplainerSourceImpl(
+        enrolledStudyBundleProvider = enrolledStudyBundleProvider,
+    )
 
     private fun MarkdownDocument.text(): String =
         blocks.filterIsInstance<MarkdownBlock.Markdown>().joinToString(separator = "\n") { it.rawContents }

@@ -7,7 +7,7 @@
 
 package edu.stanford.myheartcounts.dashboard
 
-import edu.stanford.myheartcounts.study.MHCStudyBundleProvider
+import edu.stanford.myheartcounts.study.EnrolledStudyBundleProvider
 import edu.stanford.myheartcounts.study.StudyBundleFiles
 import org.grovealliance.core.coroutines.runCatchingAsync
 import org.grovealliance.core.logging.groveLogger
@@ -26,16 +26,16 @@ interface HeartHealthExplainerSource {
 }
 
 /**
- * Reads the explanations from the study bundle of [studyBundleProvider].
+ * Reads the explanations from the study bundle of the participant's enrollment.
  */
 class HeartHealthExplainerSourceImpl(
-    private val studyBundleProvider: MHCStudyBundleProvider,
+    private val enrolledStudyBundleProvider: EnrolledStudyBundleProvider,
 ) : HeartHealthExplainerSource {
 
     private val logger by groveLogger()
 
     override suspend fun scoreExplainer(): MarkdownDocument? = runCatchingAsync {
-        studyBundleProvider.resolve(fileRef = StudyBundleFiles.HeartHealthExplainer.SCORE)
+        enrolledStudyBundleProvider.resolve(fileRef = StudyBundleFiles.HeartHealthExplainer.SCORE)
             .getOrThrow()
             ?.let { text -> MarkdownDocument.process(text = text) }
     }.onFailure { throwable ->
