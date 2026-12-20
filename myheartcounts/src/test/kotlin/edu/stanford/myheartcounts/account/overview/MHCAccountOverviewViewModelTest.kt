@@ -27,7 +27,7 @@ import edu.stanford.myheartcounts.standard.health.FakeManagedFileUpload
 import edu.stanford.myheartcounts.standard.health.HealthUploadCategory
 import edu.stanford.myheartcounts.study.EnrolledStudyFixtures
 import edu.stanford.myheartcounts.study.FakeEnrolledStudySource
-import edu.stanford.myheartcounts.ui.ExternalLink
+import edu.stanford.myheartcounts.ui.ExternalLinkRow
 import edu.stanford.myheartcounts.ui.ToggleRow
 import edu.stanford.myheartcounts.withdrawal.FakeWithdrawalFormSource
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -387,7 +387,7 @@ class MHCAccountOverviewViewModelTest {
         val viewModel = viewModel()
 
         // when
-        viewModel.appInfoSection().row<ExternalLink>(key = "privacy-policy").onClicked()
+        viewModel.appInfoSection().row<ExternalLinkRow>(key = "privacy-policy").link.onClicked()
 
         // then
         assertThat(navigator.pushedEvents)

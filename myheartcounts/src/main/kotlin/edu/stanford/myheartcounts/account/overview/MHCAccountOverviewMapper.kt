@@ -29,6 +29,7 @@ import edu.stanford.myheartcounts.standard.MHCAppRevision
 import edu.stanford.myheartcounts.study.EnrolledStudy
 import edu.stanford.myheartcounts.ui.DynamicSection
 import edu.stanford.myheartcounts.ui.ExternalLink
+import edu.stanford.myheartcounts.ui.ExternalLinkRow
 import edu.stanford.myheartcounts.ui.ToggleRow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -48,7 +49,6 @@ import org.grovealliance.ui.groveAppBar
 import org.grovealliance.ui.groveSection
 import org.grovealliance.ui.scheduler.PromptedActionsCard
 import org.grovealliance.ui.theme.Colors
-import org.grovealliance.ui.theme.Spacings
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.util.Locale
@@ -328,11 +328,12 @@ class MHCAccountOverviewMapperImpl(
             )
             row(
                 key = "privacy-policy",
-                content = ExternalLink(
-                    text = StringResource(MHCStrings.account_privacy_policy),
-                    icon = ImageResource(image = Icons.Default.Shield),
-                    padding = { Spacings.medium },
-                    onClicked = { input.actionSink.push(MHCAccountOverviewAction.PrivacyPolicySelected) },
+                content = ExternalLinkRow(
+                    link = ExternalLink(
+                        text = StringResource(MHCStrings.account_privacy_policy),
+                        icon = ImageResource(image = Icons.Default.Shield),
+                        onClicked = { input.actionSink.push(MHCAccountOverviewAction.PrivacyPolicySelected) },
+                    ),
                 ),
             )
             row(

@@ -40,30 +40,32 @@ class MissedTasksMapperImpl(
     private val tileMapper: EventTileMapper,
 ) : MissedTasksMapper {
 
-    override fun map(input: MissedTasksInput): TaskListLayout = TaskListLayout(
+    override fun map(input: MissedTasksInput) = TaskListLayout(
         header = TaskListHeader(
             title = StringResource(MHCStrings.missed_tasks_title),
             subtitle = StringResource(MHCStrings.missed_tasks_subtitle),
         ),
-        sections = daySections(input),
-        emptyState = if (input.events.isEmpty()) {
-            NoTasksContent(
+        tasks = tasks(input),
+        alwaysAvailable = alwaysAvailableSection(input),
+    )
+
+    private fun tasks(input: MissedTasksInput): TaskListLayout.Tasks = if (input.events.isEmpty()) {
+        TaskListLayout.Tasks.Empty(
+            message = NoTasksContent(
                 icon = ImageResource(image = Icons.Default.Celebration),
                 title = StringResource(MHCStrings.missed_tasks_empty_title),
-            )
-        } else {
-            null
-        },
-        additionalSections = if (input.events.isEmpty()) {
-            listOf(
-                tileMapper.alwaysAvailableSection(
-                    onSelected = { input.actionSink.push(MissedTasksAction.AlwaysAvailableTaskSelected(task = it)) },
-                )
-            )
-        } else {
-            emptyList()
-        },
-    )
+            ),
+        )
+    } else {
+        TaskListLayout.Tasks.Scheduled(sections = daySections(input))
+    }
+
+    private fun alwaysAvailableSection(input: MissedTasksInput): GroveSection? {
+        if (input.events.isNotEmpty()) return null
+        return tileMapper.alwaysAvailableSection(
+            onSelected = { input.actionSink.push(MissedTasksAction.AlwaysAvailableTaskSelected(task = it)) },
+        )
+    }
 
     private fun daySections(input: MissedTasksInput): List<GroveSection> = tileMapper.daySections(
         events = input.events,
