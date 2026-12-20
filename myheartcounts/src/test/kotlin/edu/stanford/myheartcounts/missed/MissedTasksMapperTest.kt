@@ -10,6 +10,7 @@ package edu.stanford.myheartcounts.missed
 import com.google.common.truth.Truth.assertThat
 import edu.stanford.myheartcounts.task.AlwaysAvailableTask
 import edu.stanford.myheartcounts.task.EventTileMapperImpl
+import edu.stanford.myheartcounts.task.ui.TaskListLayout
 import kotlinx.coroutines.test.runTest
 import org.grovealliance.core.foundation.FakeTimeProvider
 import org.grovealliance.scheduler.Event
@@ -57,7 +58,7 @@ class MissedTasksMapperTest {
         )
 
         // when
-        val sections = mapper.map(input(events)).sections
+        val sections = mapper.map(input(events)).daySections
 
         // then
         assertThat(sections.map { it.tiles.size }).containsExactly(1, 2).inOrder()
@@ -70,9 +71,9 @@ class MissedTasksMapperTest {
         val tasks = mapper.map(input(events = emptyList()))
 
         // then
-        assertThat(tasks.sections).isEmpty()
-        assertThat(tasks.emptyState).isNotNull()
-        assertThat(tasks.additionalSections.single().tiles).hasSize(AlwaysAvailableTask.entries.size)
+        assertThat(tasks.daySections).isEmpty()
+        assertThat(tasks.tasks).isInstanceOf(TaskListLayout.Tasks.Empty::class.java)
+        assertThat(tasks.alwaysAvailable?.tiles).hasSize(AlwaysAvailableTask.entries.size)
     }
 
     @Test
@@ -81,15 +82,15 @@ class MissedTasksMapperTest {
         val tasks = mapper.map(input(events = listOf(eventAt(start = now.minusSeconds(SECONDS_PER_DAY)))))
 
         // then
-        assertThat(tasks.emptyState).isNull()
-        assertThat(tasks.additionalSections).isEmpty()
+        assertThat(tasks.tasks).isInstanceOf(TaskListLayout.Tasks.Scheduled::class.java)
+        assertThat(tasks.alwaysAvailable).isNull()
     }
 
     @Test
     fun `asks to perform a missed questionnaire, completing it`() = runTest {
         // given
         val event = eventAt(start = now.minusSeconds(SECONDS_PER_DAY))
-        val tile = mapper.map(input(listOf(event))).sections.single().tiles.single()
+        val tile = mapper.map(input(listOf(event))).daySections.single().tiles.single()
 
         // when
         tile.action?.action?.invoke()
@@ -119,6 +120,9 @@ class MissedTasksMapperTest {
         events = events,
         actionSink = actionSink,
     )
+
+    private val TaskListLayout.daySections: List<GroveSection>
+        get() = (tasks as? TaskListLayout.Tasks.Scheduled)?.sections.orEmpty()
 
     private val GroveSection.tiles: List<TaskTile>
         get() = elements.map { (it as GroveSection.Element.Content).content as TaskTile }

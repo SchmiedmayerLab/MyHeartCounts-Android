@@ -18,7 +18,7 @@ import edu.stanford.myheartcounts.promptedactions.PromptedActionsMapperImpl
 import edu.stanford.myheartcounts.standard.MHCAppRevisionFixtures
 import edu.stanford.myheartcounts.study.EnrolledStudy
 import edu.stanford.myheartcounts.study.EnrolledStudyFixtures
-import edu.stanford.myheartcounts.ui.ExternalLink
+import edu.stanford.myheartcounts.ui.ExternalLinkRow
 import edu.stanford.myheartcounts.ui.ToggleRow
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -163,7 +163,7 @@ class MHCAccountOverviewMapperTest {
         val section = mapper.map(input = input()).appInfoSection()
 
         // when
-        section.row<ExternalLink>(key = "privacy-policy").onClicked()
+        section.row<ExternalLinkRow>(key = "privacy-policy").link.onClicked()
 
         // then
         assertThat(pushedActions).containsExactly(MHCAccountOverviewAction.PrivacyPolicySelected)

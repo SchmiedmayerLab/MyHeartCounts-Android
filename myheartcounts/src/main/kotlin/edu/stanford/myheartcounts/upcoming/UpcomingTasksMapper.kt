@@ -39,39 +39,42 @@ class UpcomingTasksMapperImpl(
     private val tileMapper: EventTileMapper,
 ) : UpcomingTasksMapper {
 
-    override fun map(input: UpcomingTasksInput): TaskListLayout = TaskListLayout(
+    override fun map(input: UpcomingTasksInput) = TaskListLayout(
         header = TaskListHeader(title = StringResource(MHCStrings.upcoming_tasks_title)),
-        sections = tileMapper.daySections(
-            events = input.events,
-            onPerform = { performed, completesEvent ->
-                input.actionSink.push(
-                    UpcomingTasksAction.PerformTaskSelected(
-                        event = performed,
-                        completesEvent = completesEvent,
-                    )
-                )
-            },
-        ),
-        emptyState = if (input.events.isEmpty()) {
-            NoTasksContent(
-                icon = ImageResource(image = Icons.Default.Celebration),
-                title = StringResource(MHCStrings.upcoming_tasks_empty_title),
-            )
-        } else {
-            null
-        },
-        additionalSections = alwaysAvailableSections(input),
+        tasks = tasks(input),
+        alwaysAvailable = alwaysAvailableSection(input),
     )
 
-    private fun alwaysAvailableSections(input: UpcomingTasksInput): List<GroveSection> {
+    private fun tasks(input: UpcomingTasksInput): TaskListLayout.Tasks = if (input.events.isEmpty()) {
+        TaskListLayout.Tasks.Empty(
+            message = NoTasksContent(
+                icon = ImageResource(image = Icons.Default.Celebration),
+                title = StringResource(MHCStrings.upcoming_tasks_empty_title),
+            ),
+        )
+    } else {
+        TaskListLayout.Tasks.Scheduled(sections = daySections(input))
+    }
+
+    private fun daySections(input: UpcomingTasksInput): List<GroveSection> = tileMapper.daySections(
+        events = input.events,
+        onPerform = { performed, completesEvent ->
+            input.actionSink.push(
+                UpcomingTasksAction.PerformTaskSelected(
+                    event = performed,
+                    completesEvent = completesEvent,
+                )
+            )
+        },
+    )
+
+    private fun alwaysAvailableSection(input: UpcomingTasksInput): GroveSection? {
         val tasks = AlwaysAvailableTask.entries
             .filterNot { it.isScheduledIn(events = input.events) }
-            .ifEmpty { return emptyList() }
-        return listOf(
-            tileMapper.alwaysAvailableSection(
-                tasks = tasks,
-                onSelected = { input.actionSink.push(UpcomingTasksAction.AlwaysAvailableTaskSelected(task = it)) },
-            )
+            .ifEmpty { return null }
+        return tileMapper.alwaysAvailableSection(
+            tasks = tasks,
+            onSelected = { input.actionSink.push(UpcomingTasksAction.AlwaysAvailableTaskSelected(task = it)) },
         )
     }
 }

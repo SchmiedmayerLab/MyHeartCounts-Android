@@ -12,10 +12,10 @@ import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.CheckCircle
 import edu.stanford.myheartcounts.MHCPlurals
 import edu.stanford.myheartcounts.MHCStrings
+import edu.stanford.myheartcounts.home.ui.HomeContentLayout
 import edu.stanford.myheartcounts.promptedactions.PromptedActionsMapper
 import edu.stanford.myheartcounts.promptedactions.PromptedActionsMode
 import edu.stanford.myheartcounts.task.EventTileMapper
-import edu.stanford.myheartcounts.task.ui.TaskListLayout
 import edu.stanford.myheartcounts.ui.ExternalLink
 import org.grovealliance.ui.GroveSection
 import org.grovealliance.ui.ImageResource
@@ -44,10 +44,17 @@ class HomeContentMapperImpl(
     private val promptedActionsMapper: PromptedActionsMapper,
 ) : HomeContentMapper {
 
-    override fun map(input: HomeContentInput): HomeContentLayout = HomeContentLayout(
-        nudge = input.nudge?.let { NudgeBanner(title = it.title, message = it.message) },
+    override fun map(input: HomeContentInput) = HomeContentLayout(
+        nudge = input.nudge?.let { nudge ->
+            NudgeBanner(
+                title = nudge.title,
+                message = nudge.message,
+            )
+        },
         promptedActions = promptedActions(input),
+        header = TaskListHeader(title = StringResource(MHCStrings.home_todays_tasks)),
         tasks = tasks(input),
+        alwaysAvailable = alwaysAvailableSection(input),
         missedTasks = missedTasks(input),
         learnMore = ExternalLink(
             text = StringResource(MHCStrings.home_learn_more),
@@ -65,45 +72,36 @@ class HomeContentMapperImpl(
      * The tasks a participant may perform at any time, offered when nothing is scheduled for today so
      * that a clear day still leads somewhere.
      */
-    private fun alwaysAvailableSections(input: HomeContentInput): List<GroveSection> {
-        if (input.events.isNotEmpty()) return emptyList()
-        return listOf(
-            tileMapper.alwaysAvailableSection(
-                onSelected = { input.actionSink.push(HomeAction.AlwaysAvailableTaskSelected(task = it)) },
-            )
+    private fun alwaysAvailableSection(input: HomeContentInput): GroveSection? {
+        if (input.events.isNotEmpty()) return null
+        return tileMapper.alwaysAvailableSection(
+            onSelected = { input.actionSink.push(HomeAction.AlwaysAvailableTaskSelected(task = it)) },
         )
     }
 
-    private fun tasks(input: HomeContentInput) = TaskListLayout(
-        header = TaskListHeader(title = StringResource(MHCStrings.home_todays_tasks)),
-        sections = if (input.events.isEmpty()) {
-            emptyList()
-        } else {
-            listOf(
-                tileMapper.section(
-                    key = TODAY_KEY,
-                    title = null,
-                    events = input.events,
-                    onPerform = { performed, completesEvent ->
-                        input.actionSink.push(
-                            HomeAction.PerformTaskSelected(
-                                event = performed,
-                                completesEvent = completesEvent,
-                            )
-                        )
-                    },
+    private fun tasks(input: HomeContentInput): HomeContentLayout.Tasks = if (input.events.isEmpty()) {
+        HomeContentLayout.Tasks.Empty(
+            message = NoTasksContent(
+                icon = ImageResource(image = Icons.Default.CheckCircle),
+                title = StringResource(MHCStrings.home_no_tasks_title),
+            ),
+        )
+    } else {
+        HomeContentLayout.Tasks.Scheduled(section = todaySection(input))
+    }
+
+    private fun todaySection(input: HomeContentInput): GroveSection = tileMapper.section(
+        key = TODAY_KEY,
+        title = null,
+        events = input.events,
+        onPerform = { performed, completesEvent ->
+            input.actionSink.push(
+                HomeAction.PerformTaskSelected(
+                    event = performed,
+                    completesEvent = completesEvent,
                 )
             )
         },
-        emptyState = if (input.events.isEmpty()) {
-            NoTasksContent(
-                icon = ImageResource(image = Icons.Default.CheckCircle),
-                title = StringResource(MHCStrings.home_no_tasks_title),
-            )
-        } else {
-            null
-        },
-        additionalSections = alwaysAvailableSections(input),
     )
 
     private fun missedTasks(input: HomeContentInput): MissedTasksRow? {

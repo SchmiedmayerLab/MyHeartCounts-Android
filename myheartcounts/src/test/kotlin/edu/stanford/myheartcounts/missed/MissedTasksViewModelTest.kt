@@ -60,7 +60,7 @@ class MissedTasksViewModelTest {
         val viewModel = viewModel()
 
         // then
-        assertThat(viewModel.content().sections.single().tiles).hasSize(1)
+        assertThat(viewModel.daySections().single().tiles).hasSize(1)
     }
 
     @Test
@@ -73,7 +73,7 @@ class MissedTasksViewModelTest {
         missedEventsSource.setEvents(events = emptyList())
 
         // then
-        assertThat(viewModel.content().sections).isEmpty()
+        assertThat(viewModel.daySections()).isEmpty()
     }
 
     @Test
@@ -84,7 +84,7 @@ class MissedTasksViewModelTest {
         val viewModel = viewModel()
 
         // when
-        viewModel.content().sections.single().tiles.single().action?.action?.invoke()
+        viewModel.daySections().single().tiles.single().action?.action?.invoke()
 
         // then
         assertThat(eventPerformer.requests).containsExactly(
@@ -108,8 +108,10 @@ class MissedTasksViewModelTest {
         eventPerformer = eventPerformer,
     )
 
-    private fun MissedTasksViewModel.content(): TaskListLayout =
-        (screen.state.value as TaskListScreenState.Content).layout
+    private fun MissedTasksViewModel.daySections(): List<GroveSection> {
+        val layout = (screen.state.value as TaskListScreenState.Content).layout
+        return (layout.tasks as? TaskListLayout.Tasks.Scheduled)?.sections.orEmpty()
+    }
 
     private fun missedEvent(): Event {
         val start = now.minusSeconds(SECONDS_PER_DAY)

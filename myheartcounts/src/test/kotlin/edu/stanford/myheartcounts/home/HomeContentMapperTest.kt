@@ -8,6 +8,7 @@
 package edu.stanford.myheartcounts.home
 
 import com.google.common.truth.Truth.assertThat
+import edu.stanford.myheartcounts.home.ui.HomeContentLayout
 import edu.stanford.myheartcounts.promptedactions.PromptedAction
 import edu.stanford.myheartcounts.promptedactions.PromptedActionFixtures
 import edu.stanford.myheartcounts.promptedactions.PromptedActionsMapperImpl
@@ -63,8 +64,7 @@ class HomeContentMapperTest {
         val layout = mapper.map(input(events))
 
         // then
-        assertThat(layout.tasks.sections.single().tiles).hasSize(1)
-        assertThat(layout.tasks.emptyState).isNull()
+        assertThat(layout.today.tiles).hasSize(1)
     }
 
     @Test
@@ -73,8 +73,7 @@ class HomeContentMapperTest {
         val layout = mapper.map(input(events = emptyList()))
 
         // then
-        assertThat(layout.tasks.sections).isEmpty()
-        assertThat(layout.tasks.emptyState).isNotNull()
+        assertThat(layout.tasks).isInstanceOf(HomeContentLayout.Tasks.Empty::class.java)
     }
 
     @Test
@@ -89,7 +88,7 @@ class HomeContentMapperTest {
         )
 
         // when
-        val tile = mapper.map(input(events)).tasks.sections.single().tiles.single()
+        val tile = mapper.map(input(events)).today.tiles.single()
 
         // then
         assertThat(tile.action?.enabled).isFalse()
@@ -107,7 +106,7 @@ class HomeContentMapperTest {
         )
 
         // when
-        val tile = mapper.map(input(events)).tasks.sections.single().tiles.single()
+        val tile = mapper.map(input(events)).today.tiles.single()
 
         // then
         assertThat(tile.action?.enabled).isTrue()
@@ -119,7 +118,7 @@ class HomeContentMapperTest {
         val event = eventAt(now, StudyTaskCategories.questionnaire).completed()
 
         // when
-        val tile = mapper.map(input(listOf(event))).tasks.sections.single().tiles.single()
+        val tile = mapper.map(input(listOf(event))).today.tiles.single()
 
         // then
         assertThat(tile.isCompleted).isTrue()
@@ -132,7 +131,7 @@ class HomeContentMapperTest {
         val events = UNPERFORMABLE_CATEGORIES.map { eventAt(now, it) }
 
         // when
-        val tiles = mapper.map(input(events)).tasks.sections.single().tiles
+        val tiles = mapper.map(input(events)).today.tiles
 
         // then
         assertThat(tiles.map { it.action?.enabled }).containsExactly(false, false, false)
@@ -144,7 +143,7 @@ class HomeContentMapperTest {
         val event = eventAt(now, StudyTaskCategories.timedWalkingTest).completed()
 
         // when
-        val tile = mapper.map(input(listOf(event))).tasks.sections.single().tiles.single()
+        val tile = mapper.map(input(listOf(event))).today.tiles.single()
 
         // then
         assertThat(tile.action).isNull()
@@ -156,9 +155,9 @@ class HomeContentMapperTest {
         val layout = mapper.map(input(events = emptyList()))
 
         // then
-        val section = layout.tasks.additionalSections.single()
-        assertThat(section.tiles).hasSize(AlwaysAvailableTask.entries.size)
-        assertThat(section.tiles.all { it.action != null }).isTrue()
+        val tiles = layout.alwaysAvailable?.tiles.orEmpty()
+        assertThat(tiles).hasSize(AlwaysAvailableTask.entries.size)
+        assertThat(tiles.all { it.action != null }).isTrue()
     }
 
     @Test
@@ -170,7 +169,7 @@ class HomeContentMapperTest {
         val layout = mapper.map(input(events))
 
         // then
-        assertThat(layout.tasks.additionalSections).isEmpty()
+        assertThat(layout.alwaysAvailable).isNull()
     }
 
     @Test
@@ -210,7 +209,7 @@ class HomeContentMapperTest {
     fun `raises nothing from the tile of a task that cannot be performed`() = runTest {
         // given
         val events = UNPERFORMABLE_CATEGORIES.map { eventAt(now, it) }
-        val tiles = mapper.map(input(events)).tasks.sections.single().tiles
+        val tiles = mapper.map(input(events)).today.tiles
 
         // when
         tiles.forEach { it.action?.action?.invoke() }
@@ -223,7 +222,7 @@ class HomeContentMapperTest {
     fun `presents an article rather than completing it from its tile`() = runTest {
         // given
         val event = eventAt(now, StudyTaskCategories.informational)
-        val tile = mapper.map(input(listOf(event))).tasks.sections.single().tiles.single()
+        val tile = mapper.map(input(listOf(event))).today.tiles.single()
 
         // when
         tile.action?.action?.invoke()
@@ -241,7 +240,7 @@ class HomeContentMapperTest {
     fun `presents a questionnaire rather than completing it from its tile`() = runTest {
         // given
         val event = eventAt(now, StudyTaskCategories.questionnaire)
-        val tile = mapper.map(input(listOf(event))).tasks.sections.single().tiles.single()
+        val tile = mapper.map(input(listOf(event))).today.tiles.single()
 
         // when
         tile.action?.action?.invoke()
@@ -314,6 +313,9 @@ class HomeContentMapperTest {
         promptedActions = promptedActions,
         actionSink = actionSink,
     )
+
+    private val HomeContentLayout.today: GroveSection
+        get() = (tasks as HomeContentLayout.Tasks.Scheduled).section
 
     private val GroveSection.tiles: List<TaskTile>
         get() = elements.map { (it as GroveSection.Element.Content).content as TaskTile }

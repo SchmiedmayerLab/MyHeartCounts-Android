@@ -10,7 +10,6 @@ package edu.stanford.myheartcounts.ui
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.OpenInNew
@@ -19,10 +18,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import org.grovealliance.ui.ComposableContent
-import org.grovealliance.ui.ComposeValue
 import org.grovealliance.ui.ImageResource
 import org.grovealliance.ui.StringResource
 import org.grovealliance.ui.noRippleClickable
@@ -34,13 +30,11 @@ import org.grovealliance.ui.theme.ThemePreviews
 
 /**
  * A tappable row that opens an external destination, showing [text] after an optional leading
- * [icon] and before a trailing open-in-new icon, inset by [padding] on every side. Taps are
- * reported through [onClicked].
+ * [icon] and before a trailing open-in-new icon. Taps are reported through [onClicked].
  */
 data class ExternalLink(
     val text: StringResource,
     val icon: ImageResource? = null,
-    val padding: ComposeValue<Dp> = { 0.dp },
     val onClicked: () -> Unit,
 ) : ComposableContent {
 
@@ -48,7 +42,6 @@ data class ExternalLink(
     override fun Content(modifier: Modifier) {
         Row(
             modifier = modifier
-                .padding(padding())
                 .fillMaxWidth()
                 .noRippleClickable(onClick = onClicked),
             verticalAlignment = Alignment.CenterVertically,
