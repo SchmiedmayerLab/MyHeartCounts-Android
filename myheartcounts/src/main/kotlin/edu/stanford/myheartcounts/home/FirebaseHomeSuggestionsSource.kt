@@ -15,9 +15,18 @@ import edu.stanford.myheartcounts.firebase.MHCFirestore
 import edu.stanford.myheartcounts.firebase.mhcFirebaseLogger
 import edu.stanford.myheartcounts.promptedactions.PromptedAction
 import edu.stanford.myheartcounts.promptedactions.PromptedActionsSource
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onStart
+import org.grovealliance.account.Account
+import org.grovealliance.account.accountId
 import org.grovealliance.core.foundation.TimeProvider
 import org.grovealliance.ui.StringResource
 import java.time.Duration
@@ -28,8 +37,10 @@ import java.time.Duration
  *
  * The backend writes every nudge it sends into `users/{uid}/notificationHistory`, and the Home tab
  * shows the newest one back so a participant who dismissed or missed the notification still sees it.
+ * There is no nudge while nobody is signed in or the history can't be read.
  */
 class FirebaseHomeSuggestionsSource(
+    private val account: Account,
     private val firestore: MHCFirestore,
     private val timeProvider: TimeProvider,
     promptedActionsSource: PromptedActionsSource,
@@ -39,8 +50,25 @@ class FirebaseHomeSuggestionsSource(
 
     private val logger by mhcFirebaseLogger()
 
-    override val nudge: Flow<DailyNudge?> = callbackFlow {
+    @OptIn(ExperimentalCoroutinesApi::class)
+    override val nudge: Flow<DailyNudge?> = account.details
+        .map { it?.accountId }
+        .distinctUntilChanged()
+        .flatMapLatest { accountId ->
+            if (accountId == null) {
+                flowOf(null)
+            } else {
+                latestNudge()
+                    .onStart { emit(null) }
+                    .catch { throwable ->
+                        logger.e(throwable) { "Failed to read the notification history." }
+                        emit(null)
+                    }
+            }
+        }
+        .distinctUntilChanged()
 
+    private fun latestNudge(): Flow<DailyNudge?> = callbackFlow {
         val registration = firestore.notificationHistory()
             .orderBy(FirebaseSchema.NotificationHistory.ORIGINAL_TIMESTAMP, Query.Direction.DESCENDING)
             .limit(1)

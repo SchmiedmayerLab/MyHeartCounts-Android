@@ -579,6 +579,7 @@ private fun ConfigurationBuilder.homeConfigurations() {
     factory<UpcomingTasksMapper> { UpcomingTasksMapperImpl(tileMapper = dependency()) }
     singleton<HomeSuggestionsSource> {
         FirebaseHomeSuggestionsSource(
+            account = dependency(),
             firestore = dependency(),
             timeProvider = dependency(),
             promptedActionsSource = dependency(),

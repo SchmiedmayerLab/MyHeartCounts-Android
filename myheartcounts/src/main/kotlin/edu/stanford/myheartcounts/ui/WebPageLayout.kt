@@ -7,6 +7,7 @@
 
 package edu.stanford.myheartcounts.ui
 
+import android.view.MotionEvent
 import android.view.ViewGroup
 import android.webkit.WebView
 import androidx.compose.foundation.layout.fillMaxSize
@@ -18,7 +19,8 @@ import org.grovealliance.ui.ComposableContent
 import org.grovealliance.ui.theme.Colors
 
 /**
- * The web page at [url], loaded in a web view filling the available space.
+ * The web page at [url], loaded in a web view filling the available space. Dragging on the page only
+ * scrolls the page, never a sheet or list it is shown in.
  */
 data class WebPageLayout(
     val url: String,
@@ -37,6 +39,12 @@ data class WebPageLayout(
                         ViewGroup.LayoutParams.MATCH_PARENT,
                     )
                     setBackgroundColor(backgroundColor)
+                    setOnTouchListener { view, event ->
+                        if (event.actionMasked == MotionEvent.ACTION_DOWN) {
+                            view.parent.requestDisallowInterceptTouchEvent(true)
+                        }
+                        false
+                    }
                     settings.javaScriptEnabled = true
                     settings.domStorageEnabled = true
                     loadUrl(this@WebPageLayout.url)
