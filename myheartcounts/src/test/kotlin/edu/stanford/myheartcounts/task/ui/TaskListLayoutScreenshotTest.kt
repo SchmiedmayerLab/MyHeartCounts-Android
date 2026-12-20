@@ -15,6 +15,7 @@ import org.grovealliance.testing.screenshot.ScreenshotTest
 import org.grovealliance.ui.AsyncTextButton
 import org.grovealliance.ui.ImageResource
 import org.grovealliance.ui.StringResource
+import org.grovealliance.ui.groveSection
 import org.grovealliance.ui.groveSections
 import org.grovealliance.ui.scheduler.NoTasksContent
 import org.grovealliance.ui.scheduler.TaskListHeader
@@ -48,17 +49,27 @@ class TaskListLayoutScreenshotTest : ScreenshotTest() {
             action = {},
         ),
     )
+    private val today = groveSections {
+        section(key = "today") { content(key = "check-in", content = checkIn) }
+    }
+    private val alwaysAvailable = groveSection(key = "always-available") {
+        title("Always Available")
+        subtitle("Take these whenever it suits you.")
+        content(key = "ecg", content = ecg)
+    }
     private val base = TaskListLayout(
         header = TaskListHeader(title = StringResource("Today's Tasks")),
-        sections = groveSections {
-            section(key = "today") { content(key = "check-in", content = checkIn) }
-        },
+        tasks = TaskListLayout.Tasks.Scheduled(sections = today),
+        alwaysAvailable = null,
     )
 
     @Test
     fun `TaskListLayout populated screenshot`() {
+        // given
+        val layout = base
+
         // when / then
-        screenshot(layout = base)
+        screenshot(layout = layout)
     }
 
     @Test
@@ -69,15 +80,17 @@ class TaskListLayoutScreenshotTest : ScreenshotTest() {
                 title = StringResource("Next 2 Weeks"),
                 subtitle = StringResource("01/01/2026 – 15/01/2026"),
             ),
-            sections = groveSections {
-                listOf("January 1, 2026", "January 2, 2026").forEach { day ->
-                    section(key = day) {
-                        title(day)
-                        content(key = "check-in", content = checkIn)
-                        content(key = "ecg", content = ecg)
+            tasks = TaskListLayout.Tasks.Scheduled(
+                sections = groveSections {
+                    listOf("January 1, 2026", "January 2, 2026").forEach { day ->
+                        section(key = day) {
+                            title(day)
+                            content(key = "check-in", content = checkIn)
+                            content(key = "ecg", content = ecg)
+                        }
                     }
-                }
-            },
+                },
+            ),
         )
 
         // when / then
@@ -88,11 +101,12 @@ class TaskListLayoutScreenshotTest : ScreenshotTest() {
     fun `TaskListLayout empty screenshot`() {
         // given
         val layout = base.copy(
-            sections = emptyList(),
-            emptyState = NoTasksContent(
-                icon = ImageResource(image = Icons.Default.Celebration),
-                title = StringResource("You're All Set"),
-                description = StringResource("All tasks have been completed!"),
+            tasks = TaskListLayout.Tasks.Empty(
+                message = NoTasksContent(
+                    icon = ImageResource(image = Icons.Default.Celebration),
+                    title = StringResource("You're All Set"),
+                    description = StringResource("All tasks have been completed!"),
+                ),
             ),
         )
 
@@ -103,15 +117,7 @@ class TaskListLayoutScreenshotTest : ScreenshotTest() {
     @Test
     fun `TaskListLayout with additional sections screenshot`() {
         // given
-        val layout = base.copy(
-            additionalSections = groveSections {
-                section(key = "always-available") {
-                    title("Always Available")
-                    subtitle("Take these whenever it suits you.")
-                    content(key = "ecg", content = ecg)
-                }
-            },
-        )
+        val layout = base.copy(alwaysAvailable = alwaysAvailable)
 
         // when / then
         screenshot(layout = layout)
@@ -125,23 +131,19 @@ class TaskListLayoutScreenshotTest : ScreenshotTest() {
                 title = StringResource("Next 2 Weeks"),
                 subtitle = StringResource("01/01/2026 – 15/01/2026"),
             ),
-            sections = groveSections {
-                section(key = "january-1") {
-                    title("January 1, 2026")
-                    content(key = "check-in", content = checkIn)
-                }
-                section(key = "january-2") {
-                    title("January 2, 2026")
-                    content(key = "check-in", content = checkIn)
-                }
-            },
-            additionalSections = groveSections {
-                section(key = "always-available") {
-                    title("Always Available")
-                    subtitle("Take these whenever it suits you.")
-                    content(key = "ecg", content = ecg)
-                }
-            },
+            tasks = TaskListLayout.Tasks.Scheduled(
+                sections = groveSections {
+                    section(key = "january-1") {
+                        title("January 1, 2026")
+                        content(key = "check-in", content = checkIn)
+                    }
+                    section(key = "january-2") {
+                        title("January 2, 2026")
+                        content(key = "check-in", content = checkIn)
+                    }
+                },
+            ),
+            alwaysAvailable = alwaysAvailable,
         )
 
         // when / then

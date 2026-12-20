@@ -21,7 +21,7 @@ import androidx.compose.material.icons.filled.MonitorHeart
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import edu.stanford.myheartcounts.MHCStrings
-import edu.stanford.myheartcounts.task.ui.TaskListLayout
+import edu.stanford.myheartcounts.home.ui.HomeContentLayout
 import edu.stanford.myheartcounts.ui.ExternalLink
 import org.grovealliance.testing.screenshot.ScreenshotTest
 import org.grovealliance.ui.AsyncTextButton
@@ -30,7 +30,6 @@ import org.grovealliance.ui.StaticGroveScaffold
 import org.grovealliance.ui.StringResource
 import org.grovealliance.ui.groveAppBar
 import org.grovealliance.ui.groveSection
-import org.grovealliance.ui.groveSections
 import org.grovealliance.ui.scheduler.MissedTasksRow
 import org.grovealliance.ui.scheduler.NoTasksContent
 import org.grovealliance.ui.scheduler.NudgeBanner
@@ -44,77 +43,59 @@ class HomeContentLayoutScreenshotTest : ScreenshotTest() {
 
     @Test
     fun `HomeContentLayout screenshot`() {
-        screenshot {
-            Scaffold {
-                HomeContentLayout(
-                    nudge = null,
-                    promptedActions = null,
-                    tasks = TaskListLayout(
-                        header = TaskListHeader(title = StringResource(MHCStrings.home_todays_tasks)),
-                        sections = groveSections {
-                            section(key = "today") {
-                                content(key = "questionnaire", content = questionnaireTile)
-                                content(key = "article", content = articleTile)
-                                content(key = "completed", content = completedTile)
-                            }
-                        },
-                    ),
-                    missedTasks = missedTasksRow,
-                    learnMore = learnMore,
-                ).Content(modifier = Modifier.fillMaxSize())
-            }
-        }
+        // given
+        val layout = base
+
+        // when / then
+        screenshot(layout = layout)
     }
 
     @Test
     fun `HomeContentLayout with nudge and prompted actions screenshot`() {
-        screenshot {
-            Scaffold {
-                HomeContentLayout(
-                    nudge = NudgeBanner(
-                        title = StringResource("Keep moving"),
-                        message = StringResource("You are close to your step goal for today."),
-                    ),
-                    promptedActions = PromptedActionsCard(
-                        icons = listOf(ImageResource(image = Icons.Default.Badge)),
-                        title = StringResource(MHCStrings.prompted_actions_card_title),
-                        subtitle = StringResource("1 recommended step to get the most out of the study"),
-                        onClick = {},
-                    ),
-                    tasks = TaskListLayout(
-                        header = TaskListHeader(title = StringResource(MHCStrings.home_todays_tasks)),
-                        sections = groveSections {
-                            section(key = "today") {
-                                content(key = "questionnaire", content = questionnaireTile)
-                            }
-                        },
-                    ),
-                    missedTasks = missedTasksRow,
-                    learnMore = learnMore,
-                ).Content(modifier = Modifier.fillMaxSize())
-            }
-        }
+        // given
+        val layout = base.copy(
+            nudge = NudgeBanner(
+                title = StringResource("Keep moving"),
+                message = StringResource("You are close to your step goal for today."),
+            ),
+            promptedActions = PromptedActionsCard(
+                icons = listOf(ImageResource(image = Icons.Default.Badge)),
+                title = StringResource(MHCStrings.prompted_actions_card_title),
+                subtitle = StringResource("1 recommended step to get the most out of the study"),
+                onClick = {},
+            ),
+            tasks = HomeContentLayout.Tasks.Scheduled(
+                section = groveSection(key = "today") {
+                    content(key = "questionnaire", content = questionnaireTile)
+                },
+            ),
+        )
+
+        // when / then
+        screenshot(layout = layout)
     }
 
     @Test
     fun `HomeContentLayout without tasks screenshot`() {
+        // given
+        val layout = base.copy(
+            tasks = HomeContentLayout.Tasks.Empty(
+                message = NoTasksContent(
+                    icon = ImageResource(image = Icons.Default.CheckCircle),
+                    title = StringResource(MHCStrings.home_no_tasks_title),
+                ),
+            ),
+            alwaysAvailable = alwaysAvailableSection,
+            missedTasks = null,
+        )
+
+        // when / then
+        screenshot(layout = layout)
+    }
+
+    private fun screenshot(layout: HomeContentLayout) {
         screenshot {
-            Scaffold {
-                HomeContentLayout(
-                    nudge = null,
-                    promptedActions = null,
-                    tasks = TaskListLayout(
-                        header = TaskListHeader(title = StringResource(MHCStrings.home_todays_tasks)),
-                        emptyState = NoTasksContent(
-                            icon = ImageResource(image = Icons.Default.CheckCircle),
-                            title = StringResource(MHCStrings.home_no_tasks_title),
-                        ),
-                        additionalSections = listOf(alwaysAvailableSection),
-                    ),
-                    missedTasks = null,
-                    learnMore = learnMore,
-                ).Content(modifier = Modifier.fillMaxSize())
-            }
+            Scaffold { layout.Content(modifier = Modifier.fillMaxSize()) }
         }
     }
 
@@ -224,8 +205,22 @@ class HomeContentLayoutScreenshotTest : ScreenshotTest() {
         onClick = {},
     )
 
-    private val learnMore = ExternalLink(
-        text = StringResource(MHCStrings.home_learn_more),
-        onClicked = {},
+    private val base = HomeContentLayout(
+        nudge = null,
+        promptedActions = null,
+        header = TaskListHeader(title = StringResource(MHCStrings.home_todays_tasks)),
+        tasks = HomeContentLayout.Tasks.Scheduled(
+            section = groveSection(key = "today") {
+                content(key = "questionnaire", content = questionnaireTile)
+                content(key = "article", content = articleTile)
+                content(key = "completed", content = completedTile)
+            },
+        ),
+        alwaysAvailable = null,
+        missedTasks = missedTasksRow,
+        learnMore = ExternalLink(
+            text = StringResource(MHCStrings.home_learn_more),
+            onClicked = {},
+        ),
     )
 }

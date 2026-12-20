@@ -8,37 +8,34 @@
 package edu.stanford.myheartcounts.study
 
 import androidx.activity.compose.BackHandler
+import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.CalendarMonth
-import androidx.compose.material.icons.outlined.Home
-import androidx.compose.material.icons.outlined.MonitorHeart
-import androidx.compose.material3.Icon
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewModelScope
+import edu.stanford.myheartcounts.MHCDrawables
 import edu.stanford.myheartcounts.MHCStrings
 import edu.stanford.myheartcounts.dashboard.HeartHealthScreen
 import edu.stanford.myheartcounts.home.HomeScreen
 import edu.stanford.myheartcounts.upcoming.UpcomingTasksScreen
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import org.grovealliance.ui.ActionSink
 import org.grovealliance.ui.ActionSource
 import org.grovealliance.ui.ComposableContent
+import org.grovealliance.ui.GroveNavBar
+import org.grovealliance.ui.GroveScaffold
+import org.grovealliance.ui.GroveScaffoldState
+import org.grovealliance.ui.ImageResource
+import org.grovealliance.ui.StringResource
+import org.grovealliance.ui.groveFloatingNavBar
 import org.grovealliance.ui.horizontalSlideBackward
 import org.grovealliance.ui.horizontalSlideForward
 
@@ -53,10 +50,29 @@ class StudyViewModel(
     private val actionSource = ActionSource(::onAction)
 
     val screen = StudyScreenContent(
+        scaffoldState = GroveScaffoldState(navBar = navBar()),
         selectedTab = tabSelection.selectedTab,
-        tabs = StudyTab.entries,
         actionSink = actionSource.sink(),
     )
+
+    private fun navBar(): GroveNavBar {
+        val selectedTab = tabSelection.selectedTab
+        val selectedIndex = selectedTab
+            .map { it.ordinal }
+            .stateIn(
+                scope = viewModelScope,
+                started = SharingStarted.Eagerly,
+                initialValue = selectedTab.value.ordinal,
+            )
+        return groveFloatingNavBar(selectedIndex = selectedIndex) {
+            StudyTab.entries.forEach { tab ->
+                item(
+                    title = StringResource(tab.label),
+                    image = ImageResource(tab.icon),
+                ) { onAction(StudyAction.TabClicked(tab = tab)) }
+            }
+        }
+    }
 
     private fun onAction(action: StudyAction) {
         when (action) {
@@ -74,20 +90,20 @@ class StudyViewModel(
  * The bottom-navigation tabs of the study content, each backed by its own screen and identified by
  * a stable [id] that does not change with the constant's name or position.
  */
-enum class StudyTab(val id: String, @StringRes val label: Int, val icon: ImageVector) {
-    Home(id = "home", label = MHCStrings.home_tab_home, icon = Icons.Outlined.Home),
-    Upcoming(id = "upcoming", label = MHCStrings.home_tab_upcoming, icon = Icons.Outlined.CalendarMonth),
-    HeartHealth(id = "heartHealth", label = MHCStrings.home_tab_heart_health, icon = Icons.Outlined.MonitorHeart),
+enum class StudyTab(val id: String, @StringRes val label: Int, @DrawableRes val icon: Int) {
+    Home(id = "home", label = MHCStrings.home_tab_home, icon = MHCDrawables.ic_heart),
+    Upcoming(id = "upcoming", label = MHCStrings.home_tab_upcoming, icon = MHCDrawables.ic_calendar_check),
+    HeartHealth(id = "heartHealth", label = MHCStrings.home_tab_heart_health, icon = MHCDrawables.ic_stethoscope),
 }
 
 /**
- * The study content shown after onboarding: a bottom-navigation host that renders the [selectedTab]
- * screen and dispatches tab selection and back presses through [actionSink]. Back is intercepted
- * while off the first tab to return there.
+ * The study content shown after onboarding: renders the [selectedTab] screen behind the nav bar of
+ * [scaffoldState] and dispatches back presses through [actionSink]. Back is intercepted while off
+ * the first tab to return there.
  */
 data class StudyScreenContent(
+    val scaffoldState: GroveScaffoldState,
     val selectedTab: StateFlow<StudyTab>,
-    val tabs: List<StudyTab>,
     val actionSink: ActionSink<StudyAction>,
 ) : ComposableContent {
     @Composable
@@ -98,44 +114,19 @@ data class StudyScreenContent(
             actionSink.push(StudyAction.BackPressed)
         }
 
-        Scaffold(
-            modifier = modifier,
-            bottomBar = {
-                NavigationBar {
-                    tabs.forEach { entry ->
-                        val label = stringResource(entry.label)
-                        NavigationBarItem(
-                            selected = tab == entry,
-                            onClick = { actionSink.push(StudyAction.TabClicked(entry)) },
-                            icon = { Icon(imageVector = entry.icon, contentDescription = label) },
-                            label = { Text(text = label) },
-                        )
-                    }
-                }
-            },
-        ) { innerPadding ->
-            // Reserve only the nav-bar space and consume that inset so the nested GroveScaffold's
-            // systemBarsPadding doesn't re-add the bottom inset (which would gap the content above
-            // the bar). The top is left untouched so tab content aligns like a standalone scaffold.
-            val bottomBarHeight = innerPadding.calculateBottomPadding()
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(bottom = bottomBarHeight)
-                    .consumeWindowInsets(PaddingValues(bottom = bottomBarHeight)),
-            ) {
-                AnimatedContent(
-                    targetState = tab,
-                    transitionSpec = {
-                        if (targetState.ordinal > initialState.ordinal) horizontalSlideForward else horizontalSlideBackward
-                    },
-                    label = "StudyTab",
-                ) { shown ->
-                    when (shown) {
-                        StudyTab.Home -> HomeScreen()
-                        StudyTab.Upcoming -> UpcomingTasksScreen()
-                        StudyTab.HeartHealth -> HeartHealthScreen()
-                    }
+        GroveScaffold(state = scaffoldState) {
+            AnimatedContent(
+                targetState = tab,
+                modifier = modifier.fillMaxSize(),
+                transitionSpec = {
+                    if (targetState.ordinal > initialState.ordinal) horizontalSlideForward else horizontalSlideBackward
+                },
+                label = "StudyTab",
+            ) { shown ->
+                when (shown) {
+                    StudyTab.Home -> HomeScreen()
+                    StudyTab.Upcoming -> UpcomingTasksScreen()
+                    StudyTab.HeartHealth -> HeartHealthScreen()
                 }
             }
         }

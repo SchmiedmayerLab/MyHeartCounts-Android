@@ -13,12 +13,12 @@ import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Shield
 import edu.stanford.myheartcounts.MHCStrings
 import edu.stanford.myheartcounts.ui.ExternalLink
+import edu.stanford.myheartcounts.ui.ExternalLinkRow
 import org.grovealliance.ui.CardRow
 import org.grovealliance.ui.ImageResource
 import org.grovealliance.ui.ItemDisplayRow
 import org.grovealliance.ui.StringResource
 import org.grovealliance.ui.groveSection
-import org.grovealliance.ui.theme.Spacings
 
 /**
  * Builds the account overview's app info section; by default for version 1.2.0.
@@ -49,11 +49,12 @@ object AppInfoSectionFixtures {
 
     private val privacyPolicy = CardRow(
         key = "privacy-policy",
-        content = ExternalLink(
-            text = StringResource(MHCStrings.account_privacy_policy),
-            icon = ImageResource(image = Icons.Default.Shield),
-            padding = { Spacings.medium },
-            onClicked = {},
+        content = ExternalLinkRow(
+            link = ExternalLink(
+                text = StringResource(MHCStrings.account_privacy_policy),
+                icon = ImageResource(image = Icons.Default.Shield),
+                onClicked = {},
+            ),
         ),
     )
 

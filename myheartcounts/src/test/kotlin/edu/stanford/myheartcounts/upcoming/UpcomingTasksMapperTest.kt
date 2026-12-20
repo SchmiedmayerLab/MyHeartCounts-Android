@@ -10,6 +10,7 @@ package edu.stanford.myheartcounts.upcoming
 import com.google.common.truth.Truth.assertThat
 import edu.stanford.myheartcounts.task.AlwaysAvailableTask
 import edu.stanford.myheartcounts.task.EventTileMapperImpl
+import edu.stanford.myheartcounts.task.ui.TaskListLayout
 import org.grovealliance.core.foundation.FakeTimeProvider
 import org.grovealliance.scheduler.Event
 import org.grovealliance.scheduler.FakeScheduleCalculator
@@ -64,7 +65,7 @@ class UpcomingTasksMapperTest {
         )
 
         // when
-        val sections = mapper.map(input(events)).sections
+        val sections = mapper.map(input(events)).daySections
 
         // then
         assertThat(sections.map { it.tiles.size }).containsExactly(1, 2).inOrder()
@@ -76,8 +77,8 @@ class UpcomingTasksMapperTest {
         val layout = mapper.map(input(events = emptyList()))
 
         // then
-        assertThat(layout.emptyState).isNotNull()
-        assertThat(layout.additionalSections.single().tiles).hasSize(AlwaysAvailableTask.entries.size)
+        assertThat(layout.tasks).isInstanceOf(TaskListLayout.Tasks.Empty::class.java)
+        assertThat(layout.alwaysAvailable?.tiles).hasSize(AlwaysAvailableTask.entries.size)
     }
 
     @Test
@@ -86,8 +87,8 @@ class UpcomingTasksMapperTest {
         val layout = mapper.map(input(events = listOf(eventAt(start = now.plusSeconds(SECONDS_PER_HOUR)))))
 
         // then
-        assertThat(layout.emptyState).isNull()
-        assertThat(layout.additionalSections.single().tiles).hasSize(AlwaysAvailableTask.entries.size)
+        assertThat(layout.tasks).isInstanceOf(TaskListLayout.Tasks.Scheduled::class.java)
+        assertThat(layout.alwaysAvailable?.tiles).hasSize(AlwaysAvailableTask.entries.size)
     }
 
     @Test
@@ -99,7 +100,7 @@ class UpcomingTasksMapperTest {
         )
 
         // when
-        val tiles = mapper.map(input(events = listOf(ecg))).additionalSections.single().tiles
+        val tiles = mapper.map(input(events = listOf(ecg))).alwaysAvailable?.tiles
 
         // then
         assertThat(tiles).hasSize(AlwaysAvailableTask.entries.size - 1)
@@ -124,7 +125,7 @@ class UpcomingTasksMapperTest {
         )
 
         // when
-        val tiles = mapper.map(input(events = listOf(walk))).additionalSections.single().tiles
+        val tiles = mapper.map(input(events = listOf(walk))).alwaysAvailable?.tiles
 
         // then
         assertThat(tiles).hasSize(AlwaysAvailableTask.entries.size - 1)
@@ -151,6 +152,9 @@ class UpcomingTasksMapperTest {
         events = events,
         actionSink = actionSink,
     )
+
+    private val TaskListLayout.daySections: List<GroveSection>
+        get() = (tasks as? TaskListLayout.Tasks.Scheduled)?.sections.orEmpty()
 
     private val GroveSection.tiles: List<TaskTile>
         get() = elements.map { (it as GroveSection.Element.Content).content as TaskTile }
